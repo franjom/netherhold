@@ -27,6 +27,14 @@ public static class RoomLists
         }
     }
 
+    /// <summary>Whether one room of a keeper comes before another in its list, newest first.</summary>
+    internal static bool Precedes(WorldState world, RoomInstance a, RoomInstance b)
+    {
+        long first = world.TileAtIndex(a.TileIndices[0]).RoomListPosition.Value;
+        long second = world.TileAtIndex(b.TileIndices[0]).RoomListPosition.Value;
+        return first != second ? first > second : a.TileIndices[0] > b.TileIndices[0];
+    }
+
     public static IReadOnlyList<RoomInstance> Of(WorldState world, GameDatabase database, PlayerId owner)
     {
         var rooms = new List<RoomInstance>();

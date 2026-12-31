@@ -57,12 +57,18 @@ public sealed class LostBedTests
         return [.. events.Events.Where(e => e.EffectRequest?.EffectId == new EffectId(BedEffect)).Select(e => e.EffectRequest!.Value)];
     }
 
-    [Fact]
-    public void ACreatureAtWorkStopsWhenTheTileUnderItsBedIsSold()
+    [Theory]
+    [InlineData(Working)]
+    [InlineData(LairRules.SleepingState)]
+    [InlineData(LairRules.LyingDownState)]
+    [InlineData(6)]
+    public void WhateverACreatureIsDoingItStopsWhenTheTileUnderItsBedIsSold(int state)
     {
         (GameSimulation sim, CreatureState owner, ListEventSink events) = Start(new CreatureStatusSystem());
+        owner.Dk2StateId = state;
+        owner.UtilityNewState = LairRules.SleepingState; // where the walk, 6, is going
         sim.Tick();
-        Assert.Equal(Working, owner.Dk2StateId);
+        Assert.Equal(state, owner.Dk2StateId);
         Assert.Single(sim.World.Objects);
 
         RoomRules.Unmake(sim.Database, ref sim.World.Tile(BedAt));
@@ -93,6 +99,7 @@ public sealed class LostBedTests
         }
     }
 
+    /// <summary>Ours, stated: DK2 idles it and lays it down again a turn later with the same time left (Q1450).</summary>
     [Fact]
     public void ACreatureLyingUnconsciousLosesTheBedAndLiesOn()
     {
@@ -148,6 +155,50 @@ public sealed class LostBedTests
         Assert.Equal(new TilePos(9, 9), world.TilePosition(Assert.Single(world.Objects).TileIndex));
         Assert.Equal((CreatureStateMachine.Idle, CreatureStateMachine.Idle, Working), (owner.Dk2StateId, second.Dk2StateId, other.Dk2StateId));
         Assert.Empty(events.Events);
+    }
+
+    [Fact]
+    public void ACapturedLairsBedsGoAsTheirOldOwners_WithTheEffect()
+    {
+        (GameSimulation sim, CreatureState owner, ListEventSink events) = Start(new Capture());
+        sim.World.Objects[0].AutoPlaced = true;
+        sim.Tick();
+
+        Assert.Empty(sim.World.Objects);
+        Assert.Equal(CreatureStateMachine.Idle, owner.Dk2StateId);
+        Assert.Equal(new PlayerId(Keeper), Assert.Single(Effects(events)).Owner);
+    }
+
+    /// <summary><c>0x0048D09C</c>-<c>0x0048D0B4</c>: the bed goes in the change of owner itself, so nothing idles the
+    /// creature a turn later (Q1120).</summary>
+    [Fact]
+    public void ACreatureThatChangesOwnerLosesItsBedAtOnce_AndKeepsWhatItIsGivenToDo()
+    {
+        (GameSimulation sim, CreatureState owner, _) = Start(new CreatureStatusSystem());
+        sim.World.ChangeCreatureOwner(sim.Database, owner, Keeper);
+        Assert.Single(sim.World.Objects);
+
+        sim.World.ChangeCreatureOwner(sim.Database, owner, Rival);
+        Assert.Empty(sim.World.Objects);
+        sim.Tick();
+        Assert.Equal(Working, owner.Dk2StateId);
+    }
+
+    private sealed class Capture : ISimulationSystem
+    {
+        public string Name
+        {
+            get
+            {
+                return "Capture";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            RoomInstance lair = RoomIndex.RoomAt(context.World, context.Database, context.World.TileIndex(BedAt))!;
+            RoomHealthRules.Apply(context.World, context.Database, lair, -1_000_000, Rival, context);
+        }
     }
 
     [Fact]

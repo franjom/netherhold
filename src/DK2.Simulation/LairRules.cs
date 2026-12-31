@@ -464,8 +464,8 @@ public static class LairRules
 
     /// <summary><c>0x0049CC20</c>: a bed is destroyed under its owner, who goes to state 1 whatever it was
     /// doing, unless it is dead, somebody's captive (<c>0x0049CCDF</c>-<c>0x0049CCF3</c>) or in the hand, where
-    /// <c>SetState</c> refuses every change. Ours, stated: a creature lying unconscious only loses the bed
-    /// (Q2615).</summary>
+    /// <c>SetState</c> refuses every change. DK2 kicks one lying unconscious too, and its next update lays it down
+    /// again with what is left of its time (<c>0x00488A5E</c>); ours leaves it lying (Q1450).</summary>
     internal static void DestroyBed(in StateHookContext hooks, ObjectState bed)
     {
         RemoveBed(in hooks, bed);

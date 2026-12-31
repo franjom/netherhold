@@ -323,9 +323,9 @@ public static class ManufactureRules
     {
         RoomInstance? best = null;
         long bestDistance = long.MaxValue;
-        foreach (RoomInstance room in RoomLists.Of(world, database, keeper))
+        foreach (RoomInstance room in RoomIndex.Build(world, database))
         {
-            if (room.Definition.TypeId != RoomTypeId.Workshop)
+            if (room.Definition.TypeId != RoomTypeId.Workshop || room.OwnerPlayerId != keeper)
             {
                 continue;
             }
@@ -338,7 +338,7 @@ public static class ManufactureRules
 
             long dx = room.CentreFieldX - ordered.X, dy = room.CentreFieldY - ordered.Y;
             long distance = (dx * dx) + (dy * dy);
-            if (distance < bestDistance)
+            if (distance < bestDistance || (distance == bestDistance && best is not null && RoomLists.Precedes(world, room, best)))
             {
                 bestDistance = distance;
                 best = room;

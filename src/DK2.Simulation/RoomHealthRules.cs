@@ -162,12 +162,13 @@ public static class RoomHealthRules
 
         // The type's slot +0x0D kicks every place-holder (room-return-states.md §1, ADR-0406); a
         // Treasury's re-banks its gold for the new owner (0x004F3C40, ADR-0668).
-        ReownAutoPlacedObjects(world, room, playerId);
+        // A bed is on the stored list (0x004E5FF0), which is not re-owned: it goes as its old owner's.
         if (room.Definition.TypeId == RoomTypeId.Lair)
         {
             LairRules.DestroyBeds(context?.Hooks ?? new StateHookContext(world, database), room);
         }
 
+        ReownAutoPlacedObjects(world, room, playerId);
         SlabChain.Kick(world, room);
         if (context is not null)
         {

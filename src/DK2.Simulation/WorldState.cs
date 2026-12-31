@@ -1613,9 +1613,15 @@ public sealed partial class WorldState
     }
 
     /// <summary>Changes the owner as DK2's owner change does, which also arms the new owner's
-    /// payday clock on its first non-worker (<c>0x0048D24E</c>, <see cref="PaydayRules.ArmOnGain"/>).</summary>
+    /// payday clock on its first non-worker (<c>0x0048D24E</c>, <see cref="PaydayRules.ArmOnGain"/>),
+    /// and destroys its bed first (<c>0x0048D09C</c>-<c>0x0048D0B4</c>).</summary>
     public void ChangeCreatureOwner(GameDatabase database, CreatureState creature, PlayerId playerId)
     {
+        if (creature.OwnerPlayerId != playerId)
+        {
+            LairRules.ReleaseBed(this, database, creature);
+        }
+
         ChangeCreatureOwner(creature, playerId);
         PaydayRules.ArmOnGain(this, database, creature);
     }

@@ -280,6 +280,22 @@ public class CrateTests
         }
     }
 
+    /// <summary>From (5,6) the big Workshop's position (2,2) is 25 away and the small one at (10,9) 34; the big one's first tile (1,1) is 41.</summary>
+    [Fact]
+    public void TheDistanceIsToTheRoomsPosition_NotItsFirstTile()
+    {
+        GameDatabase db = Db();
+        WorldState world = TwoWorkshops(db, smallX: 10);
+        CreatureState maker = Maker(db, world, new TilePos(2, 2));
+        Maker(db, world, new TilePos(10, 9));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, new TilePos(5, 6)));
+        world.Player(Keeper).ManufacturePoints = 995;
+
+        ObjectState crate = Assert.IsType<ObjectState>(ManufactureRules.Credit(new StateHookContext(world, db), maker, 10));
+
+        Assert.Equal(1, crate.TileIndex % world.Width);
+    }
+
     /// <summary>The compare is strict (<c>0x004C3C1B</c>), so of two as near the first in the keeper's room list stands.</summary>
     [Theory]
     [InlineData(true)]
@@ -319,11 +335,11 @@ public class CrateTests
         Assert.NotEqual(first, Hash(new TilePos(11, 3), out _));
     }
 
-    /// <summary>The 3x3 Workshop at (1..3, 1..3) and a one-tile one at (9,9).</summary>
-    private static WorldState TwoWorkshops(GameDatabase db)
+    /// <summary>The 3x3 Workshop at (1..3, 1..3) and a one-tile one on row 9.</summary>
+    private static WorldState TwoWorkshops(GameDatabase db, int smallX = 9)
     {
         WorldState world = World(db);
-        RoomRules.Place(db, ref world.Tile(9, 9), db.Room(RoomTypeId.Workshop), Keeper);
+        RoomRules.Place(db, ref world.Tile(smallX, 9), db.Room(RoomTypeId.Workshop), Keeper);
         Dk2TerrainFixture.FurnishRooms(db, world);
         return world;
     }
