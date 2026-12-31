@@ -25,7 +25,7 @@ public class PointTrailTests
     // Two sword points and two body points at a frame's own x.
     private static LightningControlPoint[] Points(float x)
     {
-        return [new(0, new Vector3(x, 0, 0)), new(1, new Vector3(x, 1, 0)), new(1000, new Vector3(x, 2, 0)), new(1001, new Vector3(x, 3, 0))];
+        return [new LightningControlPoint(0, new Vector3(x, 0, 0)), new LightningControlPoint(1, new Vector3(x, 1, 0)), new LightningControlPoint(1000, new Vector3(x, 2, 0)), new LightningControlPoint(1001, new Vector3(x, 3, 0))];
     }
 
     private static IReadOnlyList<TrailCell> Run(PointTrails trails, int frames, TrailMarks marks, int from = 0)
@@ -145,9 +145,9 @@ public class PointTrailTests
         {
             trails.BeginFrame(i * Period);
             Assert.True(trails.Wants(Id, 1, TrailMarks.Attack | TrailMarks.SpeedBlur));
-            trails.Draw(Id, [new(0, new Vector3(i, 0, 0)), new(1, new Vector3(i, 1, 0)), new(2, new Vector3(i, 2, 0)),
-                new(5, new Vector3(i, 5, 0)), new(8, new Vector3(i, 8, 0)), new(9, new Vector3(i, 9, 0)),
-                new(5000, new Vector3(i, 50, 0)), new(5001, new Vector3(i, 51, 0))]);
+            trails.Draw(Id, [new LightningControlPoint(0, new Vector3(i, 0, 0)), new LightningControlPoint(1, new Vector3(i, 1, 0)), new LightningControlPoint(2, new Vector3(i, 2, 0)),
+                new LightningControlPoint(5, new Vector3(i, 5, 0)), new LightningControlPoint(8, new Vector3(i, 8, 0)), new LightningControlPoint(9, new Vector3(i, 9, 0)),
+                new LightningControlPoint(5000, new Vector3(i, 50, 0)), new LightningControlPoint(5001, new Vector3(i, 51, 0))]);
         }
 
         Assert.Equal([0f, 1f, 8f], trails.Cells.Select(cell => cell.A.Y));
