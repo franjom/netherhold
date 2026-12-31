@@ -357,6 +357,30 @@ public sealed class FrameDriverTests
         AnAnimalsPathHasNoJump(BatRules.BatObjectId);
     }
 
+    /// <summary>A new bat is drawn in the air, and falls to the floor over its first turn.</summary>
+    [InstallFact]
+    public void ANewBatIsDrawnFallingToTheFloor()
+    {
+        if (Dk2InstallGate.Path is not string install)
+        {
+            return;
+        }
+
+        GameDatabase database = DK2.Data.GameDatabaseLoader.Load(install);
+        LevelMap map = DK2.Data.GameDatabaseLoader.LoadCampaignMap(install, "Level1")
+            ?? throw new InvalidOperationException("the install has no Level1 map.");
+        var world = WorldState.FromMap(database, map, [0, 1, 3]);
+        var rig = new Rig(database, world);
+        ObjectState bat = world.SpawnObject(database, BatRules.BatObjectId, Keeper, OwnedTileAmongOwnedTiles(world));
+        bat.PosZ = 0x1C00;
+        Assert.Equal(0x1C00, rig.View.Objects(world).Single(o => o.Id == bat.Id).Height);
+
+        rig.Driver.BeforeTick(world);
+        new GameSimulation(database, world, 7, [new DK2.Simulation.Systems.ObjectMovementSystem()]).Tick();
+        ObjectView pose = rig.View.Objects(world).Single(o => o.Id == bat.Id);
+        Assert.Equal((0x1C00, 0x1000), (pose.PreviousHeight, pose.Height));
+    }
+
     private static void AnAnimalsPathHasNoJump(byte animal)
     {
         if (Dk2InstallGate.Path is not string install)
@@ -380,6 +404,7 @@ public sealed class FrameDriverTests
             simulation.Tick();
             ObjectView pose = rig.View.Objects(world).Single(o => o.Id == rat.Id);
             Assert.True(pose.PlaysAnimation);
+            Assert.Equal((rat.PosX, rat.PosY, rat.Heading), (pose.PosX, pose.PosY, pose.Heading));
             Assert.Equal(DK2.Assets.AssetRef.ForObject(animal == BatRules.BatObjectId ? "Bat" : "Rat", DK2.Assets.AssetKind.Mesh), pose.Mesh);
             DrawPoint start = PoseInterpolator.Position(pose, 0f);
             DrawPoint end = PoseInterpolator.Position(pose, 1f);

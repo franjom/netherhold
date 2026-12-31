@@ -154,9 +154,11 @@ public class RebellionTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState vampire = AngryVampire(db, world, new TilePos(2, 2));
+        vampire.LeavingDungeon = true;   // it once set out to leave; its new side knows nothing of it (0x0047513A)
 
         Simulation(db, world).Run(Second * 30);
 
+        Assert.False(vampire.LeavingDungeon);
         Assert.Equal(JobType.KillPlayer, vampire.CurrentJob);
         Assert.Equal(Keeper, vampire.RebelAgainstPlayerId);
         Assert.Equal(RebellionRules.DefectsTo, vampire.OwnerPlayerId);

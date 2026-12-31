@@ -76,6 +76,23 @@ public class LeavingRouteTests
         Assert.Equal((14, 11), Target(creature));
     }
 
+    /// <summary>Two first slabs as near as each other: the first of the keeper's list, its newest room, is kept
+    /// (<c>0x004C62A5</c>).</summary>
+    [Fact]
+    public void OfTwoAsNearTheKeepersNewestIsTaken()
+    {
+        WorldState world = World();
+        Portal(world, 7, 10);
+        Portal(world, 13, 10);
+        RoomInstance newest = RoomLists.Of(world, Db, new PlayerId(Keeper)).First();
+        CreatureState creature = Leaver(world);
+
+        Simulation(world).Tick();
+
+        TilePos slab = world.TilePosition(SlabChain.FirstSlab(world, newest));
+        Assert.Equal((slab.X + 1, slab.Y), Target(creature));
+    }
+
     /// <summary>Between keepers the nearest hole wins (<c>0x00459E56-0x00459EC4</c>), and a Hero Portal counts.</summary>
     [Theory]
     [InlineData(RoomTypeId.Portal)]

@@ -68,6 +68,17 @@ public class BatTests
         });
     }
 
+    [Fact]
+    public void EachKeepersBatsAreCountedApart()
+    {
+        const byte rival = Keeper + 1;
+        var world = WorldState.FromMap(Db, Dk2TerrainFixture.Map(20, 20), [0, PlayerIds.Good, PlayerIds.Neutral, Keeper, rival]);
+        Paint(world, RoomTypeId.Graveyard, 1, 1, 3, 3);
+        Paint(world, RoomTypeId.Graveyard, 8, 8, 3, 3, rival);
+        new GameSimulation(Db, world, 42, [new RatSpawnSystem()]).Run(1000);
+        Assert.Equal([Keeper, rival], world.Objects.Select(o => o.OwnerPlayerId).Order());
+    }
+
     [Theory]
     [InlineData(PlayerIds.Neutral)]
     [InlineData(PlayerIds.Good)]
