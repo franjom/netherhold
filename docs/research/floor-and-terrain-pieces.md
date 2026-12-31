@@ -238,7 +238,8 @@ Matched native coverage and the earlier Level 2 report remain open.
   lair island stands. The arm has no fog test of its own; in the remake a fogged Hero Lair is drawn
   as the fog terrain before this point.
 - **Mana Vault.** MANA_VAULT when owned by the neutral player, else
-  MANA_VAULT_CLAIMED. STRONGLY INFERRED, and the owner sees the two looks (2026-10-09). Not built.
+  MANA_VAULT_CLAIMED. STRONGLY INFERRED, and the owner sees the two looks (2026-10-09). **BUILT 2026-12-31**
+  (Q2102, `AssetCatalogue.ManaVaultTerrainId`).
 
 ### Room walls versus terrain faces
 

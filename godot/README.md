@@ -36,7 +36,8 @@ on the GPU (audit item 9): each liquid is one static mesh, rebuilt only when its
 whose vertices carry their grid point (`LiquidSurfaceWave.Points`, CUSTOM1); `Shaders/WorldLiquid.gdshader` (the world
 shader with `DK2_LIQUID`) computes each position and normal from it and DK2's frame, the one uniform set per frame, with
 `LiquidSurfaceWave`'s integer phase masks, sine table, rest height and amplitude (`LiquidSurfaceWave.Vertex` is the CPU
-mirror, pinned to the CPU wave bit for bit). Nothing is uploaded per frame. Lit materials draw texture x colour x the vertex's light,
+mirror, pinned to the CPU wave bit for bit). Nothing is uploaded per frame. Water swaps its texture eight times a second;
+with the Water Translucency option it draws through `Shaders/WorldLiquidBlend.gdshader`, before the other blended things. Lit materials draw texture x colour x the vertex's light,
 which is the lighting step's (below); the tag, red and tint light are added before DK2's clamp. Blended
 terrain (alpha, additive and sight fog) is drawn back to front by the shared `BlendedTerrainStream` and keyed
 by the shared `BlendedRunSlots` (step 3q): one `RenderingServer` instance per slot, sorted from the origin with the offset

@@ -374,6 +374,10 @@ vertex does not reproduce that animated default arm (section3). Terrain's
 source-mask producer remains unaudited. The loader/setter establishes the option
 and missing-key default, not the current owner's installed registry value.
 
+Flag `0x02` of `0x1B2` makes the torch flicker (`0x005723D0`): each drawn frame its factor moves by up to 0.125 at
+random, held between 0.5 and 1, and scales its strength. **BUILT 2026-12-31** (Q2280, `ClassicTorchFlicker`), stepped
+every 50 ms of real time in ours.
+
 Source eligibility and gathering are resolved (Q597). The projected-region boundary
 is in [classic-light-visibility.md](classic-light-visibility.md)
 and Q602. An unrestricted sum of all nearby authored tiles would bypass both

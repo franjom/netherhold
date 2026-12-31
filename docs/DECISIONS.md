@@ -15573,8 +15573,8 @@ additive sprites keep their tint alone.
 
 **Limits.** The ambient is not added (0 at the default setting; the ambient keys can raise it). The
 hover cage's edge bits written to an effect's `+0x81` by `0x0043CC30` are not mirrored. An effect's own art
-(footprints, the room-border flame) draws through the same path and is lit natively; ours leaves it unlit,
-its native starting tint unread. Native visual acceptance is pending for sprites other than the digits.
+(footprints, the room-border flame) draws through the same path and is lit natively; ours left it unlit
+until 2026-12-31 (Q2321) and now lights it by its type. Native visual acceptance is pending for sprites other than the digits.
 
 **Consequences.** The additive sprites ADR-0493's amendment found wrong when lit (the Heart's dust 381,
 sparkles 384/408, static 383, the claim mist 142/143) are type 3 and stay unlit; the 99 alpha elements

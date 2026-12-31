@@ -258,8 +258,10 @@ art 2 at `+0x36`, a copy "\<art2\>SOLID" at `+0x160` as type 1 with art 2's flag
 bit 2, the frame count at file art `+0x4C` (32 for Water). With Translucent Water **off** the
 surface is WaterSOLID / Lava0SOLID (`+0x160`); **on**, water uses "Water" (`+0x36`, type 2). The
 cache holds Water0..31, WaterSOLID0..31, Lava0 and Lava0SOLID: water animates over 32 frames
-in 4 seconds of real time (phase (ms / 4 mod 1000) / 1000, `0x005988B6`, frame picked at `0x00587EF2`; ours shows
-frame 0 only), lava does not. The Temple uses the room's "Water" (`+0xA6` as type 1).
+in 4 seconds of real time (phase (ms / 4 mod 1000) / 1000, `0x005988B6`, frame picked at `0x00587E62`
+through `0x00581B80`, in the bump-mapping arm at `0x00587EF2`), lava does not. The sine arm passes the vertex alpha
+floor(255 x 0.7) = 178 (`0x005A287E`) and type 2 art blends without depth writes. **BUILT 2026-12-31** (Q2330, Q2100):
+ours cycles both arts, and the option picks the art and the bed. The Temple uses the room's "Water" (`+0xA6` as type 1).
 
 **Geometry** (STRONGLY INFERRED in the three drawers; render command `0x005873A0`). Per tile a 3 × 3
 vertex grid (2 × 2 cells; n = 2 samples per tile, set by `0x00447AF3`) from (x, y) to
@@ -357,7 +359,8 @@ and side piece 6 with their individual rotations. Ruined Hearts use the destroye
 asset keys, including centre piece 4. Piece 5 reads the saved `HeartPortalGemCreated` flag;
 its [producer and floor reader](functions/004463B0.md) determine DUNGEON0 versus Dungeon_Destroyed5.
 Selector12 FrontEnd floors and the entrance cap are built; its sixteen resources are
-1-based (`004EACC0.md` in the function records). Selectors9/10 and destroyed gate sets remain unbuilt. Whether any code places an
+1-based (`004EACC0.md` in the function records). Selector 9 and the
+destroyed gate sets are built (2026-12-31, Q2089, Q2090); selector 10 is not. Whether any code places an
 object on a gate was not searched.
 
 ---

@@ -250,14 +250,14 @@ STRONGLY INFERRED.
 **Type 0x12 (Hero Gate Final, "hero door01..09").** dx = x − room+0x2D and
 dy = y − room+0x2E (the room origin bytes). All pieces go into the whole array,
 tinted from the room tile's terrain. Read in the disassembly at
-0x00445BD0..0x00445DA0 for dx = 0. The dx = 2 and dx = 1 arms come from the
-decompile only, and have the same shape.
+0x00445BD0..0x0044611D for all three columns (STRONGLY INFERRED). **BUILT 2026-12-31** (Q2089):
+`WorldView.HeroGateFinalWalls`.
 
 | dx | Pieces |
 |---|---|
-| 0 | piece 6 rot 3, always. Also piece 6 rot 0 when dy = 0, and piece 3 (+0x121) rot 2 when dy = 4. The dy = 0 and dy = 4 branches fall through into the rot-3 piece (STRONGLY INFERRED). |
-| 2 | piece 6 rot 1, always. Also piece 6 rot 0 when dy = 0, and piece 7 (+0x18D) rot 2 when dy = 4 (HYPOTHESIS). |
-| 1 | dy = 0: piece 4 rot 0. dy = 5: piece 5 rot 0 **and** piece 5 rot 2. Nothing otherwise (HYPOTHESIS). |
+| 0 | piece 6 rot 3, always. Also piece 6 rot 0 when dy = 0, and piece 3 (+0x121) rot 2 when dy = 4. The dy = 0 and dy = 4 branches fall through into the rot-3 piece. |
+| 2 | piece 6 rot 1, always. Also piece 6 rot 0 when dy = 0, and piece 7 (+0x18D) rot 2 when dy = 4. |
+| 1 | dy = 0: piece 4 rot 0. dy = 5: piece 5 rot 0 **and** piece 5 rot 2. Nothing otherwise. |
 | other | nothing |
 
 So: hero door07 down both side columns, door05 on the top middle, door04 and

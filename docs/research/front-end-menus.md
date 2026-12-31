@@ -261,7 +261,7 @@ HUD is not changed by brightness; whether the original's ramp covers the HUD is 
 Keyboard Setup's roster/capture is recorded in [the row mapping](functions/00560FD0.md)
 and [key assignment](functions/00561200.md). The adapter shows all63 native action
 names and dims actions without a consumer. Rebound keys persist in our settings.
-Water translucency, environment mapping, Headphones and QSound are stored, but their
+Water translucency works (Q2100). Environment mapping, Headphones and QSound are stored, but their
 widgets are faded and dead until something reads them; Hardware Acceleration is shown
 ticked and faded; Environmental Effects is hidden, as DK2 hides it without EAX. Gameplay startup/restart apply loaded
 Gamma and ScrollSpeed after camera creation, then audio values after player creation.

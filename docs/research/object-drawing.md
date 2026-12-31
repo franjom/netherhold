@@ -391,8 +391,7 @@ is type 2 and is lit; element 99 is type 2, 1 type 1, 411 type 3. Built (ADR-066
 `0x00436311`) and `ShotBodyParticles.Create` (type 2 keeps RGB 0); Unity's
 `EffectDrawList.SpriteColour` (DK2.Presentation) adds `ClassicPointLight.RadialAt` over the tile's table from
 `ClassicWorldLightCache.TryGetVisibleTable` at the unlifted point. Not mirrored: the ambient, the hover
-cage's edge bits, and an effect's own art (footprints, the room-border flame), which takes the same native
-path and is lit natively where ours leaves it unlit, its native starting tint unread.
+cage's edge bits. An effect's own art (footprints) takes the same path and is lit by its type (Q2321).
 
 ## 11. Open
 
