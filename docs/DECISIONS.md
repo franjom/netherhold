@@ -20156,3 +20156,17 @@ no target. `MarkedTargets` gives both overlays the same points.
 where DK2 has fixed 640 x 480 numbers (Q2464, 2026-12-30). Two more differences are ours and were not put to the owner: when an
 enlarged HUD covers the screen's middle the line starts inside the border; and the seen step skips held creatures and corpses,
 which DK2 does not test, with no effect found.
+
+## ADR-0854 - an unconscious creature that loses its bed stays lying
+**Date:** 2026-12-31 · **Status:** accepted (owner) · No hash change · Q1450 (bed arm), DK2-266 · **Systems:** creatures
+
+**Context.** In DK2 a destroyed bed sends its owner to state 1 unless the owner is dead or a captive (`0x0049CC20`). A dying creature's
+health field holds its countdown, above 0, so it passes as alive. Its next update finds the dying bit and puts it back into 216
+(`0x00488A5E`, `0x00459560`): new random headings, and a small step back as it lies down. The countdown keeps its value and pauses for
+about two turns. Read in the binary twice, not seen in a running DK2; filed as a suspected defect.
+
+**Decision.** Ours does not copy this: the bed goes, the creature stays down and its countdown runs on. The owner chose it on
+2026-12-31 ("yes, keep ours").
+
+**Consequences.** A declared difference, in `LairRules.DestroyBed`, tested by
+`LostBedTests.ACreatureLyingUnconsciousLosesTheBedAndLiesOn`. The other ways back into the fall stay open (Q1450).
