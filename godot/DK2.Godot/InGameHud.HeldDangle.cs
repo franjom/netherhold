@@ -13,7 +13,7 @@ public partial class InGameHud
     private readonly HudFrame _dangleFrame = new HudFrame();
     private HudCanvas? _dangleCanvas;
 
-    /// <summary>The creature or Chicken on top of the hand, hanging from the pointer under the hand's own sprite
+    /// <summary>The creature, Chicken or flag on top of the hand, hanging from the pointer under the hand's own sprite
     /// (<see cref="HeldCreatureDangle"/> has the rule and the mesh; this only blits it).</summary>
     private void DrawHeldDangle(bool shown, long milliseconds)
     {
@@ -26,7 +26,7 @@ public partial class InGameHud
         {
             // On the hand's own layer, under the hand (above the placement icons' layer): DK2's hand is a software cursor
             // over the frame (HeldCreatureDangle has the reading and its open step).
-            _dangleCanvas = new HudCanvas { Name = "HeldDangle", Load = _sources.Texture };
+            _dangleCanvas = new HudCanvas { Name = "HeldDangle", Load = _sources.ModelTexture };
             _handCursor.AddUnderlay(_dangleCanvas);
         }
 

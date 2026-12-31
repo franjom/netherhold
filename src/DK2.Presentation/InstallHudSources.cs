@@ -64,6 +64,19 @@ public sealed class InstallHudSources : IDisposable
         return _art != null ? _art.LoadTexture(name) : (_opened ??= EngineTextureArchive.OpenInstall(Install)).Decode(name);
     }
 
+    /// <summary>A model's texture: one the install lacks is white, as DK2's EngineTextureWhite row draws it (<c>0x0057C608</c>).</summary>
+    public RgbaImage ModelTexture(string name)
+    {
+        try
+        {
+            return Texture(name);
+        }
+        catch (FileNotFoundException)
+        {
+            return Texture("White");
+        }
+    }
+
     /// <summary>A BF4 font of the default text directory, read once; a font being read by
     /// <see cref="PrefetchFonts"/> is waited for.</summary>
     public BitmapFont Font(string file)

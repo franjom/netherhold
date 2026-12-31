@@ -195,9 +195,13 @@ public sealed class BottomPanelHudTests
         hud.FlashTarget = new HudFlashTarget((ushort)(1 | (byte)guard << 8));
         Assert.NotEqual(HudColor.White, Build(hud, 500).Draws.ToArray().Single(d => d.Image.Path == name).Tint);
         Assert.Equal(HudColor.White, Build(hud, 1000).Draws.ToArray().Single(d => d.Image.Path == name).Tint);
-        // The click still only drops the tool.
+        // The click presses the slot, but only drops the tool held.
+        Assert.True(view.Select(new BottomPanelChoiceKey(BottomPanelChoiceKind.Room, (byte)RoomTypeId.Lair)));
+        view.Sounds.Clear();
         Click(hud, icon.Rect);
+        Assert.Contains(view.Sounds.Pending, s => s.Id.Value == 0x104);
         Assert.Null(view.Selection.Choice);
+        Assert.Equal(PlayerToolMode.Hand, view.Selection.Tool);
 
         vault.GoldHeld = 0;
         Assert.Equal(HudColor.Grey(100), Rooms(db, world, out _, out _).Single(d => d.Image.Path == name).Tint);

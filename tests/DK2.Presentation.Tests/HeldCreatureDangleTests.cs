@@ -122,6 +122,44 @@ public sealed class HeldCreatureDangleTests
         Assert.NotEqual(frame.Vertices(draws[0]).ToArray(), later.Vertices(later.Draws.ToArray()[0]).ToArray());
     }
 
+    /// <summary>Every other thing the hand can take and draws with an art 3 has it catalogued: the Call to Arms flag swings too, and
+    /// is white where the row left behind names a texture that does not ship.</summary>
+    [InstallFact]
+    public void EveryLiftableObjectWithArtInTheHandHangsIt()
+    {
+        (GameDatabase db, WorldState world, CreatureState goblin) = PressFixture.Goblin();
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, db);
+        using var sources = new InstallHudSources(Dk2InstallGate.Path, art);
+        var hung = new List<string>();
+        foreach (ObjectDef held in db.Objects.Values.Where(o => o.CanBePickedUp && (o.Flags & ObjectFlags.TypeGold) == 0))
+        {
+            bool ships = art.Catalogue!.Objects[held.ObjectId][AssetCatalogue.HeldSlot].Name.Length > 0;
+            world.Player(Keeper).Hand.Clear();
+            Hold(world, db, held);
+            var dangle = new HeldCreatureDangle();
+            Assert.Equal(ships, Dangle(dangle, art, world, db, 0).Draws.Length > 0);
+            if (!ships)
+            {
+                continue;
+            }
+
+            hung.Add(held.Name);
+            goblin.IsMercenary = true;
+            world.Player(Keeper).Hand.Clear();
+            Hold(world, goblin);
+            Dangle(dangle, art, world, db, 0);
+            Hold(world, db, held);
+            foreach (HudDraw draw in Dangle(dangle, art, world, db, 0).Draws.ToArray())
+            {
+                Assert.StartsWith(UniqueCreatureSkin.Prefix, draw.Image.Path!, StringComparison.Ordinal);
+                byte[] pixels = sources.ModelTexture(draw.Image.Path!).Pixels;
+                Assert.Equal(held.Name != "Chicken", pixels.All(value => value == byte.MaxValue));
+            }
+        }
+
+        Assert.Equal(["Call To Arms", "Chicken"], hung.Order(StringComparer.Ordinal));
+    }
+
     /// <summary>Only a creature writes the texture row of the hand's RenderInfo (0x0040D7EB-0x0040D7F5), so a Chicken keeps the
     /// one the last creature left.</summary>
     [InstallFact]
@@ -161,10 +199,14 @@ public sealed class HeldCreatureDangleTests
 
     private static void HoldChicken(WorldState world, GameDatabase db)
     {
-        ObjectState chicken = world.SpawnObject(db, db.Objects.Values.Single(o => o.Name == "Chicken").ObjectId, Keeper,
-            world.TileIndex(new TilePos(1, 1)));
-        chicken.InHand = true;
-        world.Player(Keeper).Hand.Add(HandItem.Of(chicken));
+        Hold(world, db, db.Objects.Values.Single(o => o.Name == "Chicken"));
+    }
+
+    private static void Hold(WorldState world, GameDatabase db, ObjectDef definition)
+    {
+        ObjectState thing = world.SpawnObject(db, definition.ObjectId, Keeper, world.TileIndex(new TilePos(1, 1)));
+        thing.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(thing));
     }
 
     [InstallFact]

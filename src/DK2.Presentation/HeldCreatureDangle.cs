@@ -14,7 +14,7 @@ namespace DK2.Presentation;
 
 /// <summary>The thing on top of the hand, drawn hanging from the pointer (<c>0x0040D670</c>, drawn by
 /// <c>0x0059B0C0</c>'s animated arm) as a screen mesh: a creature's picked-up swing, art slot 11, or an object's art in the
-/// hand, file art 3 (<c>0x0040D816</c>), which only the Chicken ships; gold hangs nothing (<c>0x0040D826</c>).
+/// hand, file art 3 (<c>0x0040D816</c>), which the Chicken and the Call to Arms flag ship; gold hangs nothing (<c>0x0040D826</c>).
 /// The mesh is turned about its own Z and then X, scaled with the hand sprite (<see cref="Scale"/>) and looped once a
 /// second of wall clock. The hand is drawn over it (HYPOTHESIS): DK2's hand is a save-under software cursor
 /// (<c>0x005DC120</c>) drawn by <c>0x005DBB10</c> on events 0 and 2 of <c>0x005DBCD0</c> and restored on 1 and 3, taken to
@@ -35,8 +35,8 @@ public sealed class HeldCreatureDangle
     private const int ObjectKey = 0x100;
 
     /// <summary>The hand's one RenderInfo keeps its texture row (interface <c>+0x1064</c>): only the creature arm writes it, so a
-    /// Chicken taken after a creature in the unique skin wears its own unique texture (<c>unique_chicken</c>, shipped). A
-    /// suspected DK2 defect, kept.</summary>
+    /// Chicken taken after a creature in the unique skin wears <c>unique_chicken</c>, and the Call to Arms flag, which has no
+    /// such texture, is white (<see cref="InstallHudSources.ModelTexture"/>). A suspected DK2 defect, kept.</summary>
     private bool _uniqueSkin;
 
     /// <summary>Screen pixels to the model unit. DK2 stores screen width x 200 / 640 in whole pixels
