@@ -18,8 +18,8 @@ namespace DK2.Presentation;
 /// second of wall clock. The hand is drawn over it (HYPOTHESIS): DK2's hand is a save-under software cursor
 /// (<c>0x005DC120</c>) drawn by <c>0x005DBB10</c> on events 0 and 2 of <c>0x005DBCD0</c> and restored on 1 and 3, taken to
 /// be before and after the present; what raises those events, and so whether the mesh list is flushed first, is not traced. Its triangles are
-/// <see cref="ScreenClip"/>'s. Not drawn: a held object's art, and the
-/// unique creature's texture variant.</summary>
+/// <see cref="ScreenClip"/>'s. It wears the unique skin where the creature
+/// does (<c>0x0040D7CF</c>-<c>0x0040D7F5</c>). Not drawn: a held object's art.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hand-cursor-rendering.md")]
 public sealed class HeldCreatureDangle
 {
@@ -55,6 +55,11 @@ public sealed class HeldCreatureDangle
     /// creature. Gold and other objects answer null.</summary>
     public static CreatureDef? Held(WorldState world, GameDatabase database, PlayerId player)
     {
+        return HeldCreature(world, database, player) is CreatureState creature ? database.CreatureById(creature.CreatureTypeId) : null;
+    }
+
+    private static CreatureState? HeldCreature(WorldState world, GameDatabase database, PlayerId player)
+    {
         if (world is null)
         {
             throw new ArgumentNullException(nameof(world));
@@ -66,12 +71,7 @@ public sealed class HeldCreatureDangle
         }
 
         List<HandItem> hand = world.Player(player).Hand;
-        if (hand.Count == 0 || hand[^1].IsObject || world.CreatureById(hand[^1].Id) is not CreatureState creature)
-        {
-            return null;
-        }
-
-        return database.CreatureById(creature.CreatureTypeId);
+        return hand.Count == 0 || hand[^1].IsObject ? null : world.CreatureById(hand[^1].Id);
     }
 
     /// <summary>A model point in the renderer's frame to screen pixels and a depth: turned about DK2's Z,
@@ -103,10 +103,12 @@ public sealed class HeldCreatureDangle
             throw new ArgumentNullException(nameof(frame));
         }
 
-        if (Held(world, database, player) is not CreatureDef definition)
+        if (HeldCreature(world, database, player) is not CreatureState creature)
         {
             return;
         }
+
+        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
 
         if (!_clips.TryGetValue(definition.CreatureId, out ScreenClip? clip))
         {
@@ -127,6 +129,6 @@ public sealed class HeldCreatureDangle
             clip.Positions[i] = Project(clip.Positions[i], pointerX, pointerY, scale);
         }
 
-        clip.Draw(frame);
+        clip.Draw(frame, UniqueCreatureSkin.Wears(world, database, creature));
     }
 }

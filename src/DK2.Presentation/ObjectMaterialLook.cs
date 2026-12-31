@@ -161,8 +161,11 @@ public static class ObjectModelPasses
 {
     /// <summary>One draw per submesh with its own material (<see cref="ClassicMaterialRecipe.FromKmf"/>, at
     /// <paramref name="texturePhase"/>'s texture when given, <see cref="TexturePhase"/>), then the environment passes
-    /// (<see cref="ObjectMaterialLook.EnvironmentPass"/>) in submesh order, so a submesh index keeps its meaning.</summary>
-    public static void Build(IReadOnlyList<KmfMaterial> materials, int submeshCount, Fp32? texturePhase, List<ObjectPass> into)
+    /// (<see cref="ObjectMaterialLook.EnvironmentPass"/>) in submesh order, so a submesh index keeps its meaning.
+    /// <paramref name="uniqueSkin"/> takes the own materials from the unique row (<see cref="UniqueCreatureSkin"/>); the
+    /// environment texture has no such row (<c>0x0057C51C</c>).</summary>
+    public static void Build(IReadOnlyList<KmfMaterial> materials, int submeshCount, Fp32? texturePhase, List<ObjectPass> into,
+        bool uniqueSkin = false)
     {
         if (materials is null)
         {
@@ -178,8 +181,13 @@ public static class ObjectModelPasses
         for (int i = 0; i < submeshCount; i++)
         {
             KmfMaterial? kmf = i < materials.Count ? materials[i] : null;
-            into.Add(new ObjectPass(i, ObjectMaterialLook.Own(texturePhase is Fp32 phase ? TexturePhase(kmf, phase)
-                : ClassicMaterialRecipe.FromKmf(kmf))));
+            ClassicMaterialRecipe recipe = texturePhase is Fp32 phase ? TexturePhase(kmf, phase) : ClassicMaterialRecipe.FromKmf(kmf);
+            if (uniqueSkin && kmf is { TextureNames.Count: > 0 })
+            {
+                recipe = recipe with { Texture = UniqueCreatureSkin.TextureName(recipe.Texture) };
+            }
+
+            into.Add(new ObjectPass(i, ObjectMaterialLook.Own(recipe)));
         }
         for (int i = 0; i < submeshCount; i++)
         {

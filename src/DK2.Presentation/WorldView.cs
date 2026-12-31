@@ -308,6 +308,9 @@ public readonly struct CreatureView
     /// (measured, campaign-win-sequence.md §6).</summary>
     public bool WhiteTint { get; init; }
 
+    /// <summary>Drawn in the <c>unique_</c> textures (<see cref="UniqueCreatureSkin"/>).</summary>
+    public bool UniqueSkin { get; init; }
+
     /// <summary>The floor height under the creature (<c>0x004545C0</c>, <see cref="FloorHeightRules.At"/>), native units with
     /// the ordinary floor at <c>0x1000</c>: a fire-foot point this high leaves a footprint.</summary>
     public int FloorHeight { get; init; }
@@ -2411,6 +2414,7 @@ public sealed partial class WorldView
                     ? new Dk2Angle((ushort)creature.PreviousHeading) : null,
                 Alpha = ReaperDrawAlpha(creature, definition),
                 WhiteTint = (definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny,
+                UniqueSkin = UniqueCreatureSkin.Wears(world, _database, creature),
                 FireFeet = HornyFireFeet.KindOf(creature, definition, _database.TerrainById(world.Tile(position).TerrainId)),
                 HeadFire = FireyHead.CreatureBurns(creature),
                 ChairCrackle = ChairVictimArcs.Shows(creature),

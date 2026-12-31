@@ -915,6 +915,8 @@ public partial class WorldScene
         public byte CreatureAlpha = byte.MaxValue;
         /// <summary>A creature drawn white-tinted (<see cref="CreatureView.WhiteTint"/>).</summary>
         public bool CreatureWhite;
+        /// <summary>A creature drawn in its unique skin (<see cref="CreatureView.UniqueSkin"/>).</summary>
+        public bool CreatureUnique;
         /// <summary>The drawn model's tagged points with ids <paramref name="first"/> to <paramref name="last"/>, model-local:
         /// the playing clip's as last drawn, else the shown model's (<see cref="RenderMesh.CollectPoints"/>).</summary>
         public void CollectDrawnPoints(uint first, uint last, List<NVector3> points)
@@ -1074,7 +1076,8 @@ public partial class WorldScene
         {
             ObjectView pose = Pose;
             bool phased = Kind == SlotKind.Object && (Animation?.ShowsMain ?? true);
-            ObjectModelPasses.Build(_shown.Model.Materials, _shown.SubmeshCount, phased ? pose.DrawnTexturePhase : null, _scene._passes);
+            ObjectModelPasses.Build(_shown.Model.Materials, _shown.SubmeshCount, phased ? pose.DrawnTexturePhase : null, _scene._passes,
+                uniqueSkin: CreatureUnique);
             byte alpha = Kind == SlotKind.Object ? pose.Alpha : Kind == SlotKind.Creature ? CreatureAlpha
                 : Kind == SlotKind.Effect ? (byte)(_effectLook.Alpha * byte.MaxValue) : byte.MaxValue;
             Node.Visible = ObjectMaterialLook.IsDrawn(alpha);

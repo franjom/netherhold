@@ -50,8 +50,9 @@ public sealed class ScreenClip
         return new Vector3(render.X, -render.Z, -render.Y);
     }
 
-    /// <summary>Adds the projected triangles, one draw for each run that shares a material, in depth order.</summary>
-    public void Draw(HudFrame frame)
+    /// <summary>Adds the projected triangles, one draw for each run that shares a material, in depth order;
+    /// <paramref name="uniqueSkin"/> draws them in the unique skin (<see cref="UniqueCreatureSkin"/>).</summary>
+    public void Draw(HudFrame frame, bool uniqueSkin = false)
     {
         if (frame is null)
         {
@@ -71,7 +72,7 @@ public sealed class ScreenClip
 
             if (_model.Materials[material].TextureNames.Count > 0)
             {
-                Emit(triangles[material], start, end, _model.Materials[material], frame);
+                Emit(triangles[material], start, end, _model.Materials[material], uniqueSkin, frame);
             }
 
             start = end;
@@ -96,7 +97,7 @@ public sealed class ScreenClip
         return count;
     }
 
-    private void Emit(int[] indices, int start, int end, KmfMaterial material, HudFrame frame)
+    private void Emit(int[] indices, int start, int end, KmfMaterial material, bool uniqueSkin, HudFrame frame)
     {
         IReadOnlyList<Vector2> uvs = _animation.Mesh.Uvs;
         int vertices = 0;
@@ -112,7 +113,8 @@ public sealed class ScreenClip
             }
         }
 
-        frame.AddTriangles(new HudImage(material.TextureNames[0]), _run.AsSpan(0, vertices), new HudColor(255, 255, 255, 255),
+        string texture = material.TextureNames[0];
+        frame.AddTriangles(new HudImage(uniqueSkin ? UniqueCreatureSkin.TextureName(texture) : texture), _run.AsSpan(0, vertices), new HudColor(255, 255, 255, 255),
             material.Blend == KmfBlend.Additive ? HudBlend.Additive : HudBlend.Alpha);
     }
 }
