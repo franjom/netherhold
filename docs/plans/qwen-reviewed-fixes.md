@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **38/100**. Earlier Q2134 is not counted.
+- Merged: **40/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -25,13 +25,16 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 079 Temple sacrifice cleanup
-- Q1651/Q1652 gameplay closure is independently approved; hash/save673 awaits b47 final-delta review and explicit APPROVE, then merge. Accepted count stays38/100; this pair adds2 only after approval and merge. [00487C70](../research/functions/00487C70.md) owns the cleanup facts and Q2471 tool-only qualification; whole-function HYPOTHESIS/PARTIAL/not-ok remains.
+- Q1651/Q1652 gameplay fixes accepted and fast-forward merged at `3dacec09c39ab4a0d083f86d11c76973622cfdea`, after b47 APPROVE `26b1604c-37d6-4e01-b048-87c1b18428ea`; hash/save673, accepted count40/100. [00487C70](../research/functions/00487C70.md) owns the cleanup facts and Q2471 tool-only qualification; whole-function HYPOTHESIS/PARTIAL/not-ok remains.
 - Clean source/protocol checkpoint `99652f2ddb06d320cde11c56ba940227c2e166b1`, tree `e7b3b9fe94ef8441d4ac3b20e149112186492a06`, base/held master `01fbe10c95adffca34886b79313ec711e6632d3d`; pin in [hash/save673](../research/hash-versions.md#versions). SDK accepted2cycles/0manualresumes. Existing Temple fixtures: original36tests,34pass/2genuine final-cleanup reds; fixed36green plus4Behavior/4style/3license. Supervisor matched673:37Temple/pin plus4Behavior/4style/3license passed. Frozen test SHA-256 `b1f25207d2e4d42eb9a2c64b5564f70763ae9f972d667ac1389963f2e10f0eec`.
 - One independent sheet applied once at that checkpoint:11records,2ok/9not-ok/46remaining gap lines;33existing implementation entries compared, with fresh targeted evidence for the added Temple mirror. `reviewer-renewal-99652f2d.txt` SHA-256 `0da05848fb971001dc9330b4d9a48d95b17d24be3f9104ecec109134a7cbc99e`. No old stamp is claimed to cover the new mirror or whole-function execution.
 - b47 full-run receipt `691f1f9a-2163-4de2-8c3a-5a879448cea1` is evidence, not approval: fresh clean build0warnings/0errors; Simulation7365, AI1111, Presentation4462, Data577, Tools292, Convert227, Assets70, Core60 all passed; Oracle3pass/25skip; Behavior928pass/1expected stale672-proof-metadata failure/5skip. Level1 player3 seeds1–3 Completed/Won/ReachedPickup with byte-equal replays; measured outcomes, timings and hashes are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml), tuning800 unchanged.
 - Runtime audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-079-temple-affec3dc47cd\run\supervisor-audit`; `verified-campaign-receipt.json` points to external `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q079-campaign\campaign-receipt.json`, SHA-256 `99f3bae2dc346bbd197b6a1cf303be3096ead1c5e2ed8c2d7b0879086818550a`. The campaign receipt is not copied into the audit folder; `removal-caller-audit.json` owns the caller audit.
-- Pending: b47 exact-final-head delta review, KB/docs --since/diff gates, Tools.Tests and Behavior PlaybookFileTests/WatchedPlayerRunTests before APPROVE. Carry the full-run receipt while source/tests/tools/data remain frozen; no second full run for this documentation/proof-only delta.
+- Final metadata checks passed:23PlaybookFile/WatchedPlayer tests,292Tools tests, build0warnings/0errors, docs/KB4194no findings(stale0/unverified1)/diff clean. The full-run receipt carried because source/tests/tools/data stayed unchanged.
 - Next080 is the coordinator-assigned candidate batch Q1480/Q1852/Q1959 (payday reserved players, Combat Pit damage units, lava speed cap); existing fixtures, not started. Q229 stays an unselected reservoir item; DoorSystem/ManufactureRules/shots/trigger44 remain with the fixer. No candidate question closes here.
+- Owned merged checkout, branch, Git administration/ref/reflog removed:9148paths/193607720bytes,1106ignored build files,0links/0native captures. Canonical runtime receipts remain; owner bytes/index preserved.
+- The finished worker left its Concord editing claim active after its receiver closed; official administrative closure waits for owner archival (`pending-worker-claim.json` in the audit). No reassignment while away.
+
 
 ## 078 held-creature door opening
 - Q1814 accepted and fast-forward merged at `903121533d87088deb3f853b679f1c84fe78f08f`, after designated b47 APPROVE `91590996-3089-4e9b-98bf-ce5baea61185`. Accepted count38/100. The held-creature exclusion and remaining door gaps are in [004A55F0](../research/functions/004A55F0.md); native confidence remains STRONGLY INFERRED, without runtime observation.
@@ -84,7 +87,7 @@
 - Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-073-q1824-7f69690fbcd2\run`; SDK provenance is `result.json` and the cycle receipts, protocol/stamp/documentation receipts are in `supervisor-audit`. Campaign: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q073-campaign\campaign-receipt.json`, SHA-256 `5876609c2d504c53fcba3c836404435acac32af92184fe3890addf408f94e6f6`.
 - Final b47 gates on `81367985`: build0/0, Simulation7213, Behavior926/5skipped, Presentation4317, Tools292 and license3 passed; KB4190/0stale/1inheritedunverified; docs/diff clean. Fresh campaigns reproduced all three prior final hashes with byte-equal replays; b47 retained the existing proof metadata. Receipt: `scratchpad/q073r2-campaign/campaign-receipt.json` under the Claude runtime above.
 - Owned checkout/branch/Git admin/ref/reflog removed:9108 paths/192234642 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json`.
-- [078/Q1814](#078-held-creature-door-opening) is merged; candidate079 is next.
+- [079/Q1651/Q1652](#079-temple-sacrifice-cleanup) is merged; candidate080 is next.
 
 ## 072 finite-seam mining rounding
 - Accepted and merged locally at exact `a4651b2983edeee210f27c375173269ad222dc3f` onto `0bcdb8a4c`, after b47 APPROVE `082315d8-7e20-4fa1-9649-a4404cb5c1e0`; counter33. Clean source checkpoint `380fb73afa9bc56082129294c69583647076b9d3`. No push; the owner's three existing files were preserved.
@@ -387,7 +390,7 @@
 |076|—|Q1501; [004F5240](../research/functions/004F5240.md)|rejected mixed baseline; no production change; owned checkout removed; count35; [state](#076-crate-completion-effects)|
 |077|671|Q1532/Q1531; [004B0620](../research/functions/004B0620.md)|accepted/merged after b47 approval; owned checkout removed; count37; [state](#077-held-creatures-and-corpses-in-area-counts)|
 |078|672|Q1814; [004A55F0](../research/functions/004A55F0.md)|accepted/merged after b47 approval; owned checkout removed; count38; [state](#078-held-creature-door-opening)|
-|079|673|Q1651/Q1652; Temple sacrifice only|source/full run reviewed; documentation/proof pass, then pending final b47 APPROVE; count38; [state](#079-temple-sacrifice-cleanup)|
+|079|673|Q1651/Q1652; Temple sacrifice only|accepted/merged after b47 approval; owned checkout removed; count40; [state](#079-temple-sacrifice-cleanup)|
 |080|—|Q1480/Q1852/Q1959; payday/Combat Pit/lava|coordinator-assigned candidate batch, existing fixtures; not started; Q229 remains unselected reservoir|
 |081|slice-11|Q1342; [004F4090](../research/functions/004F4090.md)|candidate|
 |082|slice-16|Q1560; [004C53F0](../research/functions/004C53F0.md)|candidate|
