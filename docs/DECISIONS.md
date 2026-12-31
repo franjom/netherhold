@@ -167,7 +167,7 @@
 **Context.** ADR-0014 restricted workers to marked excavation because the order an imp prefers its jobs in was UNKNOWN (Q24). The owner supplied the original's order: **marked excavation, then claiming, then reinforcing**, then wandering the dungeon and interacting with scenery and creatures (see the amendment above).
 **Decision.**
 - `ImpTaskSystem` implements those three in that order as a **strict** priority: the whole reachable map is searched for excavation before a single claimable tile is considered. Three sequential nearest-searches rather than one scored search over a mixed candidate list, because what was described is an ordering, not a weighting.
-- Carrying mined gold is deliberately **not** in the list: an imp mines into its own hands and delivers when full, so carrying is the tail of a mining job (ADR-0019).
+- Carrying mined gold is deliberately **not** in the list: an imp mines into its own hands and delivers when full, so carrying is the tail of a mining job (ADR-0019). The gold it holds stops it taking no body, crate or book (Q1409, 2026-12-31).
 - Claiming and reinforcing are taken only from ground the keeper already holds, which is what makes territory spread outwards rather than in islands (STRONGLY INFERRED, Q42).
 **Consequences.**
 - An imp with nothing marked claims and reinforces outward from its keeper's territory; five tests that had encoded the old restriction changed.
@@ -4696,7 +4696,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 **Decision.**
 1. **Kind 0 is a door, 1 a trap**, in the order list, on a crate and in the blueprint list (`0x00506BA0`). Ours had them the other way round.
 2. **The blueprint list** (`player+0xA21`, 128 entries) is `PlayerState.Blueprints`. The door loader adds every authored door blueprint to it, as well as pushing its order. The trap loader does neither, so an authored trap blueprint is never built.
-3. **A Workshop holds its crates.** A listed crate is owned by the keeper and set down three to a tile, off every floor and wall furniture slot, newest first (`0x004F5040`). The Workshop's capacity extra (`0x004F6140`: crates / 3 < tiles − furniture) is part of every capacity test on a Workshop. A crate made in a full Workshop belongs to nobody.
+3. **A Workshop holds its crates.** A listed crate is owned by the keeper and set down three to a tile, off every floor and wall furniture slot, newest first (`0x004F5040`). The Workshop's capacity extra (`0x004F6140`: crates / 3 < tiles − furniture) is part of every capacity test on a Workshop. A full Workshop is passed over for a finished trap or door (Q1464).
 4. **A made crate sends every worker in its Workshop to state 68**, which ends in state 1: the handler sets 1 and 69, returns 0, and the dispatcher sets 1. The celebration takes no time here. Its art-record-8 gate and `random(2)` draw are ADR-0671.
 5. **Three handlers take the job**, walking to the crate and resuming in 34 or 36:
    - Tier A's third kind, `0x0046BD70`: the blueprint list in order, and the first Workshop holding a crate for it.
@@ -6822,8 +6822,8 @@ bridge branch (`0x004FDC50`) were read for this.
 placement path; the keeper only predicts it. Re-reading the tile is the only way to tell a laid
 span from a refused one across the input delay without a grace period.
 
-**Deviations.** At most one span a tick where DK2 lays one per pass of the allowance. DK2's wrapper
-lays a keeper's unaffordable tile free; our command is charged, so the keeper waits for the gold.
+**Deviations.** At most one span a tick where DK2 lays one per pass of the allowance. As in DK2, a
+tile the keeper cannot pay for is laid free (Q2016).
 The obstruction test (`0x0044F800`) was not built here (built by ADR-0530), and the land arm still asks terrain
 solidity rather than world slot `+0x208`. A hug that loops back abandons the task (`Done`) where
 DK2 takes `NextTask`: our task 2 lacks DK2's one-detour guard and would detour again at once

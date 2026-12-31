@@ -1249,11 +1249,11 @@ Stock Level 10's state-4 Prison and Torture Chamber are no longer built
 Deviations and approximations, each a candidate ADR:
 
 - The keeper's own RNG stream and one-tick input delay (§12.1, ADR-0244).
-- Task 3 lays as many tiles a turn as DK2's (Q2015), but our builds land a tick later, and a tile the
-  keeper cannot pay for waits, where DK2 lays it free (Q2016).
+- Task 3 lays as many tiles a turn as DK2's (Q2015), but our builds land a tick later. A tile the keeper
+  cannot pay for is laid free, as in DK2 (Q2016).
 - Task 7 bridges water and lava through `BuildRoomCommand`, which now applies DK2's
   adjacency to every player (ADR-0304, `research/bridge-placement.md` §6): a span lands a tick
-  late and at most one a tick, and one the keeper cannot pay for waits instead of being laid free.
+  late and at most one a tick.
 - The room planner's second pass (researchable-but-unavailable rooms, the `0xE5`
   empty-shape dig) is not reproduced. Availability state 2 already exists; the
   research progression that changes it remains incomplete.

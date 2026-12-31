@@ -264,7 +264,7 @@ if another creature holds it, walks the imp to the crate through the imp wrapper
   is nearest. For a trap, "nearest" is to the imp; for a door, to the door. Only the crate's
   reachability is tested.
 - **Kind 8's crate branch, `0x00468910`.** Kind 8's handler (`0x0046B9C0`) takes a crate
-  (flag `0x10`) that belongs to nobody on the imp's own floor or on water, and asks this
+  (flag `0x10`) of the neutral player on the imp's own floor or on water, and asks this
   branch first. The branch walks the keeper's whole trap list (kind 1) or door list (kind 0)
   for blueprints needing that crate. It takes the nearest to the imp that is not held and is
   reachable, and walks to the crate. Only if no such blueprint exists does kind 8 carry the
@@ -361,7 +361,7 @@ does not move it.
   tiles. The list order is DK2's (`ObjectState.CrateListSerial`, hash 617): the last to join is first, and
   a change of the room's tiles or owner empties the list and adopts every crate on its tiles again
   (`0x004F5530`, `0x004F5940`, `0x004F59E0`), so a captured Workshop's crates are the new keeper's. A crate
-  on a sold tile belongs to nobody (DK2: the neutral player). After a sale DK2 adds the other tiles back one at
+  on a sold tile is the neutral player's. After a sale DK2 adds the other tiles back one at
   a time and re-adopts for each; ours adopts once, so the order and tiles can differ there.
 - Rooms are taken in `RoomIndex` order. Distances are to a room's first tile.
 - Tiles are walked in chain order (ADR-0243).
