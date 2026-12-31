@@ -320,7 +320,7 @@ At tick end persistent speed is restored unless `+0x3BF` was set; water does not
 The flying accessor and its supported form/CanFly subset are recorded in
 [special abilities](possession-special-abilities.md#simulation-arms); the worker bit-8
 and five-animation arms remain unsupported.
-Lava's adjacent non-flying 150 % arm remains unbuilt. The owner saw slowdown; no live ratio was timed.
+Lava's adjacent non-flying 150 % arm is built since version 675 (Q1959). The owner saw slowdown; no live ratio was timed.
 Ours: walk/run/shuffle (`MaxSpeedOf`, ADR-0729), timed modifiers, `WaterSpeedRules` and `LowHealthSpeedRules` (ADR-0756; [speed-set-turn.md](speed-set-turn.md)). The [current-state/speed gate](library-movement-gate.md) is mirrored for every non-Imp (ADR-0751; earlier scopes in [home-handover](lair-home-handover.md)); Imps keep their adapter. The body syncs to the entity in `Advance` and keeps its 16.16 position after a committed step; turn start re-syncs only a body whose entity moved (an adapter, Q736).
 
 ### 7.6 The state's option word (`0x004D0F60`)

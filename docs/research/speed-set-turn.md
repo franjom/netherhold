@@ -105,7 +105,7 @@ walks to its bed at half speed.
 - Haste and Slow (Q399) are unchanged, with one numerically different case: a
   hasted creature in water on a marked turn is 1.5 x base in ours and base in
   DK2.
-- The lava modifier remains unbuilt.
+- The lava modifier is built since version 675 (Q1959, `WaterSpeedRules`).
 - Not settled: reuse of the kept-speed slot in `0x00489F98..0x00489FFF`;
   whether the action runner or ProcessFight reach `0x004887D0` indirectly; the
   state id of Creature_FollowPossessedState's handler.
