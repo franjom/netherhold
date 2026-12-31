@@ -900,11 +900,14 @@ public sealed class FrontEndMenuHudTests
     {
         (FrontEndMenuHud graphics, _) = OptionsPage(FrontEndPage.Graphics, new GameSettings { WaterTranslucency = false, EnvironmentMapping = true }, shadows: false);
         using FrontEndMenuHud first = graphics;
-        graphics.Advance(Centre(BoxOf(graphics, 116)), 0, 1);
+        graphics.Advance(Centre(BoxOf(graphics, 118)), 0, 1);
         HudDraw[] boxes = [.. Draws(graphics).Where(d => d.Image.Path?.StartsWith("Tick_Toggle") == true)];
         Assert.Equal(["Tick_Toggle-0", "Tick_Toggle-1", "Tick_Toggle-1"], boxes.Select(d => d.Image.Path));
-        Assert.All(boxes, d => Assert.Equal(new HudColor(255, 255, 255, 89), d.Tint));
-        foreach (ushort label in new ushort[] { 115, 117, 119, 127, 0xE000 + 128 * 4 })
+        // Translucent Water (the first box) can be changed; the other two cannot.
+        Assert.All(boxes.Skip(1), d => Assert.Equal(new HudColor(255, 255, 255, 89), d.Tint));
+        Assert.NotEqual(89, boxes[0].Tint.A);
+        Assert.NotEqual(90, LabelDraw(Draws(graphics), graphics, 115).Tint.A);
+        foreach (ushort label in new ushort[] { 117, 119, 127, 0xE000 + 128 * 4 })
         {
             Assert.Equal(90, LabelDraw(Draws(graphics), graphics, label).Tint.A);
         }

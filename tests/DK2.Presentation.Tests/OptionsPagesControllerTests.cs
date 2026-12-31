@@ -69,8 +69,34 @@ public class OptionsPagesControllerTests
         Assert.False(options.Current.SpeechSwitch); Assert.False(options.Current.MusicSwitch); Assert.False(options.Current.SfxSwitch);
     }
 
+    /// <summary>Translucent Water's box (116, <c>0x005664A0</c>) turns the water opaque on Confirm; Cancel keeps it.</summary>
     [Theory]
-    [InlineData(116)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TranslucentWaterIsWrittenByConfirmOnly(bool confirm)
+    {
+        var options = new OptionsPagesController(new GameSettings());
+        GameSettings? applied = null;
+        options.Applied += settings => applied = settings;
+        options.Enter(FrontEndPage.Graphics);
+        Assert.True(options.Supports(116));
+        Assert.True(options.SetWidget(116, 0));
+        Assert.Equal(0, options.Value(116));
+        Assert.True(options.Current.WaterTranslucency);
+        if (confirm)
+        {
+            options.Accept();
+            Assert.False(applied!.WaterTranslucency);
+        }
+        else
+        {
+            options.Cancel();
+        }
+
+        Assert.Equal(!confirm, options.Current.WaterTranslucency);
+    }
+
+    [Theory]
     [InlineData(118)]
     [InlineData(128)]
     [InlineData(135)]
@@ -82,7 +108,7 @@ public class OptionsPagesControllerTests
         var options = new OptionsPagesController(new GameSettings()); options.Enter(FrontEndPage.Graphics);
         Assert.False(options.Supports(widget));
         Assert.False(options.SetWidget(widget, 0));
-        Assert.True(options.Pending.WaterTranslucency); Assert.True(options.Pending.EnvironmentMapping);
+        Assert.True(options.Pending.EnvironmentMapping);
         Assert.Equal(0, options.Pending.ShadowLevel); Assert.True(options.Supports(126));
     }
 

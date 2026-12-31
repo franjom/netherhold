@@ -229,7 +229,7 @@ public sealed class OptionsPagesController
     }
     public bool Supports(ushort id)
     {
-        return id is 900 or 126 or 133 or 139 or 141 or 143 or 144
+        return id is 900 or 116 or 126 or 133 or 139 or 141 or 143 or 144
         or 676 or 677 or 678 or 152 or 154 or 156 or 158 || id == 128 && CreatureShadowsSupported;
     }
 

@@ -36,7 +36,8 @@ public readonly record struct ClassicTileLightSource(Vector4 PositionRadiusSquar
     }
 }
 
-/// <summary>What one vertex brings to <see cref="ClassicVertexLight.TableSum"/>: its object-space position and normal, the
+/// <summary>What one vertex brings to <see cref="ClassicVertexLight.TableSum"/> (every torch at full strength: the shader
+/// alone scales it by <see cref="ClassicTorchFlicker"/>): its object-space position and normal, the
 /// shader's light inputs (table anchor, KMF bound sphere and light kind), its object's
 /// transform (System.Numerics, row vectors), and its world position and normal as the shader computed them.</summary>
 public readonly record struct ClassicLitVertex(Vector3 Position, Vector3 Normal, Vector2 TileAnchor, Vector4 LightBounds,

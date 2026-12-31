@@ -236,7 +236,7 @@ public sealed partial class FrontEndMenuHud
             FrontEndWidget unavailable = template with { Id = new FrontEndWidgetId(991), TextId = 0,
                 DrawRect = new FrontEndRect(80, 1430, 2250, 80), Draw = FrontEndDrawKind.PlainText };
             _resultWidgets.Add(unavailable);
-            AddLabel(unavailable, "Water and environment mapping cannot be changed.",
+            AddLabel(unavailable, "Environment mapping cannot be changed.",
                 new FrontEndFont(FrontEndFontFamily.FrontEnd, 14), FrontEndTextAlignment.Left, FrontEndVerticalAlignment.Centre, true);
             FrontEndWidget note = template with { Id = new FrontEndWidgetId(990), TextId = 0,
                 DrawRect = new FrontEndRect(80, 1540, 1900, 100), Draw = FrontEndDrawKind.PlainText };
