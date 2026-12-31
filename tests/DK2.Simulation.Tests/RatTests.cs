@@ -434,4 +434,106 @@ public class RatTests
         Assert.Equal(RatRules.WanderingProcess.Value, rat.ProcessState);
         Assert.Equal(oracle.SaveState(), spawn.Rng.SaveState());
     }
+
+    // Two separate 9-tile Prisons click-built on the ClickedPrison floor: lower x1-3/y1-3 and
+    // upper x1-3/y5-7, the claimed row y4 between them so the two rooms never join. Real
+    // BuildRoomCommand clicks in the given build order give them distinct real RoomListPositions;
+    // the map's room order is lower-first in both orientations.
+    private static (GameDatabase Db, WorldState World, RoomInstance Lower, RoomInstance Upper,
+        TilePos[] LowerChain, TilePos[] UpperChain) ClickedPrisons(bool lowerFirst)
+    {
+        TilePos[] lower =
+        [
+            new TilePos(1, 1), new TilePos(2, 1), new TilePos(3, 1),
+            new TilePos(1, 2), new TilePos(2, 2), new TilePos(3, 2),
+            new TilePos(1, 3), new TilePos(2, 3), new TilePos(3, 3),
+        ];
+        TilePos[] upper =
+        [
+            new TilePos(1, 5), new TilePos(2, 5), new TilePos(3, 5),
+            new TilePos(1, 6), new TilePos(2, 6), new TilePos(3, 6),
+            new TilePos(1, 7), new TilePos(2, 7), new TilePos(3, 7),
+        ];
+        GameDatabase db = Prison().Db;
+        WorldState world = Dk2TerrainFixture.Sellable(WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.FirstKeeper]));
+        for (int y = 1; y <= 10; y++)
+        {
+            for (int x = 1; x <= 14; x++)
+            {
+                ref TileState tile = ref world.Tile(x, y);
+                tile.TerrainId = Dk2TerrainFixture.ClaimedPath;
+                tile.OwnerPlayerId = PlayerIds.FirstKeeper;
+            }
+        }
+
+        world.Tile(14, 10).GoldHeld = 1_000_000;
+        var sim = new GameSimulation(db, world, 1,
+            [new RoomBuildSystem(), new RoomSellSystem(), new RoomBuildWaveSystem()]);
+        TilePos[] order = lowerFirst ? [.. lower, .. upper] : [.. upper, .. lower];
+        foreach (TilePos at in order)
+        {
+            sim.Tick(new InputFrame([BuildRoomCommand.At(PlayerIds.FirstKeeper, RoomTypeId.Prison, at)]));
+        }
+
+        RoomInstance lowerRoom = RoomIndex.RoomAt(world, db, world.TileIndex(new TilePos(1, 1)))!;
+        RoomInstance upperRoom = RoomIndex.RoomAt(world, db, world.TileIndex(new TilePos(1, 5)))!;
+        return (db, world, lowerRoom, upperRoom, Chain(world, lowerRoom), Chain(world, upperRoom));
+    }
+
+    // Previews RatRules.Spawn's draws (chance 100, Prison 2, slab 9) on the default stream and
+    // returns the first seed whose room draw is `roomDraw`, with the drawn slab index and the
+    // preview's end state; the end-state equality below re-asserts the whole draw order.
+    private static (ulong Seed, int Slab, SimRandom Preview) RoomSlabOracle(int roomDraw, int tiles)
+    {
+        for (ulong seed = 1; seed < 1_000; seed++)
+        {
+            var preview = new SimRandom(seed);
+            if (preview.NextInt(100) <= 94)
+            {
+                continue;
+            }
+
+            if (preview.NextInt(2) != roomDraw)
+            {
+                continue;
+            }
+
+            return (seed, preview.NextInt(tiles), preview);
+        }
+
+        throw new InvalidOperationException($"No seed in range passes the chance gate with a {roomDraw} room draw.");
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    public void RatSpawnsInThePrisonAtTheDrawnKeeperListPosition_Hypothesis(bool lowerFirst, int roomDraw)
+    {
+        (GameDatabase db, WorldState world, RoomInstance lower, RoomInstance upper, TilePos[] lowerChain, TilePos[] upperChain) =
+            ClickedPrisons(lowerFirst);
+        Assert.Equal(9, lower.TileCount);
+        Assert.Equal(9, upper.TileCount);
+        // Distinct real list positions from the builds: the later-built room is newest first,
+        // which meets the map's reversed order only when the lower room was built first.
+        Assert.NotEqual(world.TileAtIndex(lower.TileIndices[0]).RoomListPosition,
+            world.TileAtIndex(upper.TileIndices[0]).RoomListPosition);
+        RoomInstance[] list = [.. RoomLists.Of(world, db, PlayerIds.FirstKeeper).Where(r => r.Definition.TypeId == RoomTypeId.Prison)];
+        Assert.Equal(2, list.Length);
+        Assert.Equal((lowerFirst ? upper : lower).TileIndices[0], list[0].TileIndices[0]);
+        Assert.Equal((lowerFirst ? lower : upper).TileIndices[0], list[1].TileIndices[0]);
+        (ulong seed, int slab, SimRandom oracle) = RoomSlabOracle(roomDraw, list[0].TileCount);
+        var spawn = new GameSimulation(db, world, seed, [new RatSpawnSystem()]);
+        spawn.Tick();
+        ObjectState rat = Assert.Single(world.Objects, o => o.ObjectTypeId == RatRules.RatObjectId);
+        RoomInstance chosen = RoomIndex.RoomAt(world, db, rat.TileIndex)!;
+        Assert.Equal(list[roomDraw].TileIndices[0], chosen.TileIndices[0]);
+        TilePos[] chain = chosen.TileIndices[0] == lower.TileIndices[0] ? lowerChain : upperChain;
+        Assert.Equal(chain[slab], world.TilePosition(rat.TileIndex));
+        Assert.Equal(PlayerIds.FirstKeeper, rat.OwnerPlayerId);
+        Assert.Equal(Fp32.One, rat.PosZ);
+        Assert.Equal(RatRules.WanderingProcess.Value, rat.ProcessState);
+        Assert.Equal(oracle.SaveState(), spawn.Rng.SaveState());
+    }
 }

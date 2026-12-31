@@ -47,7 +47,8 @@ public static class RatRules
             return;
         }
 
-        RoomInstance[] prisons = [.. rooms.Where(r => r.OwnerPlayerId == owner.Value && r.Definition.TypeId == RoomTypeId.Prison).Reverse()];
+        // The Prison draw walks the keeper's room list newest first (0x004C6460), not the map's room order.
+        RoomInstance[] prisons = [.. RoomLists.Of(context.World, context.Database, owner).Where(r => r.Definition.TypeId == RoomTypeId.Prison)];
         if (prisons.Length == 0)
         {
             return;
