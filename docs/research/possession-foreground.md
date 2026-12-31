@@ -59,7 +59,7 @@ STRONGLY INFERRED: [005982A0](functions/005982A0.md)'s renderer vtable is
 foreground sets RenderInfo `+0x4E` bit 0x80 (`0x005076CF`), so it takes
 [00579CF0](functions/00579CF0.md) (`0x0059B451`), whose draw `0x00578600` turns a sampled
 vertex, divides x and y by 1 + z, scales them and adds the screen origin (read 2026-12-29;
-ours leaves the division out). Without the bit the arm calls [00579A10](functions/00579A10.md),
+ours too since 2026-12-31, Q2416). The triangle sink drops the faces turned away (Q2417). Without the bit the arm calls [00579A10](functions/00579A10.md),
 drawn by [00577F10](functions/00577F10.md) with no division. The held creature in the hand
 uses that second path, with a rotation and a pointer origin ([hand-cursor-rendering.md](hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04)).
 The foreground's rotation is identity, origin is integer half screen width/height,

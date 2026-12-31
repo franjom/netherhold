@@ -332,11 +332,11 @@ writes draw Z=-4096 (Q661).
    avoid drawing the same surface twice. Shape and ribbons rebuild every rendered frame.
 
 Bolts use a private CRT15 stream (`0x006359F0`); crackle pair selection uses the render
-LCG. Neither accesses simulation randomness. **Blending remains STRONGLY INFERRED
+LCG. Neither accesses simulation randomness. **Blending is STRONGLY INFERRED
 additive (Q659).** The kind3/AA material path supports that default ([tag-highlight.md](tag-highlight.md) §6).
 Flag0x1000 enters constructor argument7, stored at+58; its later draw
-selects a vertex processor. That does not settle blending. Queue material resolution
-through `0x005888A0`/`0x0057C780`/`0x00589140` still needs its backend blend-state trace.
+selects a vertex processor. The texture is loaded as kind 3 (`0x005984D1`-`0x005984E7`), whose
+`AA_` name DK2 blends ONE, ONE (2026-12-31).
 
 **Keeper Thunderbolt (Q661).** Ordinary creature-targeted shot21 is made+8192 above
 the target, with caster0, zero velocity and shipped Mass0. The creation path does not
