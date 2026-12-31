@@ -174,6 +174,7 @@ public class ManufactureTests
     [Theory]
     [InlineData(2, 1, 1)]
     [InlineData(3, 3, 1)]
+    [InlineData(4, 4, 1)]
     [InlineData(6, 3, 2)]
     [InlineData(3, 3, 0)]
     public void AMadeCrateBurstsOverADrawnTileForEveryNineAndThenAtItself(int width, int height, int bursts)
