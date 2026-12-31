@@ -35,10 +35,8 @@ the zero view-distance target and the red/black transitions with the body arm.
 
 `PossessionObjectDeathView` implements that target; `PossessionSession.RequestObjectDeathView`
 runs the existing death move, hold and return without a body. Two tests cover
-the target and session transitions. Bridge delivery remains unbuilt: this
-client still acquires creatures only, while native chicken/object possession
-and its deletion notification are outside the current simulation interface.
-The explicit request API does not fabricate an object death from an ordinary exit.
+the target and session transitions. A possessed Chicken that is gone asks for it
+([a possessed Chicken](keeper-spell-possession.md#a-possessed-chicken)).
 
 ## Listener and lighting search
 

@@ -29,7 +29,32 @@ an already possessed target, sets possession through 0x0048DEA0 and installs
 the pointer through 0x004BE090. These downstream refusals occur after ordinary
 cast payment and clocks. Process24, 0x004AEE50, is an owner-changing callback
 and is not the possession handler. The chicken arm calls 0x004AF000 and
-0x0049D080; its object control and presentation remain unbuilt.
+0x0049D080; see below.
+
+## A possessed Chicken
+
+**STRONGLY INFERRED**, read from disassembly 2026-12-30 and 2026-12-31; built at version 682
+(`PossessionRules.StrikeObject`, `PossessionSession.Chicken.cs`, `ChickenEye`).
+
+- **Entry** (`0x004AF000`): a bird whose bit `+0x146` & 8 is set is left alone; otherwise the bit and the
+  owner's pointer (`+0x134`) are set. The cast is paid as any other.
+- **The bird keeps its own will.** The upkeep, the HUD panel, the pose, the keys, melee and spells all ask
+  for class 0 (`0x004C17E5`, `0x00403BBD`, `0x0040767B`, `0x0040BD77`, `0x00410124`, `0x00419F55`,
+  `0x0041A153`, `0x00420F59`), so none is a Chicken's, and possession costs no mana.
+- **The view in** (`0x0044B574`-`0x0044B5E8`): the bird's X and Y, the floor under it plus the definition's
+  Height (`+0xFA`), its heading, pitch `0x200`, preset 2. No sound and no colour change.
+- **The view after** (`0x0044C504`-`0x0044C6CE`): the point between the bird's two last turns, by the turn
+  fraction, plus Height; its heading, turned the short way. There is no speed and no jitter.
+- **The peck** (`0x0044C5F0`-`0x0044C691`): while none runs, `rand(y) % 0x2286 ^ rand(x) % 0x16F2` seeds a draw
+  of 1 in 20, on the drawn point (`0x005558D0`, a seed of its own). It nods the pitch from `0x200` to `0x100`
+  and back by `0x20` a frame. A bird standing still therefore keeps pecking or never does.
+- **Letting go** (`0x0051466E`-`0x00514690`): the right button, whatever the class; the bit is cleared and the
+  bird's process starts again (`0x0049EF60`).
+- **A bird that goes**, eaten or decayed (`0x0049B6C1`-`0x0049B707`), posts action 21 with first word 1: the
+  death view without a body, from a landed view only.
+
+Ours, declared: the peck steps once a 44 ms native frame (ADR-0828); the bird's own bit is not kept (Q2615);
+a won or lost level does not end the possession, as for a creature (Q1221).
 
 ## Entry, exit and update — STRONGLY INFERRED
 

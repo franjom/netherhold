@@ -111,8 +111,8 @@ All six shipped records select creatures owned by player 3, five with any
 subtype and one with subtype 23.
 
 The creature branch is built from `PlayerState.PossessedCreatureId`, the other
-end of the same relation. The object branch still declines because this
-simulation has no object-possession state; no shipped record reaches it (Q280).
+end of the same relation, and the object branch from `PossessedObjectId`
+(version 682); no shipped record reaches the object branch (Q280).
 
 ## Five player arms read whole
 

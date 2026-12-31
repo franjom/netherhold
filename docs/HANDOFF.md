@@ -42,8 +42,6 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   them; for game actions that rests on a search for direct senders. Parts of built rows still missing:
   - **Hand and dragging:** a dragged casualty is off the map for about 25 consumers (Q924), object dragging
     (Q925), the creature walk of the [Hero Lair control](research/functions/005136E0.md).
-  - **Spells on objects:** every [object cast](research/functions/004BBBC0.md) is refused before payment
-    (`ObjectCastRefusal`), so no Chicken possession.
   - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (message 0x57, Specials) and the local campaign collapse `0x004DAE40`.
   - **Temple:** reward placement and some reward branches ([004F1660](research/functions/004F1660.md)).
   - **Health after a Lair rescue** (Q728) and the alert timer `+0x45B` of the Lair guard's busy gate
@@ -254,8 +252,8 @@ These are entry points, not a new priority order.
   ([evidence](research/torture-information.md#7-level6as-opening-guard-2026-11-15)). The owner's corpse-placement change remains deferred under
   [ADR-0807](DECISIONS.md#adr-0807---defer-moving-torture-corpses-clear-of-their-devices).
 - Possession first-person view: built, unit-tested and inspected in Godot captures; owner play acceptance remains. Rules are in `PossessionSession` (`DK2.Presentation`, ADR-0805). `InGameHud.Possession.cs` supplies the input and applies its result. The room-pillar roof is built; remaining
-  lighting, listener, object-death bridge and mouse-calibration boundaries are recorded in
-  [client completion](research/possession-client-completion.md). Godot uses `PossessionCamera.NearClipDistance`, 0.05, a remake choice. Evidence and remake choices:
+  lighting, listener and mouse-calibration boundaries are recorded in
+  [client completion](research/possession-client-completion.md). Godot uses `PossessionCamera.NearClipDistance`, 0.01, a remake choice. Evidence and remake choices:
   [possession client](research/possession-client.md), plan;
   simulation side and owner play questions: [possession arms](research/possession-arms-and-inputs.md).
   The special abilities and sniper are partly built; carry/throw physics remain unbuilt ([scope](research/possession-special-abilities.md), ADR-0819; trap flight consumer ADR-0820).
