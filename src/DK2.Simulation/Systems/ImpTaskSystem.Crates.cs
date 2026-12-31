@@ -422,8 +422,12 @@ public sealed partial class ImpTaskSystem
         GameDatabase database = context.Database;
         ObjectCarryRules.Drop(world, creature, crate);
 
+        // State 32 (0x00466EAE) asks the Workshop's capacity before the take: a delivery to a
+        // full room must go to the destination helper, not reach the kick inside 0x004F57F0.
         if (RoomIndex.RoomAt(world, database, here) is { } room && room.Definition.TypeId == RoomTypeId.Workshop
-            && room.OwnerPlayerId == creature.OwnerPlayerId && CrateRules.List(context.Hooks, room, crate))
+            && room.OwnerPlayerId == creature.OwnerPlayerId
+            && RoomCapacityRules.HasRoom(world, database, room, units: database.ObjectById(crate.ObjectTypeId)?.RoomCapacity ?? 0)
+            && CrateRules.List(context.Hooks, room, crate))
         {
             // State 32 (0x00466F0B) sounds after the Workshop's take, before it sets 10.
             ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.ImpStoredItem);

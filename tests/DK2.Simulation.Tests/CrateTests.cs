@@ -692,6 +692,144 @@ public class CrateTests
         Assert.Contains(sink.Events, e => e.Kind == "object_stored");
     }
 
+    /// <summary>Q1340 (0x00466EAE): the capacity is asked before the Workshop's take, so the one
+    /// that fills while the crate is still carried refuses without reaching the kick inside
+    /// 0x004F57F0: the worker still working there keeps working in place, and with no alternative
+    /// Workshop the crate lies loose on the floor of the room that refused it.</summary>
+    [Fact]
+    public void AWorkshopThatFillsWhileTheCrateIsCarriedKeepsItsWorkerWorking_AndLeavesTheCrateLoose()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        RoomInstance workshop = Workshop(db, world);
+        // A too-dear order keeps the worker working without ever celebrating a crate (WorkshopStateTests).
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 60_000, default));
+        world.Player(Keeper).ManufacturePoints = 0;
+        var at = new TilePos(2, 2);   // the machine tile: a working maker there never walks (AMakerWhoseTableIsManufactureAlone)
+        CreatureState worker = Maker(db, world, at);
+        worker.HeldPlace = new RoomPlace((at.Y * world.Width) + at.X, RoomCapacityRules.Units);   // the enter hook's claim
+        RoomPlace place = worker.HeldPlace;
+        ObjectState crate = Crate(db, world, DoorCrate, new TilePos(8, 2), PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        // The imp claims the crate and, still outside the room, has its ongoing route into it.
+        while (crate.CarriedByCreatureId != imp.Id && sim.CurrentTick.Value < Second * 20)
+        {
+            sim.Tick();
+        }
+        Assert.Equal(imp.Id, crate.CarriedByCreatureId);
+        Assert.True(CrateRules.WorkshopHasRoom(world, db, workshop));
+        Assert.True(workshop.Contains(imp.TargetTileIndex));
+        Assert.True(imp.HasRoute);
+        Assert.False(workshop.Contains((imp.Tile.Y * world.Width) + imp.Tile.X));
+
+        // Fill the last capacity place while the crate is still on the way, as 27 crates do in
+        // AWorkshopWhoseCratesFillItsTilesTakesNoOtherCrate_AndRefusesAWorker.
+        foreach (int tile in workshop.TileIndices)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                world.SpawnObject(db, DoorCrate, Keeper, tile);
+            }
+        }
+        Assert.False(CrateRules.WorkshopHasRoom(world, db, workshop));
+
+        // The fill did not disturb the worker: it still works in the room the imp is walking to.
+        Assert.Equal(CreatureActivity.AtWork, ActivityRules.Of(worker));
+        Assert.Equal(at, worker.Tile);
+        Assert.Equal(place, worker.HeldPlace);
+
+        while (crate.CarriedByCreatureId >= 0 && sim.CurrentTick.Value < Second * 60)
+        {
+            sim.Tick();
+        }
+
+        Assert.True(crate.CarriedByCreatureId < 0);
+        Assert.Contains(sink.Events, e => e.Kind == "object_dropped" && e.Detail.Contains("workshop_full"));
+
+        // The refusal never reached the kick: the worker is still working on its own tile...
+        Assert.Equal(CreatureActivity.AtWork, ActivityRules.Of(worker));
+        Assert.Equal(at, worker.Tile);
+        Assert.Equal(place, worker.HeldPlace);
+        // ...and the crate lies loose on the floor of the room that refused it, not in it.
+        Assert.Contains(world.Objects, o => o.Id == crate.Id);
+        Assert.Equal((imp.Tile.Y * world.Width) + imp.Tile.X, crate.TileIndex);
+        Assert.Equal(PlayerIds.Neutral, crate.OwnerPlayerId);
+        Assert.False(CrateRules.IsListedIn(world, db, workshop, crate));
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "object_stored");
+    }
+
+    /// <summary>Q1340 (0x00466EB8): the refusal asks the destination helper for another home. With a
+    /// second Workshop that has space, the same crate is carried on and joins it, and the first
+    /// Workshop's worker is never kicked by a refusal that stops before its take.</summary>
+    [Fact]
+    public void AFullWorkshopReroutesTheCarriedCrateToTheOtherWorkshop_AndLeavesItsWorkerWorking()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        // One-tile Workshop on the corridor's far end. The imp picks the crate up on (6,2), where
+        // the big one's first tile (1,1) is 26 away and the small one 36, so it sets out for the
+        // big while both have space.
+        BuildWorkshopTile(db, world, new TilePos(12, 2));
+        RoomInstance big = Workshop(db, world);
+        RoomInstance small = RoomIndex.Build(world, db).Single(r => r.TileIndices.Count == 1 && r.TileIndices[0] == (2 * world.Width) + 12);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 60_000, default));
+        world.Player(Keeper).ManufacturePoints = 0;
+        var at = new TilePos(2, 2);   // the machine tile: a working maker there never walks (AMakerWhoseTableIsManufactureAlone)
+        CreatureState worker = Maker(db, world, at);
+        worker.HeldPlace = new RoomPlace((at.Y * world.Width) + at.X, RoomCapacityRules.Units);   // the enter hook's claim
+        RoomPlace place = worker.HeldPlace;
+        ObjectState crate = Crate(db, world, DoorCrate, new TilePos(6, 2), PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(7, 2));
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        // The imp claims the crate and, still outside the room, has its ongoing route into the big.
+        while (crate.CarriedByCreatureId != imp.Id && sim.CurrentTick.Value < Second * 20)
+        {
+            sim.Tick();
+        }
+        Assert.Equal(imp.Id, crate.CarriedByCreatureId);
+        Assert.True(CrateRules.WorkshopHasRoom(world, db, big));
+        Assert.True(big.Contains(imp.TargetTileIndex));
+        Assert.True(imp.HasRoute);
+        Assert.False(big.Contains((imp.Tile.Y * world.Width) + imp.Tile.X));
+
+        // Fill the big one's last capacity place while the crate is still on the way.
+        foreach (int tile in big.TileIndices)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                world.SpawnObject(db, DoorCrate, Keeper, tile);
+            }
+        }
+        Assert.False(CrateRules.WorkshopHasRoom(world, db, big));
+
+        // The fill did not disturb the worker: it still works in the room the imp is walking to.
+        Assert.Equal(CreatureActivity.AtWork, ActivityRules.Of(worker));
+        Assert.Equal(at, worker.Tile);
+        Assert.Equal(place, worker.HeldPlace);
+
+        while (!sink.Events.Any(e => e.Kind == "object_stored") && sim.CurrentTick.Value < Second * 60)
+        {
+            sim.Tick();
+        }
+        Assert.Contains(sink.Events, e => e.Kind == "object_stored");
+
+        // The same crate joined the other Workshop...
+        Assert.Equal(Keeper, crate.OwnerPlayerId);
+        Assert.True(CrateRules.IsListedIn(world, db, small, crate));
+        Assert.False(CrateRules.IsListedIn(world, db, big, crate));
+        // ...and the first Workshop's worker was never kicked by the refusal: it still works there.
+        Assert.Equal(CreatureActivity.AtWork, ActivityRules.Of(worker));
+        Assert.Equal(at, worker.Tile);
+        Assert.Equal(place, worker.HeldPlace);
+    }
+
     [Fact]
     public void ACrateCarriedToABlueprintThatIsGoneIsSetDownLoose()
     {
