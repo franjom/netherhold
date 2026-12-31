@@ -21,17 +21,20 @@ Chamber tile counts, divides by nine and caps the result at sixteen. It counts
 all that keeper's existing object-11 instances, including any outside rooms.
 
 Below that population limit it draws random(100), and rolls 95 through 99
-continue. It selects a random owned Prison through 0x004C6460, then a random
-slab without a slot test through 0x004E4D90(out,1,0). It creates object 11 at
-that slab's centre, with z=4096. Prisoners, food and room capacity do not gate
-this branch. Torture tiles contribute to the limit, but a Torture-only keeper
-has nowhere to spawn rats. Population above the limit is not culled.
+continue. It selects a random owned Prison through 0x004C6460, then the drawn
+count along the room's slab chain through 0x004E4D90(out,1,0), retaining
+the drawn tile without retry or filtering. Our slab pick follows that chain
+(see [004BA0D0](functions/004BA0D0.md) for the reviewed scope). It creates object 11 at that slab's centre, with
+z=4096. Prisoners, food and room capacity do not gate this branch. Torture
+tiles contribute to the limit, but a Torture-only keeper has nowhere to spawn
+rats. Population above the limit is not culled.
 
 Both the chance and movement draws use the shared world simulation seed at
 byte +0x15A0. Disassembly 0x0049FE71 confirms the address; the decompiler's
 int-pointer +0x568 means that same byte offset. The two world pointer caches
-are already resolved in Q231. Room-list and slab-chain ordering use the
-existing derived-room approximation documented in 0x004C6460's record.
+are already resolved in Q231. The Prison-list ordering still uses the
+existing derived-room approximation documented in 0x004C6460's record (Q1885);
+the slab-chain ordering is built.
 
 The shipped Level8 map starts its sole Prison (19 tiles, x15-19/y20-23)
 and Torture Chamber (21 tiles, x9-13/y10-16) under neutral player 2. Their
