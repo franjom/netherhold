@@ -19,7 +19,7 @@ public sealed class RatSystem : ISimulationSystem
 
     public void Execute(SimulationContext context)
     {
-        if (!context.World.Objects.Any(o => o.ObjectTypeId == RatRules.RatObjectId))
+        if (!context.World.Objects.Any(o => o.ObjectTypeId is RatRules.RatObjectId or BatRules.BatObjectId))
         {
             return;
         }
@@ -28,7 +28,7 @@ public sealed class RatSystem : ISimulationSystem
         for (int i = context.World.Objects.Count - 1; i >= 0; i--)
         {
             ObjectState rat = context.World.Objects[i];
-            if (rat.ObjectTypeId == RatRules.RatObjectId)
+            if (rat.ObjectTypeId is RatRules.RatObjectId or BatRules.BatObjectId)
             {
                 RatRules.Tick(context, rat);
             }
@@ -60,6 +60,7 @@ public sealed class RatSpawnSystem : ISimulationSystem
             PlayerId owner = context.World.PlayerAtIndex(i).PlayerId;
             if (PlayerIds.IsKeeper(owner.Value))
             {
+                BatRules.Spawn(context, owner);
                 RatRules.Spawn(context, rooms, owner);
             }
         }

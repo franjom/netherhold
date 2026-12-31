@@ -347,6 +347,18 @@ public sealed class FrameDriverTests
     [InstallFact]
     public void ARatIsDrawnFromWhereTheTurnBeganToWhereItEnded_SoItsPathHasNoJumpBetweenTurns()
     {
+        AnAnimalsPathHasNoJump(RatRules.RatObjectId);
+    }
+
+    /// <summary>A Graveyard's bat, drawn in its own art and on its way as the rat is (Q1884).</summary>
+    [InstallFact]
+    public void ABatIsDrawnOnItsWayInItsOwnArt()
+    {
+        AnAnimalsPathHasNoJump(BatRules.BatObjectId);
+    }
+
+    private static void AnAnimalsPathHasNoJump(byte animal)
+    {
         if (Dk2InstallGate.Path is not string install)
         {
             return;
@@ -357,7 +369,7 @@ public sealed class FrameDriverTests
             ?? throw new InvalidOperationException("the install has no Level1 map.");
         var world = WorldState.FromMap(database, map, [0, 1, 3]);
         var rig = new Rig(database, world);
-        ObjectState rat = world.SpawnObject(database, RatRules.RatObjectId, Keeper, OwnedTileAmongOwnedTiles(world));
+        ObjectState rat = world.SpawnObject(database, animal, Keeper, OwnedTileAmongOwnedTiles(world));
         var simulation = new GameSimulation(database, world, 7, [new DK2.Simulation.Systems.ObjectMovementSystem()]);
 
         DrawPoint? turnEnd = null;
@@ -367,6 +379,8 @@ public sealed class FrameDriverTests
             rig.Driver.BeforeTick(world);
             simulation.Tick();
             ObjectView pose = rig.View.Objects(world).Single(o => o.Id == rat.Id);
+            Assert.True(pose.PlaysAnimation);
+            Assert.Equal(DK2.Assets.AssetRef.ForObject(animal == BatRules.BatObjectId ? "Bat" : "Rat", DK2.Assets.AssetKind.Mesh), pose.Mesh);
             DrawPoint start = PoseInterpolator.Position(pose, 0f);
             DrawPoint end = PoseInterpolator.Position(pose, 1f);
             if (turnEnd is DrawPoint last)
@@ -386,7 +400,7 @@ public sealed class FrameDriverTests
             turnEnd = end;
         }
 
-        Assert.True(movingTurns > 10, "the rat should have walked on most turns, walked on " + movingTurns);
+        Assert.True(movingTurns > 10, "the animal should have moved on most turns, walked on " + movingTurns);
     }
 
     private static int OwnedTileAmongOwnedTiles(WorldState world)

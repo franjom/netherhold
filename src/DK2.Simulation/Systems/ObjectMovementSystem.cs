@@ -22,7 +22,7 @@ public sealed class ObjectMovementSystem : ISimulationSystem
 
     public void Execute(SimulationContext context)
     {
-        if (context.World.Objects.Any(o => o.ObjectTypeId == RatRules.RatObjectId))
+        if (context.World.Objects.Any(o => o.ObjectTypeId is RatRules.RatObjectId or BatRules.BatObjectId))
         {
             context.Navigation.Refresh();
         }
@@ -136,7 +136,7 @@ public sealed class ObjectMovementSystem : ISimulationSystem
         {
             ObjectReactionRules.Step(context, thing);
         }
-        else if (thing.ObjectTypeId == RatRules.RatObjectId)
+        else if (thing.ObjectTypeId is RatRules.RatObjectId or BatRules.BatObjectId)
         {
             RatRules.Tick(context, thing);
         }

@@ -72,7 +72,7 @@ public static class RatRules
 
         if (rat.ProcessState == 0)
         {
-            ObjectMovementRules.SetProcess(rat, new ObjectProcessId(context.Database.ObjectById(RatObjectId)!.StartState));
+            ObjectMovementRules.SetProcess(rat, new ObjectProcessId(context.Database.ObjectById(rat.ObjectTypeId)!.StartState));
         }
         else
         {

@@ -1881,11 +1881,11 @@ public sealed partial class WorldState
             TileIndex = tileIndex,
             Health = definition.Hp,
             ChickenCanEscape = objectTypeId == HatcheryRules.ChickenObjectId,
-            ProcessState = definition.IsSpecial || objectTypeId is HatcheryRules.ChickenObjectId or RatRules.RatObjectId ? definition.StartState : (byte)0,
+            ProcessState = definition.IsSpecial || objectTypeId is HatcheryRules.ChickenObjectId or RatRules.RatObjectId or BatRules.BatObjectId ? definition.StartState : (byte)0,
         };
 
         if (ObjectAppearanceRules.IsFloatingPickup(definition)
-            || objectTypeId is HatcheryRules.ChickenObjectId or HatcheryRules.EggObjectId or RatRules.RatObjectId)
+            || objectTypeId is HatcheryRules.ChickenObjectId or HatcheryRules.EggObjectId or RatRules.RatObjectId or BatRules.BatObjectId)
         {
             TilePos position = TilePosition(tileIndex);
             instance.PosX = CreatureState.CentreOf(position.X);
