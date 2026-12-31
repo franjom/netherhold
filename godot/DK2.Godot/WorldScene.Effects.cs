@@ -281,6 +281,7 @@ public partial class WorldScene : ISimulationEventSink
         {
             _effectSprites ??= new InstallEffectSpriteProvider(_effectSimulation!.Database, _art.LoadTexture);
             _effects.TileLights ??= _worldLights!.TryGetVisibleTable;
+            _effects.Flicker ??= _worldLights!.Flicker;
             // The draw list is in RenderWorld's left-handed frame; reflect only at the upload boundary.
             System.Numerics.Vector3 right = RightHandedFrame.Point(new NVector3(_camera.GlobalBasis.X.X, _camera.GlobalBasis.X.Y, _camera.GlobalBasis.X.Z));
             System.Numerics.Vector3 up = RightHandedFrame.Point(new NVector3(_camera.GlobalBasis.Y.X, _camera.GlobalBasis.Y.Y, _camera.GlobalBasis.Y.Z));

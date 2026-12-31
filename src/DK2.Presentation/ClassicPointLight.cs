@@ -151,8 +151,8 @@ public readonly record struct ClassicPointLight
 
     /// <summary>The light a sprite takes at its centre (<c>0x0057C080</c>): no normal, the same distance
     /// bins as <see cref="ContributionAt"/>, the full colour in the first bin and at or past a factor
-    /// of 1.</summary>
-    public Vector3 RadialAt(Vector3 sample)
+    /// of 1. <paramref name="flicker"/> is <see cref="ClassicTorchFlicker.Of"/>.</summary>
+    public Vector3 RadialAt(Vector3 sample, float flicker = 1)
     {
         float distanceSquared = (Position - sample).LengthSquared(), radiusSquared = Radius * Radius;
         if (Radius <= 0 || distanceSquared >= radiusSquared)
@@ -171,7 +171,7 @@ public readonly record struct ClassicPointLight
             return Vector3.Zero;
         }
 
-        float factor = Intensity * (0.25f + 16f / index) * (radiusSquared - distanceSquared) / radiusSquared;
+        float factor = Intensity * flicker * (0.25f + 16f / index) * (radiusSquared - distanceSquared) / radiusSquared;
         return Colour * (factor <= 1f ? factor : 1f);
     }
 

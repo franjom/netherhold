@@ -72,7 +72,7 @@ public partial class WorldScene
             {
                 _flowerDollarClock.Reset();
             }
-            Color tint = new Color(flower.Colour.Red / 255f, flower.Colour.Green / 255f, flower.Colour.Blue / 255f);
+            var tint = new Color(flower.Colour.Red / 255f, flower.Colour.Green / 255f, flower.Colour.Blue / 255f);
             int count = StatusFlowerLayers.Build(flower, _flowerLayers);
             for (int i = 0; i < count; i++)
             {

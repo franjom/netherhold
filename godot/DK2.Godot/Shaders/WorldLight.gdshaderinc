@@ -12,6 +12,8 @@
 #define DK2_SHADOWED(term) term
 #endif
 global uniform sampler2DArray dk2_light_tables;
+// The factor on the intensity of each floor tile's torch (ClassicTorchFlicker), for the lights with flag 2.
+global uniform sampler2D dk2_torch_flicker;
 global uniform ivec2 dk2_light_grid;
 global uniform vec3 dk2_ambient;
 global uniform vec3 dk2_fill_sky;
@@ -122,6 +124,7 @@ vec3 dk2_table_sum(vec2 anchor, vec4 bounds, vec2 kind, vec3 vos, vec3 nos, mat4
         uint packed_flags = uint(cf.a);
         uint flags = packed_flags >> 8u;
         vec4 ci = vec4(cf.rgb, float(packed_flags & 255u) / 128.0);
+        if ((flags & 2u) == 2u) ci.w *= texelFetch(dk2_torch_flicker, ivec2(floor(pr.xz)), 0).r;
         vec3 c;
 #ifdef DK2_TORCH_SHADOWS
         float vis = dk2_shadow_visibility(pr.xyz, svis);

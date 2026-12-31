@@ -26,12 +26,12 @@ public static class SpriteLighting
     }
 
     public static (byte Red, byte Green, byte Blue) Lit(byte red, byte green, byte blue,
-        ReadOnlySpan<ClassicPointLight> lights, Vector3 centre)
+        ReadOnlySpan<ClassicPointLight> lights, Vector3 centre, ClassicTorchFlicker? flicker = null)
     {
         var sum = new Vector3(red / 255f, green / 255f, blue / 255f);
         foreach (ClassicPointLight light in lights)
         {
-            sum += light.RadialAt(centre);
+            sum += light.RadialAt(centre, flicker?.Of(light) ?? 1);
         }
 
         return (Channel(sum.X), Channel(sum.Y), Channel(sum.Z));

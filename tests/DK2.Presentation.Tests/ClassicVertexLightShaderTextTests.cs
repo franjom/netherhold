@@ -51,6 +51,7 @@ public class ClassicVertexLightShaderTextTests
         { "vec4 pr = dk2_texel(tile, 1 + slot * 2);", 1 },
         { "vec4 cf = dk2_texel(tile, 2 + slot * 2);", 1 },
         { "uint flags = packed_flags >> 8u;", 1 },
+        { "if ((flags & 2u) == 2u) ci.w *= texelFetch(dk2_torch_flicker, ivec2(floor(pr.xz)), 0).r;", 1 },
         { "vec4 ci = vec4(cf.rgb, float(packed_flags & 255u) / 128.0);", 1 },
         { "if (kind.y == 1.0) { float scale = length(basis * vec3(1.0, 0.0, 0.0)); float radius = sqrt(pr.w) + bounds.w * scale; vec3 delta = pr.xyz - s; if (dot(delta, delta) >= radius * radius) continue; }", 1 },
         { "if (kind.x == 1.0) { if ((flags & 4u) == 4u) sum += dk2_radial(origin, pr, ci); if ((flags & 256u) == 256u && dk2_instance(s, centre, vos, nos, basis, pr, ci, c)) sum += c; } else if (dk2_point(pws, nws, pr, ci, c)) { if ((flags & 96u) == 96u) sum += c; if ((flags & 160u) == 160u || (flags & 1u) == 1u) sum += c; }", 1 },

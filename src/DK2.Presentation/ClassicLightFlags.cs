@@ -10,6 +10,8 @@ namespace DK2.Presentation;
 public enum ClassicLightFlags : uint
 {
     None = 0,
+    /// <summary>The intensity flickers (<see cref="ClassicTorchFlicker"/>).</summary>
+    Flicker = 0x02,
     AnimatedRadial = 0x04,
     InstancePoint = 0x100,
     Terrain = 0x64,

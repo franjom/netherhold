@@ -211,6 +211,9 @@ public sealed class EffectDrawList
     /// <summary>The frame's light tables; null without classic lighting.</summary>
     public TileLightLookup? TileLights { get; set; }
 
+    /// <summary>The flicker of the torches in those tables.</summary>
+    public ClassicTorchFlicker? Flicker { get; set; }
+
     /// <summary>The fraction of an effect update the last <see cref="Advance"/> left, which the frame draws at.</summary>
     public float Fraction { get; private set; }
 
@@ -365,7 +368,7 @@ public sealed class EffectDrawList
             return Tint(source);
         }
 
-        (byte red, byte green, byte blue) = SpriteLighting.Lit(source.Red, source.Green, source.Blue, table.Lights, position);
+        (byte red, byte green, byte blue) = SpriteLighting.Lit(source.Red, source.Green, source.Blue, table.Lights, position, Flicker);
         return new EffectColour(red, green, blue, source.Alpha);
     }
 

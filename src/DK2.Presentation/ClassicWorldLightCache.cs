@@ -84,7 +84,29 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         _dirty = new bool[count];
         _prepared = new bool[count];
         _builtListed = new bool[count];
+        Flicker = new ClassicTorchFlicker(width, height);
         Array.Fill(_dirty, true);
+    }
+
+    /// <summary>The factors on the torches' intensities; the tables hold the steady ones.</summary>
+    public ClassicTorchFlicker Flicker { get; }
+
+    /// <summary>One update of the torches in the last frame's cells, when due (<c>0x005723D0</c>). Run before
+    /// <see cref="PrepareFrame"/>, whose rebuilt cells start again at full strength.</summary>
+    public void AdvanceFlicker(EffectTime now)
+    {
+        if (!Flicker.Due(now))
+        {
+            return;
+        }
+
+        foreach (int index in _preparedIndices)
+        {
+            if (_torches[index] is ClassicPointLight torch && ClassicTorchFlicker.Flickers(torch))
+            {
+                Flicker.Step(index);
+            }
+        }
     }
 
     public ClassicLightFrame Frame { get; private set; }
@@ -524,6 +546,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
             cell = new ClassicLightCacheCell(buffer is null ? default : buffer.AsMemory(0, count), default, Frame);
             _dirty[index] = false;
             _builtListed[index] = listed;
+            Flicker.Restart(index);
         }
         int dynamicCount = _objectsByTile[index]?.Count ?? 0;
         ClassicPointLight[]? dynamicBuffer = _dynamicBuffers[index];
@@ -564,6 +587,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         Array.Clear(_visibleTables, 0, _visibleTables.Length);
         Array.Clear(_previousTables, 0, _previousTables.Length);
         Array.Fill(_dirty, true);
+        Flicker.Reset();
         foreach (ClassicLightTable table in _tables.Values)
         {
             _freeTables.Push(table);

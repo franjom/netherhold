@@ -32,6 +32,7 @@ public partial class WorldScene
     private const float UnlitFill = 0.25f, FillFloor = 0.5f, FadeStart = 0.5f, FadeEnd = 1f;
 
     private static readonly StringName LightTablesGlobal = "dk2_light_tables", LightGridGlobal = "dk2_light_grid",
+        TorchFlickerGlobal = "dk2_torch_flicker",
         AmbientGlobal = "dk2_ambient", FillSkyGlobal = "dk2_fill_sky", FillEquatorGlobal = "dk2_fill_equator",
         FillGroundGlobal = "dk2_fill_ground", FillSunGlobal = "dk2_fill_sun", FillSunDirectionGlobal = "dk2_fill_sun_direction",
         FillTintGlobal = "dk2_fill_tint", UnlitFillGlobal = "dk2_unlit_fill", FillFloorGlobal = "dk2_fill_floor",
@@ -44,6 +45,10 @@ public partial class WorldScene
     private ClassicWorldLightCache? _worldLights;
     private ClassicLightPublisher? _lightPublisher;
     private LightTables? _lightTables;
+    /// <summary>The torches' flicker factors, a texel a tile, uploaded when <see cref="ClassicTorchFlicker.Revision"/> moves.</summary>
+    private Image? _flickerImage;
+    private ImageTexture? _flickerTexture;
+    private uint _flickerRevision;
     private readonly ClassicLightFlags _torchFlags = ClassicLightFlagsRules.Torch(cheapLighting: false);
     private ClassicPointLight? _handLight;
     private WorldView? _lightView;
@@ -78,6 +83,11 @@ public partial class WorldScene
             new PortalCentreLights(new EffectTime(_frameMilliseconds)), _torchFlags);
         _lightTables = new LightTables(width, height);
         Global(LightTablesGlobal, RenderingServer.GlobalShaderParameterType.Sampler2Darray, _lightTables.Texture);
+        _flickerImage = Image.CreateFromData(width, height, false, Image.Format.Rf,
+            MemoryMarshal.AsBytes(_worldLights.Flicker.Factors).ToArray());
+        _flickerTexture = ImageTexture.CreateFromImage(_flickerImage);
+        _flickerRevision = _worldLights.Flicker.Revision;
+        Global(TorchFlickerGlobal, RenderingServer.GlobalShaderParameterType.Sampler2D, _flickerTexture);
         Global(LightGridGlobal, RenderingServer.GlobalShaderParameterType.Ivec2, new Vector2I(width, height));
         Global(AmbientGlobal, RenderingServer.GlobalShaderParameterType.Vec3, Vector3.Zero);
         Global(FillSkyGlobal, RenderingServer.GlobalShaderParameterType.Vec3, Fill ? FillSky : Vector3.Zero);
@@ -161,6 +171,7 @@ public partial class WorldScene
         listed = GC.GetAllocatedBytesForCurrentThread() - listed;
         _worldLights.UpdateObjects(lit, _lightFraction, _torchFlags.IsCheapTorch());
         _worldLights.UpdateHand(_handLight);
+        _worldLights.AdvanceFlicker(now);
         ClassicCameraPose placed = _placed;
         var pose = new ClassicCameraPose(placed.Position, placed.Forward, placed.Up, placed.VerticalFieldOfView,
             placed.FarClipDistance, 0, 0);
@@ -180,6 +191,7 @@ public partial class WorldScene
                 _lightPublishes++;
                 break;
         }
+        UploadFlicker(_worldLights.Flicker);
         UpdatePossessionRendering(placed);
         long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - started, bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         if (_lightFrames++ >= DrawWarmUp && moved) { _lightMovedBytes += bytes; _lightMovedFrames++; }
@@ -190,6 +202,19 @@ public partial class WorldScene
             _lightTicks += ticks;
             _lightMaxTicks = Math.Max(_lightMaxTicks, ticks);
         }
+    }
+
+    private void UploadFlicker(ClassicTorchFlicker flicker)
+    {
+        if (_flickerImage == null || _flickerTexture == null || _flickerRevision == flicker.Revision)
+        {
+            return;
+        }
+
+        _flickerRevision = flicker.Revision;
+        _flickerImage.SetData(_flickerImage.GetWidth(), _flickerImage.GetHeight(), false, Image.Format.Rf,
+            MemoryMarshal.AsBytes(flicker.Factors));
+        _flickerTexture.Update(_flickerImage);
     }
 
     private void ReportLighting()
