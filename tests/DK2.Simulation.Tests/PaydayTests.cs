@@ -519,35 +519,143 @@ public class PaydayTests
             e.Kind == "wages_unreachable" && e.Detail.Contains("reason=no_treasury"));
     }
 
+    /// <summary>A search that finds no gold posts its message and counts nothing (<c>0x00472390</c> returns 0),
+    /// so the creature asks again every fourth turn for as long as it is owed.</summary>
     [Fact]
-    public void ACreatureGivesUpAfterTwoFailedAttemptsAndTriesAgainNextPayday()
+    public void ACreatureThatFindsNoGoldKeepsAskingAndCountsNoFailedAttempt()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
         Treasury(world, new TilePos(1, 3), gold: 0);
-        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
-
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor).Unstaggered();
+        goblin.WageOwed = 500;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
-        RunToFirstPayday(sim, db, extraTicks: 400);
 
-        // Two, hardcoded in the original, and it stops there however long the
-        // run goes on - otherwise a broke keeper's whole dungeon would spend
-        // every tick re-deciding.
-        Assert.Equal(PaydayRules.MaxFailedAttempts, goblin.PayAttemptsFailed);
-        Assert.Equal(
-            PaydayRules.MaxFailedAttempts,
-            sink.Events.Count(e => e.Kind == "wages_unreachable"));
+        sim.Run(40);
 
-        // The next payday refills the budget for everybody, including one that
-        // had given up.
-        for (int i = 0; i < PaydayRules.IntervalTicks(db); i++)
+        Assert.Equal(10, sink.Events.Count(e => e.Kind == "wages_unreachable"));
+        Assert.Equal(0, goblin.PayAttemptsFailed);
+        Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
+    }
+
+    /// <summary>State 189 raises the count when it takes nothing (<c>0x004727CA</c>), the decision stops at two
+    /// (<c>0x00472347</c>), and the next payday clears it.</summary>
+    [Fact]
+    public void TwoEmptyTakesStopTheTriesUntilTheNextPayday()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        TilePos vault = Treasury(world, new TilePos(1, 3), gold: 0);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        goblin.WageOwed = 500;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        for (int take = 1; take <= 2; take++)
         {
-            sim.Tick(InputFrame.Empty);
+            // The gold goes while it walks, so the Treasury underfoot is empty when 189 runs.
+            world.Tile(vault.X, vault.Y).GoldHeld = 1000;
+            for (int t = 0; t < 40 && goblin.Dk2StateId != PaydayRules.TakeItState; t++)
+            {
+                sim.Tick();
+            }
+
+            Assert.Equal(PaydayRules.TakeItState, goblin.Dk2StateId);
+            world.Tile(vault.X, vault.Y).GoldHeld = 0;
+            sim.Tick();
+            Assert.Equal(take, goblin.PayAttemptsFailed);
+            Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
         }
 
-        Assert.Equal(1000, goblin.WageOwed);
-        Assert.Equal(4, sink.Events.Count(e => e.Kind == "wages_unreachable"));
+        world.Tile(vault.X, vault.Y).GoldHeld = 1000;
+        sim.Run(40);
+        Assert.Equal(500, goblin.WageOwed);
+
+        world.Player(Keeper).NextPaydayTick = new GameTick(world.CurrentTick.Value + 1);
+        sim.Run(60);
+        Assert.Equal(0, goblin.PayAttemptsFailed);
+        Assert.Equal(0, goblin.WageOwed);
+    }
+
+    /// <summary>The decision sets 187 before anything is looked for, which takes the creature off its job
+    /// (<c>0x00472376</c>); with no gold it stands idle rather than working on.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2000)]
+    public void TheDecisionTakesACreatureOffItsJobWhetherOrNotThereIsGold(int gold)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Treasury(world, new TilePos(1, 3), gold);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor).Unstaggered();
+        StatePlacement.Place(goblin, 108);
+        goblin.CurrentJob = JobType.Train;
+        goblin.WageOwed = 500;
+        Assert.True(NeedRules.IsAtAJob(goblin));
+
+        Simulation(db, world).Tick();
+
+        Assert.Equal(JobType.None, goblin.CurrentJob);
+        Assert.Equal(gold == 0 ? CreatureStateMachine.Idle : 6, goblin.Dk2StateId);
+    }
+
+    /// <summary>The clock calls the decision itself (<c>0x004BE22C</c>): the needs routine's busy test, which a fresh
+    /// drop or fear answers, is not asked, and a set skip flag is spent.</summary>
+    [Fact]
+    public void ThePaydayClockSetsOffACreatureTheNeedsRoutineWouldCallBusy()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Treasury(world, new TilePos(1, 3), 5000);
+        CreatureState busy = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        CreatureState skipping = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(1, 1));
+        GameSimulation sim = Simulation(db, world);
+        sim.Tick();
+        busy.PickupTick = world.CurrentTick.Value;
+        busy.DroppedOnARoom = true;
+        busy.NextPayTryTick = skipping.NextPayTryTick = 1000;
+        skipping.SkipNextPayment = true;
+        Assert.True(NeedRules.IsBusy(world, busy, world.CurrentTick.Value));
+        world.Player(Keeper).NextPaydayTick = world.CurrentTick;
+
+        sim.Tick();
+
+        Assert.Equal(CreatureActivity.SeekingWages, busy.Activity);
+        Assert.False(skipping.SkipNextPayment);
+        Assert.Equal(500, skipping.WageOwed);
+        Assert.NotEqual(CreatureActivity.SeekingWages, skipping.Activity);
+    }
+
+    /// <summary>The clock only sets 187; each creature searches in its own update, newest first
+    /// (<c>0x00472390</c>), so the newest takes the turn's first draws.</summary>
+    [Fact]
+    public void OnPaydayTheNewestCreatureDrawsItsPlaceInTheTreasuryFirst()
+    {
+        GameDatabase db = Db;
+
+        TilePos NewestsTarget(bool theOlderIsPaidToo)
+        {
+            WorldState world = World(db);
+            for (int x = 2; x <= 4; x++)
+            {
+                Treasury(world, new TilePos(x, 2), 2000);
+            }
+
+            CreatureState older = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(1, 3));
+            older.NextPayTryTick = 1000;
+            older.GetPaid = !theOlderIsPaidToo;
+
+            CreatureState newest = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(1, 3));
+            newest.NextPayTryTick = 1000;
+            world.Player(Keeper).NextPaydayTick = new GameTick(1);
+            var sim = new GameSimulation(db, world, new SimRandom(new Dk2Lcg(42)), [new PaydaySystem()]);
+            sim.Run(2);
+            Assert.Equal(CreatureActivity.SeekingWages, newest.Activity);
+            return newest.Destination;
+        }
+
+        Assert.Equal(NewestsTarget(false), NewestsTarget(true));
     }
 
     [Fact]
@@ -643,20 +751,73 @@ public class PaydayTests
         Assert.Equal(400, world.Tile(1, 3).GoldHeld);
     }
 
-    [Fact]
-    public void APrisonerIsNotOnThePayroll()
+    /// <summary>The payroll predicate <c>0x00491A70</c>: a captive, a creature at a torture device or a pit fighter
+    /// is off its keeper's payroll only while it holds a place in another keeper's room.</summary>
+    [Theory]
+    [InlineData(PrisonRules.DecidingState, false, PlayerIds.Neutral, 0)]
+    [InlineData(PrisonRules.DecidingState, false, Keeper, 500)]
+    [InlineData(PrisonRules.DecidingState, false, null, 500)]
+    [InlineData(TortureRules.TorturedState, false, PlayerIds.Neutral, 0)]
+    [InlineData(TortureRules.TorturedState, false, Keeper, 500)]
+    [InlineData(CreatureStateMachine.Idle, true, PlayerIds.Neutral, 0)]
+    [InlineData(CreatureStateMachine.Idle, true, Keeper, 500)]
+    [InlineData(CreatureStateMachine.Idle, true, null, 500)]
+    [InlineData(CreatureStateMachine.Idle, false, PlayerIds.Neutral, 500)]
+    public void ACaptiveOrPitFighterIsPaidUnlessItHoldsAnotherKeepersPlace(int state, bool fighter, byte? roomOwner, int wage)
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Treasury(world, new TilePos(1, 3), 2000);
+        ref TileState tile = ref world.Tile(Floor.X, Floor.Y);
+        tile.TerrainId = Dk2TerrainFixture.PrisonTerrain;
+        tile.OwnerPlayerId = roomOwner ?? Keeper;
+        CreatureState creature = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        StatePlacement.Place(creature, state);
+        creature.CombatPitFighter = fighter;
+        creature.PrisonOwnerPlayerId = roomOwner ?? Keeper;
+        creature.HeldPlace = roomOwner is null
+            ? RoomPlace.None
+            : new RoomPlace((Floor.Y * world.Width) + Floor.X, RoomCapacityRules.Units);
+        world.Player(Keeper).NextPaydayTick = new GameTick(1);
 
-        CreatureState captive = world.SpawnCreature(db, GoblinId, Keeper, Floor);
-        PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, (Floor.Y * world.Width) + Floor.X);
+        Simulation(db, world).Run(2);
 
-        GameSimulation sim = Simulation(db, world);
-        RunToFirstPayday(sim, db, extraTicks: 200);
+        Assert.Equal(wage, creature.WageOwed);
+        Assert.Equal(state, creature.Dk2StateId); // bound to a keeper, the decision leaves it where it is
+    }
 
-        Assert.Equal(0, captive.WageOwed);
+    [Fact]
+    public void ADyingCreatureIsCreditedNoWage()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState creature = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        StatePlacement.Place(creature, CreatureDeathRules.DyingState);
+        world.Player(Keeper).NextPaydayTick = new GameTick(1);
+
+        Simulation(db, world).Run(2);
+
+        Assert.Equal(0, creature.WageOwed);
+    }
+
+    /// <summary>187 returning 0 ends the turn in state 1 (<c>0x004772B7</c>): idle's own handler, which would find
+    /// this Goblin a place to train, waits for the next.</summary>
+    [Fact]
+    public void ACreatureThatFoundNoGoldTakesNoJobInTheSameTurn()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor).Unstaggered();
+        goblin.WageOwed = 500;
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new CreatureMovementSystem(), new PaydaySystem(), new CreatureJobSystem()]);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Tick();
+        Assert.Contains(sink.Events, e => e.Kind == "wages_unreachable");
+        Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
+        sim.Tick();
+        Assert.NotEqual(CreatureStateMachine.Idle, goblin.Dk2StateId);
     }
 
     [Fact]
@@ -697,7 +858,7 @@ public class PaydayTests
         GameDatabase db, WorldState world, ListEventSink? sink = null)
     {
         var sim = new GameSimulation(db, world, seed: 42,
-            [new CreatureMovementSystem(), new PaydaySystem(), new CreatureAngerSystem(), new CreatureNeedsSystem(jobs: new CreatureJobSystem())]);
+            [new CreatureMovementSystem(), new CreatureAngerSystem(), new PaydaySystem(), new CreatureNeedsSystem(jobs: new CreatureJobSystem())]);
         if (sink is not null)
         {
             sim.ObserveWith(sink);
@@ -786,8 +947,7 @@ public class PaydayTests
     // ---- on DK2's state ids (ADR-0180) ---------------------------------------
 
     /// <summary>Each change of state id, with the saved caller and the resume slot beside it.
-    /// 187, 188 and 189 each last less than a tick, so the saved caller and the slot are the
-    /// evidence that they ran.</summary>
+    /// 187 walks in the turn it is entered, so the saved caller and the slot are the evidence that it ran.</summary>
     private static List<(int State, int Saved, int Resume)> StatesSeen(
         GameSimulation sim, CreatureState creature, int ticks)
     {
@@ -811,8 +971,8 @@ public class PaydayTests
     [Fact]
     public void AGoblinWalksForItsWagesInStateSixFromOneEightySevenAndEndsIdle()
     {
-        // The decision sets 187, which walks in 6 resuming in 188; on arrival 188 moves to
-        // 189, which takes the money and returns failure, which is idle.
+        // The decision sets 187, which walks in 6 resuming in 188. Each handler has a turn of its own:
+        // 188 turns and sets 189, which takes the money the turn after and returns failure, which is idle.
         GameDatabase db = Db;
         WorldState world = World(db);
         Treasury(world, new TilePos(1, 3), 2000);
@@ -823,6 +983,8 @@ public class PaydayTests
 
         Assert.Equal(
             [(6, PaydayRules.FindTheMoneyState, PaydayRules.ArrivingState),
+             (PaydayRules.ArrivingState, PaydayRules.FindTheMoneyState, CreatureStateMachine.Idle),
+             (PaydayRules.TakeItState, PaydayRules.FindTheMoneyState, CreatureStateMachine.Idle),
              (CreatureStateMachine.Idle, PaydayRules.FindTheMoneyState, CreatureStateMachine.Idle)],
             StatesSeen(sim, goblin, 200));
         Assert.Equal(0, goblin.WageOwed);
@@ -842,7 +1004,7 @@ public class PaydayTests
         var sink = new ListEventSink();
 
         GameSimulation sim = Simulation(db, world, sink);
-        for (int t = 0; t < 3 && goblin.WageOwed != 0; t++)
+        for (int t = 0; t < 8 && goblin.WageOwed != 0; t++)
         {
             sim.Tick();
         }

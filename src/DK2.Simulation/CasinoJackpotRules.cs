@@ -141,7 +141,7 @@ public static class CasinoJackpotRules
                 continue;
             }
 
-            if (c.GetPaid || !CountsOnPayroll(world, database, c))
+            if (c.GetPaid || !PaydayRules.CountsOnPayroll(world, database, c))
             {
                 continue;
             }
@@ -150,25 +150,6 @@ public static class CasinoJackpotRules
         }
 
         return bill;
-    }
-
-    private static bool CountsOnPayroll(WorldState world, GameDatabase database, CreatureState c)
-    {
-        if (!CreatureStateMachine.HasState(c))
-        {
-            return false;
-        }
-
-        int state = StateShadow.IsTravelling(c) ? c.UtilityNewState : c.Dk2StateId;
-        CreatureStateCategory category = CreatureStateTable.Get(state).Category;
-        bool held = category is CreatureStateCategory.Prison or CreatureStateCategory.Torture
-            || state is 126 or 136 || c.CombatPitFighter;
-        if (!held || !c.HeldPlace.IsHeld)
-        {
-            return true;
-        }
-
-        return RoomIndex.RoomAt(world, database, c.HeldPlace.TileIndex) is not { } room || room.OwnerPlayerId == c.OwnerPlayerId;
     }
 
     /// <summary><c>Creature_KickToState(1)</c> then the target, stamped; a creature left idle ends its job.

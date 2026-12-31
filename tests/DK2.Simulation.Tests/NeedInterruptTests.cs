@@ -320,22 +320,19 @@ public class NeedInterruptTests
         WorldState world = World(db);
         world.Tile(6, 7).GoldHeld = 0;
         var sim = new GameSimulation(db, world, seed: 42, [new PaydaySystem()]);
-        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(6, 4));
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(6, 4)).Unstaggered();
         goblin.WageOwed = 500;
 
-        var tries = new List<int>();
-        for (int t = 0; t < 12; t++)
-        {
-            int before = goblin.PayAttemptsFailed;
-            sim.Tick();
-            if (goblin.PayAttemptsFailed != before)
-            {
-                tries.Add(t);
-            }
-        }
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+        sim.Run(12);
 
-        Assert.Equal(2, tries.Count);
+        // An empty Treasury counts no failed attempt (only 0x004727CA does), so the tries do not stop.
+        long[] tries = [.. sink.Events.Where(e => e.Kind == "wages_unreachable").Select(e => e.Tick.Value)];
+        Assert.Equal(3, tries.Length);
         Assert.Equal(NeedRules.RetryTurns, tries[1] - tries[0]);
+        Assert.Equal(NeedRules.RetryTurns, tries[2] - tries[1]);
+        Assert.Equal(0, goblin.PayAttemptsFailed);
     }
 
     [Theory]

@@ -195,6 +195,7 @@ public partial class TorturerTests
     public void WhipUnsignedDeadlineWrapCanMakeTheCallbackDueBeforeSixElapsedTurns()
     {
         (GameSimulation sim, CreatureState actor, CreatureState _, ListEventSink _) = WhipScenario();
+        sim.World.Player(actor.OwnerPlayerId).NextPaydayTick = default; // the jumped clock is not a payday
         byte[] snapshot = WorldSnapshot.ToBytes(sim);
         const int snapshotClockOffset = 8; // magic and format version precede the signed 64-bit world clock.
         BitConverter.GetBytes((long)uint.MaxValue - 3).CopyTo(snapshot, snapshotClockOffset);

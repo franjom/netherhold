@@ -118,9 +118,9 @@ public sealed class CreatureNeedsSystem : ICreatureUpdateStep
         if (_pay is not null && Admits(creature, CreatureStateCategory.Payday) && now >= creature.NextPayTryTick)
         {
             creature.NextPayTryTick = now + NeedRules.RetryTurns;
-            if (!busy && _pay.Decide(context, creature))
+            if (!busy)
             {
-                context.DispatchEndedThisTick.Add(creature); // the walk is 187's handler, already run
+                _pay.Decide(context, creature); // 187's own handler follows in this turn (0x004772AA)
             }
 
             return true;

@@ -104,20 +104,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
                     continue;
                 }
 
-                if (CreatureDeathRules.IsDown(creature))
-                {
-                    continue;
-                }
-
-                if (CreatureDeathRules.IsCorpse(creature))
-                {
-                    continue;
-                }
-
-                // A captive is not on anybody's payroll. Ours: the original's
-                // loop walks the player's own creature chain and a prisoner has
-                // been moved off it, which this project has no equivalent of.
-                if (PrisonRules.IsImprisoned(creature))
+                if (!PaydayRules.CountsOnPayroll(world, database, creature))
                 {
                     continue;
                 }
@@ -152,13 +139,9 @@ public sealed class PaydaySystem : ICreatureUpdateStep
                     billed += wage;
                 }
 
-                // The clock asks the collect decision itself, with no retry stamp: that is the
-                // needs routine's (0x00477F69). Ours keeps the needs routine's other gates.
-                if (MayCollect(context, creature)
-                    && !NeedRules.IsBusy(world, creature, now))
-                {
-                    Decide(context, creature);
-                }
+                // Asked of every credited creature, busy or just dropped (0x004BE22C). It sets 187, whose
+                // handler searches in the creature's own update of this turn.
+                Decide(context, creature);
             }
 
             // Player event 46 once every creature has been handled and before the reschedule
@@ -177,53 +160,63 @@ public sealed class PaydaySystem : ICreatureUpdateStep
 
     // --------------------------------------------------------- the collecting
 
-    /// <summary>States 187-189. The four-turn try is the needs routine's (<see cref="CreatureNeedsSystem"/>).</summary>
+    /// <summary>States 187, 188 and 189, one handler a turn (<c>0x004772AA</c>). The four-turn try is the needs
+    /// routine's (<see cref="CreatureNeedsSystem"/>).</summary>
     public void Update(SimulationContext context, CreatureState creature)
     {
-        if (creature.Activity == CreatureActivity.SeekingWages
-            && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined | CreatureGuards.Imprisoned))
+        if (creature.Activity != CreatureActivity.SeekingWages
+            || CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined | CreatureGuards.Imprisoned))
         {
-            Walking(context, creature);
+            return;
         }
+
+        if (StateShadow.IsTravelling(creature))
+        {
+            // CreatureMovementSystem walks the path; the end of it is the walk's own turn.
+            if (creature.HasRoute)
+            {
+                return;
+            }
+
+            if (!StateShadow.Arrive(context, SystemName, creature))
+            {
+                Fail(context, creature);
+            }
+        }
+        else if (creature.Dk2StateId == PaydayRules.FindTheMoneyState)
+        {
+            if (!SetOutForTheTreasury(context, creature, context.Database.CreatureById(creature.CreatureTypeId)))
+            {
+                Fail(context, creature);
+            }
+        }
+        else if (creature.Dk2StateId == PaydayRules.ArrivingState)
+        {
+            TurnAtTheGold(context, creature);
+        }
+        else
+        {
+            Take(context, creature);
+        }
+
+        context.DispatchEndedThisTick.Add(creature);
     }
 
-    private static bool MayCollect(SimulationContext context, CreatureState creature)
+    /// <summary>A handler returned 0, so the dispatcher sets 1 (<c>0x004772B7</c>).</summary>
+    private static void Fail(SimulationContext context, CreatureState creature)
     {
-        if (CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined | CreatureGuards.Imprisoned))
-        {
-            return false;
-        }
-
-        if (creature.Activity == CreatureActivity.SeekingWages)
-        {
-            return false;
-        }
-
-        // A creature walking out for good does not stop to be paid - it is
-        // leaving BECAUSE of things like this. Same narrowing the eat and
-        // sleep systems make, and ours rather than the original's.
-        if (creature.Activity == CreatureActivity.Leaving)
-        {
-            return false;
-        }
-
-        if (Combat.CombatRules.Preoccupied(creature))
-        {
-            return false;
-        }
-
-        // An idle creature sets off, and so does one at a job whose state admits
-        // Payday: the needs routine's mask test (NeedRules, ADR-0198).
-        return NeedRules.RunsNeeds(creature) && NeedRules.Admits(creature, CreatureStateCategory.Payday);
+        creature.StopMoving();
+        StateShadow.ToIdle(context, SystemName, creature);
     }
 
-    /// <summary>The collect decision <c>0x00472320</c>. True when the creature set out, which is 187's handler too.</summary>
-    internal bool Decide(SimulationContext context, CreatureState creature)
+    /// <summary>The collect decision <c>0x00472320</c>: it only sets state 187 (<c>0x00472376</c>), which takes the
+    /// creature off its job whether or not there is gold to fetch.</summary>
+    internal void Decide(SimulationContext context, CreatureState creature)
     {
         // A dying creature or a captive leaves with its flag kept (0x00472326, 0x00472332).
         if (creature.CollapseDue || CreatureDeathRules.IsDying(creature) || PrisonRules.HasKeeperBinding(creature))
         {
-            return false;
+            return;
         }
 
         // SkipNextPayment is spent by this decision whatever it decides: a set flag, nothing
@@ -232,26 +225,30 @@ public sealed class PaydaySystem : ICreatureUpdateStep
         creature.SkipNextPayment = false;
         if (skip)
         {
-            return false;
+            return;
         }
 
         if (creature.WageOwed <= 0)
         {
-            return false;
+            return;
         }
 
         if (creature.PayAttemptsFailed >= PaydayRules.MaxFailedAttempts)
         {
-            return false;
+            return;
         }
 
         // One already on its way to collect, or still joining at the Portal, is left alone (0x00472361).
         if (NeedRules.ResolvedCategory(creature) == CreatureStateCategory.Payday || creature.Dk2StateId == PortalRules.JoiningState)
         {
-            return false;
+            return;
         }
 
-        return SetOutForTheTreasury(context, creature, context.Database.CreatureById(creature.CreatureTypeId));
+        bool atAJob = NeedRules.IsAtAJob(creature);
+        if (StateShadow.TryMove(context, SystemName, creature, PaydayRules.FindTheMoneyState) && atAJob)
+        {
+            NeedRules.EndJob(creature);
+        }
     }
 
     /// <summary>State 187 (<c>0x00472390</c>, ADR-0677): of the keeper's rooms, newest first, a Treasury or an
@@ -260,7 +257,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
     /// the chain to the first that holds a store pile or nothing at all; <c>random(8)</c> picks one of
     /// eight points in it (<c>0x00698C20</c>) and the walk resumes 188 (word 0xE8). No room with gold posts
     /// 55 variant 1 (<c>0x004724DF</c>), every other failure 43 for a Treasury (<c>0x00472668</c>).</summary>
-    private bool SetOutForTheTreasury(
+    private static bool SetOutForTheTreasury(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;
@@ -314,7 +311,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
             int y = ((tile / world.Width) << 12) | PileOffsets[(point * 2) + 1];
             if (context.Navigation.TryRouteTo(creature, x, y, Navigation.MoveOptions.ExactSpot))
             {
-                SetOutInState(context, creature);
+                CreatureStateMachine.BeginTravel(context.Hooks, creature, StateShadow.TravelToPoint, PaydayRules.ArrivingState);
                 context.Emit(SystemName, "wages_sought",
                     $"creature={creature.Id} type={definition.Name} " +
                     $"player={creature.OwnerPlayerId} owed={creature.WageOwed} " +
@@ -332,14 +329,13 @@ public sealed class PaydaySystem : ICreatureUpdateStep
         {
             world.Messages.PostRoom(world, creature.OwnerPlayerId, PlayerMessageKind.RoomUnreachable, RoomTypeId.Treasury);
         }
-        creature.PayAttemptsFailed++;
+        // No failed attempt is counted: only 189 counts one (0x004727CA), so it asks again in four turns.
         context.Emit(SystemName, "wages_unreachable",
             $"creature={creature.Id} type={definition.Name} " +
             $"player={creature.OwnerPlayerId} owed={creature.WageOwed} " +
             $"reason={(rooms == 0 ? "no_treasury"
                 : withGold == 0 ? "treasury_empty" : "unreachable")} " +
-            $"rooms={rooms} with_gold={withGold} " +
-            $"attempts={creature.PayAttemptsFailed}");
+            $"rooms={rooms} with_gold={withGold}");
         return false;
     }
 
@@ -371,44 +367,12 @@ public sealed class PaydaySystem : ICreatureUpdateStep
         return null;
     }
 
-    /// <summary>Walking to the treasury, and taking the money on arrival.</summary>
-    private static void Walking(SimulationContext context, CreatureState creature)
-    {
-        // CreatureMovementSystem walks the path; this only notices the end of
-        // it, exactly as the hunger walk does.
-        if (creature.HasRoute)
-        {
-            return;
-        }
-
-        Arrived(context, creature);
-    }
-
-    /// <summary>The decision sets 187, and 187 calls the position helper with 188 as the
-    /// resume (<c>payday.md</c> §4.1-4.2, ADR-0180). Even a creature standing on the tile
-    /// takes the helper's walk, because 187 has no shortcut of its own.</summary>
-    private static void SetOutInState(SimulationContext context, CreatureState creature)
-    {
-        // Taken off a job, 187 is set from the job's own state; otherwise from idle.
-        if (NeedRules.IsAtAJob(creature))
-        {
-            NeedRules.EndJob(creature);
-        }
-
-        StateShadow.Move(context, SystemName, creature, PaydayRules.FindTheMoneyState);
-        CreatureStateMachine.BeginTravel(context.Hooks,
-            creature, StateShadow.TravelToPoint, PaydayRules.ArrivingState);
-    }
-
-    /// <summary>The walk ends in 188 (<c>0x00472690</c>), which moves to 189 to take the money.
-    /// 188 first re-checks that the tile underfoot is a Treasury or Heart of the creature's keeper
-    /// (<c>0x004539B0</c>, types 1 then 5) and returns 0 if not, then waits while the creature turns
-    /// (<c>0x004B2AE0</c>).
+    /// <summary>State 188 (<c>0x00472690</c>): re-checks that the tile underfoot is a Treasury or Heart of the
+    /// creature's keeper (<c>0x004539B0</c>, types 1 then 5) and returns 0 if not, waits while the creature turns
+    /// (<c>0x004B2AE0</c>), then sets 189, whose turn is the next (<c>0x0047272F</c>).
     /// <para>The turn is not toward the gold: see <see cref="PaydayRules.ArrivalFacingPoint"/>.</para></summary>
-    private static void Arrived(SimulationContext context, CreatureState creature)
+    private static void TurnAtTheGold(SimulationContext context, CreatureState creature)
     {
-        StateShadow.Arrive(context, SystemName, creature);
-
         WorldState world = context.World;
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
         RoomInstance? room = RoomIndex.RoomAt(world, context.Database, here);
@@ -419,22 +383,17 @@ public sealed class PaydaySystem : ICreatureUpdateStep
         }
 
         (int faceX, int faceY) = PaydayRules.ArrivalFacingPoint(creature);
-        bool stillTurning = Steering.CreatureTurn.Toward(context.Database, creature, faceX, faceY) != 0;
-        if (stillTurning)
+        if (Steering.CreatureTurn.Toward(context.Database, creature, faceX, faceY) == 0)
         {
-            return;
+            StateShadow.Move(context, SystemName, creature, PaydayRules.TakeItState);
         }
-
-        StateShadow.Move(context, SystemName, creature, PaydayRules.TakeItState);
-        Take(context, creature);
     }
 
     /// <summary>188 and 189 returning 0 off a paying room: the creature drops to idle and no attempt
     /// is counted.</summary>
     private static void NotHere(SimulationContext context, CreatureState creature)
     {
-        creature.StopMoving();
-        StateShadow.ToIdle(context, SystemName, creature);
+        Fail(context, creature);
         context.Emit(SystemName, "wages_not_here",
             $"creature={creature.Id} player={creature.OwnerPlayerId} " +
             $"owed={creature.WageOwed} at=({creature.Tile.X},{creature.Tile.Y})");

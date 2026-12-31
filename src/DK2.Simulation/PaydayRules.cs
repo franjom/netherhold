@@ -182,4 +182,23 @@ public static class PaydayRules
         }
         return taken;
     }
+
+    /// <summary>The payroll predicate <c>0x00491A70</c>, asked by the clock and by the jackpot's bill: not a dying
+    /// creature, and a captive, a creature at a torture device or a pit fighter only while the room it holds is its
+    /// own keeper's, or while it holds none.</summary>
+    internal static bool CountsOnPayroll(WorldState world, GameDatabase database, CreatureState creature)
+    {
+        if (!CreatureStateMachine.HasState(creature) || creature.CollapseDue || CreatureDeathRules.IsDown(creature))
+        {
+            return false;
+        }
+
+        // The category through a walk (0x00478050), states 126 and 136 by their id (0x004739A3, 0x00485210).
+        CreatureStateCategory category = NeedRules.ResolvedCategory(creature);
+        bool held = category is CreatureStateCategory.Prison or CreatureStateCategory.Torture
+            || creature.Dk2StateId is 126 or 136 || creature.CombatPitFighter;
+        return !held || !creature.HeldPlace.IsHeld
+            || RoomIndex.RoomAt(world, database, creature.HeldPlace.TileIndex) is not { } room
+            || room.OwnerPlayerId == creature.OwnerPlayerId;
+    }
 }
