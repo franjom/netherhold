@@ -22,6 +22,14 @@
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## 078 held-creature door opening
+- Q1814 core review accepted; final b47 APPROVE and merge remain pending. Accepted count stays37/100. The held-creature exclusion and remaining door gaps are in [004A55F0](../research/functions/004A55F0.md); native confidence remains STRONGLY INFERRED, without runtime observation.
+- Clean source/protocol checkpoint `b326081954250d6134a053c12bb25957a9ecf3cd`, tree `85c7c0df62af5cf3697af9d934fdbecbba551b71`, on held master `dd2a0414ffa3afc7da77d5ab9106788fd2724a3e`; hash/save672 and pin are in [the ledger](../research/hash-versions.md#versions). SDK accepted2cycles/0manualresumes. Original49door tests:47pass/2genuine assertion reds; fixed49green. Supervisor matched672:50door/pin,4Behavior factory/replay,4style and3license passed. Frozen DoorNavigationTests SHA-256 `4784e06a0b3c18707851db0e9e3039fe3c01be53f9e9e5155dfae7b4668c08e7`.
+- Independent renewal applied once:8records,2ok/6not-ok,36retained gap lines; only Q1814 removed. `004A55F0` remains PARTIAL/not-ok with9other gaps; `0050A450` stays HYPOTHESIS and `0050C800` retains Q2448 medium. Audit sheet `reviewer-renewal-b3260819.txt`, SHA-256 `c6fa8889cf664573a08c199d7e0b6df5ac85505e159d5a3469ff396f79325c9e`.
+- Designated reviewer `claude-code:b47aeacb` completed the single combined checkpoint run, receipt `b8d6fc4a-c816-40af-a2a8-32e426e4910a`: build0warnings/0errors; Simulation7363, AI1111, Presentation4456, Data577, Tools292, Convert227, Assets70, Core60 and Oracle3/25skipped passed. Behavior928passed/1expected stale671proof-metadata failure/5skipped. This receipt is not merge approval.
+- Fresh clean-checkpoint Level1 seeds1–3 Completed/Won/ReachedPickup with byte-equal replays; measured results and unchanged tuning are in [Level1 proof metadata](../../knowledge/playbooks/level1.yaml). External campaign receipt: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q078-campaign\campaign-receipt.json`, SHA-256 `582b9b9ee6c19a63652492f35b4245aea78892d39ac767263f16582ec9207986`. Audit root: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-078-q1814-fc992ea9429d\run\supervisor-audit`; its `verified-campaign-receipt.json` points to that external file.
+- Pending: b47 final-delta review, docs/KB/diff gates, Tools.Tests and Behavior PlaybookFileTests/WatchedPlayerRunTests, then explicit APPROVE and merge. Reuse the full-run receipt while source/tests/tools/data remain unchanged; no second full run. Next candidate079 is coordinator33edc1e8's Q1651/Q1652 Temple-only pair; the existing Temple fixture API is prechecked, with no test proof or started task. Q946 remains coordinator minimap work outside the Qwen lane.
+
 ## 077 held creatures and corpses in area counts
 - Q1532/Q1531 accepted and fast-forward merged at hash/save671: `bfaf1cc22e4be2744739c072a16b01d17c8b0d83`, after designated b47 APPROVE `de0212d0-1af0-44ea-95c0-39b16484849d`. Accepted count37/100.
 - Source/protocol checkpoint `fc0445cf1f688efc7e6f11d925fe01d376e6ced3` (tree `fe5002c3d08516ef36e99b28a7fecd1b8025e7d5`), reconciled onto `6f7faa37`; pin `D933D422313EA0E2`. Independent review accepted the held/corpse exclusions and dying control. Scope remains type39 creature filtering; carried objects, body-type6 and other condition types remain excluded (Q1534).
@@ -50,7 +58,7 @@
 - b47 Phase1 receipt `2a1acf3c` covers the fresh detached source build and clean campaign/replay runs; measured seed results and unchanged tuning are in [Level1 proof metadata](../../knowledge/playbooks/level1.yaml). This is not final merge approval. Receipt: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q074-campaign\campaign-receipt.json`, SHA-256 `b0fc9c1460c25ac85fd28043ce717687771e93057b62743b7cdc346340517656`.
 - Final b47 gates on `285381661`: build0/0; Simulation7290, AI1111, Presentation4416, Data577, Tools292, Convert227, Assets70, Core60, Oracle3/25skipped and Behavior926/5skipped passed; KB4191/0stale/1inheritedunverified; docs/diff clean. Post-campaign changes were documentation and proof metadata only.
 - Audit root: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-074-q1885-36d2ea0ba4b7\run`. Owned checkout, branch, Git administration/ref/reflog removed:9134 paths/192982624 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json`.
-- Subsequent attempts: [075](#075-graveyard-investigation) and [076](#076-crate-completion-effects) rejected; [077](#077-held-creatures-and-corpses-in-area-counts) is active.
+- Subsequent attempts: [075](#075-graveyard-investigation) and [076](#076-crate-completion-effects) rejected; [078](#078-held-creature-door-opening) is active.
 
 ## 073 lair first-slab ranking
 - Accepted and merged locally at exact `81367985c72e3100150e1d53e784875238dc4136` onto `500c5f09b98aaf337185c68a56f4303c1866345b`, after b47 APPROVE `0dc6ee7b-2480-4755-92b8-55a9d81927ec`; counter34. Source checkpoint `6561a2c35197aa659fd57240b04f4e9c4d6510e5`. No push; the owner's three existing files were preserved.
@@ -63,7 +71,7 @@
 - Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-073-q1824-7f69690fbcd2\run`; SDK provenance is `result.json` and the cycle receipts, protocol/stamp/documentation receipts are in `supervisor-audit`. Campaign: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q073-campaign\campaign-receipt.json`, SHA-256 `5876609c2d504c53fcba3c836404435acac32af92184fe3890addf408f94e6f6`.
 - Final b47 gates on `81367985`: build0/0, Simulation7213, Behavior926/5skipped, Presentation4317, Tools292 and license3 passed; KB4190/0stale/1inheritedunverified; docs/diff clean. Fresh campaigns reproduced all three prior final hashes with byte-equal replays; b47 retained the existing proof metadata. Receipt: `scratchpad/q073r2-campaign/campaign-receipt.json` under the Claude runtime above.
 - Owned checkout/branch/Git admin/ref/reflog removed:9108 paths/192234642 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json`.
-- Current allocation: [077/Q1532–Q1531](#077-held-creatures-and-corpses-in-area-counts).
+- Current allocation: [078/Q1814](#078-held-creature-door-opening).
 
 ## 072 finite-seam mining rounding
 - Accepted and merged locally at exact `a4651b2983edeee210f27c375173269ad222dc3f` onto `0bcdb8a4c`, after b47 APPROVE `082315d8-7e20-4fa1-9649-a4404cb5c1e0`; counter33. Clean source checkpoint `380fb73afa9bc56082129294c69583647076b9d3`. No push; the owner's three existing files were preserved.
@@ -365,8 +373,8 @@
 |075|—|Q1950; [004EDFC0](../research/functions/004EDFC0.md)|rejected bounded investigation; no production change; owned checkout removed; count35; [state](#075-graveyard-investigation)|
 |076|—|Q1501; [004F5240](../research/functions/004F5240.md)|rejected mixed baseline; no production change; owned checkout removed; count35; [state](#076-crate-completion-effects)|
 |077|671|Q1532/Q1531; [004B0620](../research/functions/004B0620.md)|accepted/merged after b47 approval; owned checkout removed; count37; [state](#077-held-creatures-and-corpses-in-area-counts)|
-|078|—|Q1814; [004A55F0](../research/functions/004A55F0.md); held-creature door-open candidate|not started; after077merge only; DoorSystem.AnyEligibleAtHand, existing DoorNavigationTests fixture|
-|079|pilot|Q946; [004C8620](../research/functions/004C8620.md)|reserved for coordinator minimap: PLAYER action 42 marked-slot arm only; remaining Q946 stays in the reservoir|
+|078|672|Q1814; [004A55F0](../research/functions/004A55F0.md)|core accepted; checkpoint full run complete; pending final b47 APPROVE/merge; count37; [state](#078-held-creature-door-opening)|
+|079|—|Q1651/Q1652; Temple sacrifice only|next candidate assigned by coordinator33edc1e8; existing Temple fixture API prechecked, no test proof/task start; Q946 stays with coordinator minimap outside Qwen lane|
 |080|slice-26|Q229; [004F2800](../research/functions/004F2800.md)|candidate|
 |081|slice-11|Q1342; [004F4090](../research/functions/004F4090.md)|candidate|
 |082|slice-16|Q1560; [004C53F0](../research/functions/004C53F0.md)|candidate|

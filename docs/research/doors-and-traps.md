@@ -80,7 +80,8 @@ own, and the two beside it along stored orientation (`+0x119`): zero selects
 `(x−1, y)` and `(x+1, y)`, otherwise `(x, y−1)` and `(x, y+1)`. The world
 predicate `+0x208` checks supporting walls; it does not reorient these probes
 (`0x004A5A4B`–`0x004A5B02`). The three chains are
-walked in turn and the first eligible creature ends the search. Eligible:
+walked in turn and the first eligible creature ends the search. The held-creature
+exclusion is built (Q1814); see [the function record](functions/004A55F0.md). Eligible:
 allied with the owner (`0x004BF3D0`), not the neutral player (`[0x006F2548]`),
 not `CreatureDying` (creature flag `+0x3E6` bit 21, named by the debug dumper),
 and by lock mode — 0 any, 1 no worker (definition flag bit 0), 2 workers only.
