@@ -517,7 +517,7 @@ public class CombatApproachTests
     }
 
     [Fact]
-    public void ANeedBodyForFightIdleCreatureWithNoCorpseNearCelebratesWhereItStands()
+    public void ANeedBodyForFightIdleCreatureWithNoCorpseNearGoesIdle_WithoutTheCelebration_Q1826()
     {
         CreatureDef lover = Dk2TerrainFixture.Goblin() with
         {
@@ -544,7 +544,8 @@ public class CombatApproachTests
         // carried off so the placed corpse is the only one the victory arm can weigh.
         (victim.PosX, victim.PosY) = (CreatureState.CentreOf(12), CreatureState.CentreOf(12));
         sim.Run(1);
-        Assert.Equal(CreatureActivity.Celebrating, killer.Activity);
+        Assert.NotEqual(CreatureActivity.Celebrating, killer.Activity);
+        Assert.Equal(1, killer.Dk2StateId);
         Assert.Null(VictoryRules.NearestBody(world, killer));
     }
 

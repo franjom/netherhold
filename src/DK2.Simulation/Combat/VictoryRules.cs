@@ -75,8 +75,10 @@ public static class VictoryRules
     }
 
     /// <summary>The victory arm (<c>0x00460FE0</c>, §5): the celebration where the creature stands,
-    /// or for <c>NeedBodyForFightIdle</c> a route to the nearest corpse in reach — the celebration
-    /// at once when none is near or no route exists (the last is ours, Q400).</summary>
+    /// or for <c>NeedBodyForFightIdle</c> a route to the nearest corpse in reach — with no body
+    /// near or the route refused the arm returns 0 (<c>0x004610B0</c>-<c>0x004610B2</c> or
+    /// <c>0x004610C6</c>-<c>0x004610C8</c>, both to <c>0x0046111A</c>) and the dispatcher enters
+    /// state 1, so that path goes idle (Q1826); the walk's own approximation stays Q400.</summary>
     public static void Victory(SimulationContext context, CreatureState me, CreatureDef mine)
     {
         if (((mine.Flags & CreatureFlags.NeedBodyForFightIdle) == CreatureFlags.NeedBodyForFightIdle))
@@ -90,6 +92,11 @@ public static class VictoryRules
                 context.Emit(SystemName, "seeks_body", $"creature={me.Id} body={body.Id}");
                 return;
             }
+            // Q1826: no body in reach, or the route refused: the arm's return 0 ends in state 1,
+            // so that is where this path goes. The 0xF nibble stays; state 1 never reaches the
+            // victory call sites, so no second victory.
+            CombatStates.Idle(context.Hooks, me);
+            return;
         }
         Celebrate(context, me);
     }
