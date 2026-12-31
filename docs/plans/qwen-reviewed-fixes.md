@@ -14,7 +14,7 @@
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
 - Qwen owns bounded native/source diagnosis, design, implementation, regressions, the first canonical documentation draft and reviewer revisions; the supervisor provides trusted execution and independent gates without prescribing the patch or repeating the investigation. Keep exploration within the task budget and load context/output limits from the owner's environment.
-- Owner/coordinator consensus390: batch2-4 related defects per version, with separate source commits and meaningful original-production red-before/fixed-green regressions for each defect. Qwen and supervisor run focused Release checks plus CSharpStyleTests/LicenseHeaderTests; the designated final reviewer owns campaigns and all10project suites on the clean source/protocol checkpoint.
+- Accepted Qwen batching agreement:2-4 separately baselined and independently reviewed Qwen cores (two suffice), one source commit per core, one final version/pin/journal and full b47 verification/APPROVE per batch. This is separate from the group12 lane; keep Q1795 last or omit it if broad. Qwen and supervisor run focused Release checks plus CSharpStyleTests/LicenseHeaderTests; the designated final reviewer owns campaigns and all10project suites on the clean source/protocol checkpoint.
 - Run one actual independent code review and one documentation/stamp pass per version. Reuse source-identical receipts across restricted metadata/documentation changes; hold master only for the final gate.
 - From077, order: clean source/tests/pin/rooms/journal checkpoint; b47 campaigns and all10project suites; one documentation/stamp/proof-metadata pass with tuning unchanged; b47 final-delta review, docs/KB/diff gates, Tools.Tests and Behavior PlaybookFileTests/WatchedPlayerRunTests, then explicit approval. Repeat full verification only if source/tests/tools/data change after the checkpoint, including main integration.
 - Qwen question IDs start at explicitly allocated Q2471 and stay below2600 unless the coordinator allocates another; Q2600+ is outside the Qwen allocation.
@@ -25,9 +25,14 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## Current coordination
-- Qwen089/hash/save685 is merged and its owned checkout/branch/admin/ref/log removed; count45/100. Final approval and cleanup are recorded in [089](#089-full-workshop-delivery). Reserved next choices are Q1654/Q1795/Q1809/Q1434; no next job has started yet.
+- Qwen090/Q1809 is rejected tests-only; no next-batch core is accepted and count stays45/100 at hash/save685. Coordinator `f22ed4bf` assigns Q1809 with Q1808 to fixer C. Q1654 is reserved next and its read-only gate is GO; no new Qwen worker has launched. Cleanup still awaits owner approval ([090](#090-slap-countdown-rejection)); Qwen089 remains merged and cleaned ([089](#089-full-workshop-delivery)).
 - Compiler preflight merged `fd85b00de` atop682 after b47 APPROVE `49a24daa`; owned cleanup is complete. Canonical verification: `%TEMP%\qwen-compiler-preflight-proof\merge-cleanup-receipt.json`.
 - Tool contract: [compiler preflight](../../tools/qwen/README.md#compiler-preflight). Source-review evidence and 88 passing adapter tests (62.061s): `%TEMP%\qwen-compiler-preflight-proof\source-review-receipt.json`; that folder also owns `counterfactual-receipt.json` (three red/restored probes) and `live-compiler-receipt.json` (compiler exits 1 then 0, no test commands). Tooling changes no gameplay hash or accepted count.
+
+## 090 slap countdown rejection
+- SDK rejected: only HandTests changed (+103/-2); source and worker docs never changed. Compiler1 failed two IDE0007 errors, compiler2 passed. Original-production baseline:157pass/3fail; window99/actual100 and repair-counter0/actual1 are genuine reds, while the claimed default-pipeline99/actual0 case has an invalid fixture ([constructor trap](../TRAPS.md)). Reviewer premise approval was withdrawn and supervisor approval revoked before any source edit. Two compiler attempts are exhausted: hand off without a third build or reset. Official cycle2 was blocked and ran no commands after baseline cycle1.
+- Canonical runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-090-q1809-f1a3a605a130\run`; retained `changes.diff` SHA-256 `ae926f6afaaa260339d37d8bb7f3cc44b8b4339c3cb1008f27eec72d27f1eef6`. Q1809 remains with fixer C; no completion count or hash bump.
+- Owner cleanup approval is pending: inventory8,293worktree paths/88,034,205bytes,379ignored files,8admin paths,0links/native captures; canonical report SHA verified. The owned checkout/branch/admin/ref/log have not been removed.
 
 ## 089 full Workshop delivery
 - Fast-forward merged `d67f93b8e03d8ac6d8eaba159da55204650960f1` after b47 exact-head APPROVE `7d39c3a9-d852-4b7d-9d52-579a7151f6fd`; count45/100. Owned cleanup complete:9,533paths/239,040,829bytes plus8adminpaths;1,411ignored build files,0links/unexpected ignored. Canonical `supervisor-audit/merge-cleanup-receipt.json` in the runtime below; owner bytes/index preserved, both own stashes retired, no push.
@@ -473,7 +478,7 @@
 |087|--|Q1522 held gold|rejected tests-only; fixer merged 682; [state](#087-held-gold)|
 |088|683|Q1885; [004BA0D0](../research/functions/004BA0D0.md)|merged `c4f9db5c6`; count44; owned cleanup complete; [state](#088-rat-prison-build-chain-choice); prior Q1923 remains unselected|
 |089|685|Q1340; [00466DF0](../research/functions/00466DF0.md)|merged `d67f93b8e`; count45; owned cleanup complete; [state](#089-full-workshop-delivery); prior Q1304 remains unselected|
-|090|slice-03|Q455; [00453AC0](../research/functions/00453AC0.md)|candidate|
+|090|--|Q1809 slap work-bonus countdown|rejected tests-only; fixer C owns with Q1808; cleanup approval pending; [state](#090-slap-countdown-rejection); prior Q455 remains unselected|
 |091|slice-18|Q1308; [0048F410](../research/functions/0048F410.md)|candidate|
 |092|slice-23|Q1307; [004A13F0](../research/functions/004A13F0.md)|candidate|
 |093|slice-24|Q1917; [004D7100](../research/functions/004D7100.md)|candidate|

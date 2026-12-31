@@ -1,4 +1,5 @@
 # Traps
+- `GameSimulation` without explicit systems has an empty pipeline; fixtures must name their systems and establish that the command was processed before interpreting counter/timing failures (`GameSimulation.cs:86`).
 - A red Qwen baseline automatically sends generic repair feedback; the worker must wait for an explicit supervisor test freeze before changing production.
 - Generated remake fixtures cannot use `os.replace` across drives (WinError17); copy/write bytes, verify SHA-256, then retire only the owned temporary output.
 - If Concord cannot identify a Codex subagent, register its actual thread: `'{"session_id":"<CODEX_THREAD_ID>"}' | concord.cmd inbox register --provider codex --from-hook`; use the returned agent id.
