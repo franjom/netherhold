@@ -180,6 +180,30 @@ public class ClassicVertexLightShaderTextTests
         Assert.DoesNotContain("liquid_sines", Normalise(Preprocess(Read(GodotWorld))));
     }
 
+    /// <summary>A Tremor moves the pieces, the unanimated models and the torch flames after their light is taken, never the
+    /// liquids; the texel read is TremorField's layout, and the blend is TerrainLattice.Deform's.</summary>
+    [Fact]
+    public void ATremorShakesPiecesModelsAndFlames()
+    {
+        string world = Normalise(Preprocess(Read(GodotWorld)));
+        const string shake = "if (dk2_animation_phase < 0.0) { vec3 shake = dk2_tremor(world); if (shake != vec3(0.0)) VERTEX += inverse(mat3(MODEL_MATRIX)) * shake; }";
+        Assert.Contains(shake, world);
+        Assert.True(world.IndexOf("dk2_diffuse = dk2_light", StringComparison.Ordinal) < world.IndexOf(shake, StringComparison.Ordinal));
+        Assert.DoesNotContain("dk2_tremor", Normalise(Preprocess(Read(GodotWorld), "DK2_LIQUID")));
+        Assert.Contains("MODEL_MATRIX[3] + vec4(dk2_tremor(MODEL_MATRIX[3].xyz), 0.0)", Read("godot/DK2.Godot/Shaders/TorchFlame.gdshader"));
+        string tremor = Normalise(Read("godot/DK2.Godot/Shaders/Tremor.gdshaderinc"));
+        foreach (string statement in new[]
+        {
+            "return texelFetch(dk2_tremor_field, ivec2(at.x + 2, (at.y + 2) * 3 + level - 1), 0).xyz;",
+            "vec3 grid = vec3(2.0 * world.x, 2.0 * world.z, 5.0 - 2.0 * world.y);",
+            "sum += share.x * share.y * mix(dk2_tremor_point(cell.xy + corner, cell.z), dk2_tremor_point(cell.xy + corner, cell.z + 1), part.z);",
+            "return vec3(sum.x, -sum.z, sum.y);",
+        })
+        {
+            Assert.Contains(statement, tremor);
+        }
+    }
+
     /// <summary>Godot places every world vertex, and in each light mode the world shader writes VERTEX and discards, so
     /// Godot's depth prepass draws it with its own shader rather than the default material, whose depths the opaque
     /// pass's EQUAL test rejected on transformed models (docs/TRAPS.md; audit item 16).</summary>

@@ -56,6 +56,7 @@ instance uniform vec4 dk2_shadow_fade = vec4(0.0);
 #include "res://Shaders/PossessionFade.gdshaderinc"
 #include "res://Shaders/PossessionVisibility.gdshaderinc"
 #include "res://Shaders/WorldLight.gdshaderinc"
+#include "res://Shaders/Tremor.gdshaderinc"
 varying vec2 dk2_env_uv;
 #ifdef DK2_PER_PIXEL
 // The vertex step's light inputs, handed to the fragment step: the position and normals interpolate; the anchor, bounds,
@@ -177,6 +178,13 @@ void vertex() {
         dk2_env_diffuse = dk2_light(anchor, bounds, kind, VERTEX, NORMAL, MODEL_MATRIX, world, nws, instance_look ? dk2_tint : dk2_state_added, CAMERA_POSITION_WORLD);
 #endif
     if (environment_pass) dk2_env_uv = dk2_environment_uv(world, nws, VIEW_MATRIX);
+#ifndef DK2_LIQUID
+    // A Tremor shakes the pieces and the unanimated models; the light above is taken at the vertex's rest.
+    if (dk2_animation_phase < 0.0) {
+        vec3 shake = dk2_tremor(world);
+        if (shake != vec3(0.0)) VERTEX += inverse(mat3(MODEL_MATRIX)) * shake;
+    }
+#endif
     // Godot places the vertex after this step. The VERTEX write above (and the discard in fragment()) also keeps this
     // shader's own depth prepass: an opaque cull_back shader with neither gets Godot's default material there, and the
     // colour pass's EQUAL depth test then drops whole triangles of transformed models (docs/TRAPS.md).

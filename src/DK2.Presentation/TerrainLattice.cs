@@ -403,8 +403,8 @@ public sealed class TerrainLattice
         return d;
     }
 
-    // The game's LCG (0x005558D0) on a local seed.
-    private static uint Rand(ref uint seed, uint range)
+    // The game's LCG (0x005558D0) on a given seed.
+    internal static uint Rand(ref uint seed, uint range)
     {
         seed = unchecked((seed * 0x19660D) + 0x3C6EF35F);
         return ((seed >> 13) | (seed << 19)) % range;

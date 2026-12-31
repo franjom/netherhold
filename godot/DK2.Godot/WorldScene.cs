@@ -174,6 +174,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         OpenLighting(world, view, world.Width, world.Height);
         OpenShadows();
         OpenTerrainState(world.Width, world.Height);
+        OpenTremor(world.Width, world.Height);
         using (var white = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8))
         {
             white.Fill(Colors.White);
@@ -474,6 +475,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         long before = GC.GetAllocatedBytesForCurrentThread();
         _presenter.Present(world);
         AdvanceRipples(world);
+        AdvanceTremor(world);
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         if (_changed || _presenter.TilesPushed > 0)
         {
@@ -936,6 +938,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         _terrainStateImage?.Dispose();
         _rippleTexture?.Dispose();
         _rippleImage?.Dispose();
+        _tremorTexture?.Dispose();
+        _tremorImage?.Dispose();
         _art?.Dispose();
         _art = null;
     }
