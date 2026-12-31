@@ -57,7 +57,7 @@ public sealed class TrainingTests
     private static void Fund(WorldState world, int amount)
     {
         ref TileState tile = ref world.Tile(2, 3);
-        tile.OwnerPlayerId = Keeper;
+        RoomRules.Place(Db, ref tile, Db.Room(RoomTypeId.Treasury), Keeper);
         tile.GoldHeld = amount;
     }
 

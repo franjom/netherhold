@@ -12,10 +12,14 @@ namespace DK2.Simulation.Systems;
 /// <remarks>97 walks to the nearest post, 98 walks the room's edge one straight leg at a time,
 /// 99 waits a turn after a failed leg and starts again. Past its deadline a patrol walks to a
 /// Guard Post of its room (<c>0x00463190</c>) and, there, state 100 sends it back to a random
-/// tile of the room. Not built: the <c>+0x3E6</c> bits 22–25.</remarks>
+/// tile of the room. Every run of 98 first sets the fight counter
+/// to 10, so the guard looks for enemies again on its next turn, moved or not (Q1573).</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/guard-room.md")]
 public static class GuardStep
 {
+    /// <summary>What state 98 leaves in the fight counter (<c>+0x3E6</c> bits 22-25, <c>0x00462D42</c>).</summary>
+    private const byte PatrolFightCounter = 10;
+
     /// <summary>One original turn. Returns false when the guard drops to idle, which ends the
     /// job.</summary>
     public static bool Turn(SimulationContext context, string system, CreatureState creature)
@@ -73,6 +77,7 @@ public static class GuardStep
 
     private static bool Patrol(SimulationContext context, string system, CreatureState creature)
     {
+        creature.FightProcessCounter = PatrolFightCounter;   // before every test (0x00462D31-0x00462D4E)
         WorldState world = context.World;
         GameDatabase database = context.Database;
 

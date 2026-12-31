@@ -35,6 +35,7 @@ public sealed class BlueprintPlacementTests
         }
         }
 
+        RoomRules.Place(db, ref world.Tile(1, 8), db.Room(RoomTypeId.Treasury), Keeper);
         world.Tile(1, 8).GoldHeld = gold;
         return (db, world);
     }

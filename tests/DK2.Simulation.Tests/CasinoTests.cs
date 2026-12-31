@@ -97,7 +97,7 @@ public class CasinoTests
     private static void Fund(WorldState world, int amount)
     {
         ref TileState tile = ref world.Tile(Vault.X, Vault.Y);
-        tile.OwnerPlayerId = Keeper;
+        RoomRules.Place(Db, ref tile, Db.Room(RoomTypeId.Treasury), Keeper);
         tile.GoldHeld = amount;
     }
 

@@ -156,6 +156,71 @@ public sealed class GuardTests
         Assert.Contains(sink.Events, e => e.Kind == "guard_leg" && e.Tick.Value == arrived + 1);
     }
 
+    /// <summary>0x00462D31-0x00462D4E come before the deadline and the room test, so no way out of state 98 skips them.</summary>
+    [Theory]
+    [InlineData("leg")]
+    [InlineData("deadline")]
+    [InlineData("room lost")]
+    public void EveryRunOfThePatrolSetsTheFightCounterToTen(string run)
+    {
+        (GameDatabase db, WorldState world) = World();
+        ThingProjection.Place(world, db, [new TrapThing(new byte[16]) { X = 9, Y = 4, TrapId = Dk2TerrainFixture.GuardPostTrapId, PlayerId = Keeper, NumberOfShots = 1 }]);
+        CreatureState goblin = Guard(db, world, Centre);
+        goblin.HeldPlace = new RoomPlace((4 * world.Width) + 6, 1);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        ToThePatrol(sim, goblin);
+
+        goblin.FightProcessCounter = 3;
+        if (run == "deadline")
+        {
+            goblin.GuardDeadlineTick = 0;
+        }
+        else if (run == "room lost")
+        {
+            foreach (int tile in RoomIndex.RoomAt(world, db, (4 * world.Width) + 6)!.TileIndices)
+            {
+                world.TileAtIndex(tile).TerrainId = Dk2TerrainFixture.ClaimedPath;
+            }
+        }
+
+        sim.Tick();
+
+        Assert.Equal(run == "deadline", sink.Events.Any(e => e.Kind == "guard_to_guard_post"));
+        Assert.Equal(run == "leg", sink.Events.Any(e => e.Kind == "guard_leg"));
+        Assert.Equal(10, goblin.FightProcessCounter);
+    }
+
+    /// <summary>The counter makes 0x0045E9F0's next look due although the guard has not left its tile.</summary>
+    [Fact]
+    public void APatrollingGuardLooksForAFightAgainTheNextTurnOnTheSameTile()
+    {
+        (GameDatabase db, WorldState world) = World();
+        CreatureState goblin = Guard(db, world, Centre);
+        var combat = new CombatSystem();
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new CreatureUpdateSystem(combat, new TravelArrivalSystem(), combat.States, new CreatureJobSystem(), new CreatureMovementSystem())]);
+        ToThePatrol(sim, goblin);
+        TilePos corner = goblin.Tile;
+
+        sim.Tick();
+        Assert.Equal(10, goblin.FightProcessCounter);
+        sim.Tick();
+
+        Assert.Equal(corner, goblin.Tile);
+        Assert.Equal(0, goblin.FightProcessCounter);
+    }
+
+    private static void ToThePatrol(GameSimulation sim, CreatureState guard)
+    {
+        for (int t = 0; t < 40 * SimulationTiming.TicksPerSecond && guard.Dk2StateId != GuardRules.PatrolState; t++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(GuardRules.PatrolState, guard.Dk2StateId);
+    }
+
     [Fact]
     public void AGuardWhoseNearestPostIsTheSouthWestCornerWalksToIt()
     {

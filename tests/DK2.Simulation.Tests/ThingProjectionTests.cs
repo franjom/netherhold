@@ -118,6 +118,27 @@ public class ThingProjectionTests
         Assert.True(placed.Health > CreatureLevelRules.MaxHealth(database, imp, 1));
     }
 
+    /// <summary>A record's gold is a percentage of the most its creature carries at its level, for all three kinds
+    /// (<c>0x005206BC</c>, <c>0x005202F2</c>, <c>0x00520A35</c>).</summary>
+    [Fact]
+    public void APlacedCreaturesGoldIsAPercentageOfItsLevelsPurse()
+    {
+        GameDatabase database = Database();
+        WorldState world = World(database);
+        CreatureDef goblin = database.CreatureById(7);
+        ThingProjection.Place(world, database,
+        [
+            new NeutralCreatureThing(new byte[24]) { X = 4, Y = 4, CreatureId = 7, Level = 1, InitialHealth = 100, GoldHeld = 33 },
+            new GoodCreatureThing(new byte[32]) { X = 5, Y = 4, CreatureId = 7, Level = 6, InitialHealth = 100, GoldHeld = 33 },
+            new KeeperCreatureThing(new byte[28]) { X = 6, Y = 4, CreatureId = 7, Level = 10, InitialHealth = 100, GoldHeld = 100, PlayerId = PlayerIds.FirstKeeper },
+        ]);
+
+        int first = CreatureLevelRules.MaxGoldHeld(database, goblin, 1), sixth = CreatureLevelRules.MaxGoldHeld(database, goblin, 6),
+            tenth = CreatureLevelRules.MaxGoldHeld(database, goblin, 10);
+        Assert.True(first < sixth, $"{first} {sixth} {tenth}");
+        Assert.Equal([(int)(first * 0.33), (int)(sixth * 0.33), tenth], world.Creatures.Select(c => c.GoldHeld));
+    }
+
     [Fact]
     public void TheSideOfANeutralOrGoodCreatureComesFromWhichRecordItIs()
     {
