@@ -863,7 +863,7 @@ public static class WorldResync
         ObjectState? crate = null;
         if (carrying)
         {
-            crate = world.SpawnObject(database, crateObject, PlayerIds.Unowned, (imp.Tile.Y * world.Width) + imp.Tile.X);
+            crate = world.SpawnObject(database, crateObject, PlayerIds.Neutral, (imp.Tile.Y * world.Width) + imp.Tile.X);
             ObjectCarryRules.TakeHold(imp, crate);
         }
         else

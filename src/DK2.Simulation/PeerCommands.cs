@@ -100,7 +100,7 @@ public static class PeerCommands
         // GiveManaCommand and GiveGoldCommand await session validation of recipient membership and UI amount bounds.
         return command is
         TagTilesCommand
-        or BuildRoomCommand
+        or BuildRoomCommand { Mode: RoomBuildMode.Direct or RoomBuildMode.PlayerWave } // the computer keeper's may be free (Q2016)
         or SellRoomCommand
         or GuiButtonCommand
         or CreateImpCommand

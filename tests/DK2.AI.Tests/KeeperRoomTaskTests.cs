@@ -178,7 +178,7 @@ public class KeeperRoomTaskTests
     }
 
     /// <summary>Task 3 asks for no gold (<c>0x004FD56E</c>): a tile the money does not cover is laid free by the wrapper
-    /// <c>0x004C5B40</c>, and the cursor goes on (Q2615).</summary>
+    /// <c>0x004C5B40</c>, and the cursor goes on (Q2016).</summary>
     [Fact]
     public void ATileTheGoldDoesNotCoverIsLaidFree()
     {

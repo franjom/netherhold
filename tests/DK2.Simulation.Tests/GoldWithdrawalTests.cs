@@ -118,7 +118,7 @@ public sealed class GoldWithdrawalTests
     }
 
     /// <summary>The computer keeper's wrapper (<c>0x004C5B40</c>) lays a tile priced above its money without the money
-    /// test, the debit or the spent-gold count; a tile it can pay for costs what anyone pays (Q2615).</summary>
+    /// test, the debit or the spent-gold count; a tile it can pay for costs what anyone pays (Q2016).</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

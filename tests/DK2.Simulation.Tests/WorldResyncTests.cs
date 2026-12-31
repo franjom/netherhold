@@ -532,6 +532,7 @@ public class WorldResyncTests
         Assert.Equal(CrateRules.InstallTrapState, carrier.UtilityNewState);
         Assert.Equal((2 * world.Width) + 6, carrier.TargetTileIndex);
         Assert.Equal(alarm, world.ObjectById(carrier.CarriedObjectId)!.ObjectTypeId);
+        Assert.Equal(PlayerIds.Neutral, world.ObjectById(carrier.CarriedObjectId)!.OwnerPlayerId);   // loose again when set down
         Assert.Equal(ImpTaskKind.BuildDoor, fetcher.LastTaskKind);
     }
 

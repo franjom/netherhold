@@ -604,7 +604,7 @@ public sealed partial class KeeperAI
     /// allowance; any other tile (built, or refused for another reason) advances it. The room is
     /// therefore laid tile by tile in walking order, each waiting until it is dug and claimed.</summary>
     /// <remarks>Our build lands next tick, so the walk takes the tile it has just asked for as built. No gold
-    /// is asked for: the wrapper lays a tile the keeper cannot pay for free (<c>0x004C5B40</c>, Q2615).
+    /// is asked for: the wrapper lays a tile the keeper cannot pay for free (<c>0x004C5B40</c>, Q2016).
     /// Solid stands in for navigation's solidity, as in task 7.</remarks>
     private void PlaceRoom(KeeperView view, List<PlayerCommand> commands, ref int budget)
     {
@@ -956,7 +956,7 @@ public sealed partial class KeeperAI
             EndPath();
             return;
         }
-        // No gold is asked for: the wrapper lays the span free when the keeper is short (Q2615).
+        // No gold is asked for: the wrapper lays the span free when the keeper is short (Q2016).
         if (view.CanBuild(at, bridge) == RoomPlacement.Allowed)
         {
             commands.Add(BuildRoomCommand.ByComputerKeeper(PlayerId, (RoomTypeId)bridge.RoomId, at));

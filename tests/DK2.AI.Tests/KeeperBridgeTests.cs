@@ -140,7 +140,7 @@ public class KeeperBridgeTests
         Assert.Equal([North(1)], again.Tiles);
     }
 
-    /// <summary>The wrapper <c>0x004C5B40</c> skips the money test and the debit when one tile's price exceeds the money (Q2615).</summary>
+    /// <summary>The wrapper <c>0x004C5B40</c> skips the money test and the debit when one tile's price exceeds the money (Q2016).</summary>
     [Fact]
     public void ShortOfGoldTheSpanIsLaidFree()
     {

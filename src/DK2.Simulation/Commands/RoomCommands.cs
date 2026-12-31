@@ -9,7 +9,7 @@ namespace DK2.Simulation.Commands;
 
 /// <summary>
 /// Selects immediate builder calls, the player's queued rectangle wave, or the computer keeper's one-tile
-/// wrapper (<c>0x004C5B40</c>), which lays a tile its keeper cannot pay for free of charge (Q2615).
+/// wrapper (<c>0x004C5B40</c>), which lays a tile its keeper cannot pay for free of charge (Q2016).
 /// </summary>
 public enum RoomBuildMode { Direct, PlayerWave, ComputerKeeper }
 

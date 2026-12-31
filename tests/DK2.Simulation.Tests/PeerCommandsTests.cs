@@ -78,6 +78,25 @@ public class PeerCommandsTests
         }
     }
 
+    /// <summary>The computer keeper's build lays a tile it cannot pay for free (Q2016), so a peer may not send one,
+    /// nor a mode nobody has.</summary>
+    [Theory]
+    [InlineData(RoomBuildMode.Direct, true)]
+    [InlineData(RoomBuildMode.ComputerKeeper, false)]
+    [InlineData((RoomBuildMode)200, false)]
+    public void AComputerKeepersRoomBuild_IsRefusedFromAPeer(RoomBuildMode mode, bool allowed)
+    {
+        BuildRoomCommand command = BuildRoomCommand.At(P, RoomTypeId.Treasury, new TilePos(1, 1)) with { Mode = mode };
+        if (allowed)
+        {
+            Assert.Equal(Encode(command), Encode(Decode(command, P)));
+        }
+        else
+        {
+            Assert.Throws<InvalidDataException>(() => Decode(command, P));
+        }
+    }
+
     [Theory]
     [InlineData(-1, 0)]
     [InlineData(0, MapSize)]
