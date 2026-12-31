@@ -93,7 +93,7 @@ public class CrateTests
 
     private static ObjectState Store(GameDatabase db, WorldState world, byte crate = DoorCrate)
     {
-        ObjectState thing = world.SpawnObject(db, crate, PlayerIds.Unowned, world.Width + 1);
+        ObjectState thing = world.SpawnObject(db, crate, PlayerIds.Neutral, world.Width + 1);
         Assert.True(CrateRules.List(new StateHookContext(world, db), Workshop(db, world), thing));
         return thing;
     }
@@ -118,7 +118,7 @@ public class CrateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db);
-        ObjectState loose = world.SpawnObject(db, TrapCrate, PlayerIds.Unowned, (2 * world.Width) + 4);
+        ObjectState loose = world.SpawnObject(db, TrapCrate, PlayerIds.Neutral, (2 * world.Width) + 4);
         ObjectState first = Store(db, world), second = Store(db, world);
 
         BuildWorkshopTile(db, world, new TilePos(4, 2));
@@ -130,7 +130,7 @@ public class CrateTests
     }
 
     [Fact]
-    public void ACrateOnASoldTileBelongsToNobodyAndTheRestStayListed()
+    public void ACrateOnASoldTileIsTheNeutralPlayersAndTheRestStayListed()
     {
         GameDatabase db = Db();
         WorldState world = World(db);
@@ -143,7 +143,7 @@ public class CrateTests
         SlabChain.Changed(world, db, (3 * world.Width) + 3, terrain, Keeper);
 
         Assert.Equal([kept.Id], Listed(db, world));
-        Assert.Equal(PlayerIds.Unowned, sold.OwnerPlayerId);
+        Assert.Equal(PlayerIds.Neutral, sold.OwnerPlayerId);
     }
 
     [Fact]
@@ -408,7 +408,7 @@ public class CrateTests
     }
 
     [Fact]
-    public void AWorkshopWhoseCratesFillItsTilesLeavesTheNewCrateToNobody_AndRefusesAWorker()
+    public void AWorkshopWhoseCratesFillItsTilesTakesNoOtherCrate_AndRefusesAWorker()
     {
         // 0x004F6140: crates / 3 must stay below the tiles less the furniture; 27 crates fill 9.
         GameDatabase db = Db();
@@ -425,9 +425,9 @@ public class CrateTests
         Assert.False(CrateRules.WorkshopHasRoom(world, db, workshop));
         Assert.False(RoomCapacityRules.HasRoom(world, db, workshop));
 
-        ObjectState made = world.SpawnObject(db, DoorCrate, PlayerIds.Unowned, workshop.TileIndices[0]);
+        ObjectState made = world.SpawnObject(db, DoorCrate, PlayerIds.Neutral, workshop.TileIndices[0]);
         Assert.False(CrateRules.List(new StateHookContext(world, db), workshop, made));
-        Assert.Equal(PlayerIds.Unowned, made.OwnerPlayerId);
+        Assert.Equal(PlayerIds.Neutral, made.OwnerPlayerId);
     }
 
     [Fact]
@@ -439,7 +439,7 @@ public class CrateTests
         var crates = new List<ObjectState>();
         for (int i = 0; i < 4; i++)
         {
-            ObjectState crate = world.SpawnObject(db, DoorCrate, PlayerIds.Unowned, workshop.TileIndices[0]);
+            ObjectState crate = world.SpawnObject(db, DoorCrate, PlayerIds.Neutral, workshop.TileIndices[0]);
             Assert.True(CrateRules.List(new StateHookContext(world, db), workshop, crate));
             crates.Add(crate);
         }
@@ -464,7 +464,7 @@ public class CrateTests
         // Enough crates to pass the slots in index order: none is set down on one.
         for (int i = 0; i < 11; i++)
         {
-            Assert.True(CrateRules.List(new StateHookContext(world, db), workshop, world.SpawnObject(db, DoorCrate, PlayerIds.Unowned, workshop.TileIndices[0])));
+            Assert.True(CrateRules.List(new StateHookContext(world, db), workshop, world.SpawnObject(db, DoorCrate, PlayerIds.Neutral, workshop.TileIndices[0])));
         }
 
         Assert.All(world.Objects.Where(o => o.ObjectTypeId == DoorCrate), o => Assert.DoesNotContain(o.TileIndex, slots));
@@ -496,7 +496,7 @@ public class CrateTests
     }
 
     [Fact]
-    public void TheCrateTakenOutOfTheWorkshopBelongsToNobodyWhileCarried()
+    public void TheCrateTakenOutOfTheWorkshopIsTheNeutralPlayersWhileCarried()
     {
         GameDatabase db = Db();
         WorldState world = World(db);
@@ -514,7 +514,7 @@ public class CrateTests
         }
 
         Assert.True(crate.CarriedByCreatureId >= 0);
-        Assert.Equal(PlayerIds.Unowned, crate.OwnerPlayerId);
+        Assert.Equal(PlayerIds.Neutral, crate.OwnerPlayerId);
     }
 
     [Fact]
@@ -557,7 +557,7 @@ public class CrateTests
         GameDatabase db = Db();
         WorldState world = World(db);
         ThingProjection.Place(world, db, [Trap(new TilePos(11, 2))]);
-        ObjectState crate = Crate(db, world, TrapCrate, new TilePos(5, 2), PlayerIds.Unowned);
+        ObjectState crate = Crate(db, world, TrapCrate, new TilePos(5, 2), PlayerIds.Neutral);
         world.SpawnCreature(db, ImpId, Keeper, ImpAt);
         var sink = new ListEventSink();
 
@@ -578,8 +578,8 @@ public class CrateTests
         GameDatabase db = Db();
         WorldState world = World(db);
         ThingProjection.Place(world, db, [Trap(new TilePos(11, 2))]);
-        world.SpawnObject(db, Dk2TerrainFixture.SpellBookObjectId, PlayerIds.Unowned, (2 * world.Width) + 5);
-        Crate(db, world, TrapCrate, new TilePos(5, 2), PlayerIds.Unowned);
+        world.SpawnObject(db, Dk2TerrainFixture.SpellBookObjectId, PlayerIds.Neutral, (2 * world.Width) + 5);
+        Crate(db, world, TrapCrate, new TilePos(5, 2), PlayerIds.Neutral);
         world.SpawnCreature(db, ImpId, Keeper, ImpAt);
         var sink = new ListEventSink();
 
@@ -593,7 +593,7 @@ public class CrateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db);
-        ObjectState crate = Crate(db, world, DoorCrate, new TilePos(8, 2), PlayerIds.Unowned);
+        ObjectState crate = Crate(db, world, DoorCrate, new TilePos(8, 2), PlayerIds.Neutral);
         world.SpawnCreature(db, ImpId, Keeper, ImpAt);
         var sink = new ListEventSink();
 

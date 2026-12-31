@@ -43,6 +43,9 @@ public static class ManufactureRules
     /// <summary>The ring's size: 128 entries of 16 bytes, refused past it.</summary>
     public const int QueueCapacity = 128;
 
+    /// <summary>One burst for so many tiles (<c>0x004F5458</c>), and its height (<c>0x004F5451</c>).</summary>
+    private const int TilesPerBurst = 9, BurstHeight = 0x1800;
+
     /// <summary>The hook's ceiling on one credit, as for research.</summary>
     public const int MaxCredit = 0xFFFE;
 
@@ -236,9 +239,9 @@ public static class ManufactureRules
     /// crate made, or null.</summary>
     /// <remarks>The crate maker <c>0x004F5240</c> first sends every creature attached to the
     /// Workshop to state 68, which idles it on its next turn (<see cref="CrateRules.CrateMadeState"/>),
-    /// then makes the crate on the room's first tile. With space in the Workshop the crate is
-    /// listed there and owned by the keeper; without, it is left belonging to nobody, loose for
-    /// an imp to carry (ADR-0214).</remarks>
+    /// then makes the crate on the room's first tile, lists it there for the keeper and shows
+    /// the room's effects (<see cref="ShowCrateMade"/>). With no Workshop that takes a crate
+    /// nothing is made and the points and the order stay (<c>0x004C3304</c>).</remarks>
     public static ObjectState? Credit(
         in StateHookContext hooks, CreatureState creature, int amount)
     {
@@ -253,7 +256,7 @@ public static class ManufactureRules
 
         ManufactureOrder order = keeper.ManufactureQueue[0];
         byte crateId = CrateObjectId(database, order);
-        RoomInstance? workshop = Workshop(world, database, creature);
+        RoomInstance? workshop = Workshop(world, database, creature, crateId);
         if (crateId == 0 || workshop is null)
         {
             return null;
@@ -269,19 +272,49 @@ public static class ManufactureRules
             CreatureStateMachine.TrySetState(hooks, worker, CrateRules.CrateMadeState);
         }
 
-        ObjectState crate = world.SpawnObject(database, crateId, PlayerIds.Unowned, workshop.TileIndices[0]);
+        ObjectState crate = world.SpawnObject(database, crateId, PlayerIds.Neutral, workshop.TileIndices[0]);
         CrateRules.List(hooks, workshop, crate);
         keeper.ManufacturePoints = 0;
         keeper.ManufactureQueue.RemoveAt(0);
         keeper.ItemsManufactured++;
         world.Messages.Post(world, workshop.OwnerPlayerId, PlayerMessageKind.ItemManufactured, crate.ObjectTypeId, crate.Id);   // 0x004F540E
+        ShowCrateMade(in hooks, creature, workshop, crate);
         return crate;
     }
 
+    /// <summary>The tail of <c>0x004F5240</c>, both effects the maker's, at its heading: the room's effect
+    /// <c>+0x421</c> above a random tile of its chain (<c>0x004E4D90</c>, one draw each), once for every nine
+    /// tiles and at least once (<c>0x004F545D</c>-<c>0x004F54DB</c>), then its effect <c>+0x423</c> at the
+    /// crate (<c>0x004F54E0</c>). A room without the first draws nothing.</summary>
+    private static void ShowCrateMade(in StateHookContext hooks, CreatureState maker, RoomInstance workshop, ObjectState crate)
+    {
+        const string system = nameof(ManufactureRules);
+        var heading = new Dk2Angle((ushort)maker.Heading);
+        ushort burst = workshop.Definition.RoomEffect421Id;
+        if (burst != 0 && hooks.Rng is { } rng)
+        {
+            int[] chain = SlabChain.Order(hooks.World, workshop);
+            for (int i = Math.Max(1, chain.Length / TilesPerBurst); i > 0; i--)
+            {
+                TilePos at = hooks.World.TilePosition(chain[rng.NextInt(chain.Length)]);
+                hooks.RequestEffect(system, new ViewEffectRequest(new EffectId(burst), maker.OwnerPlayerId, new FpPosition3(
+                    new Fp32(CreatureState.CentreOf(at.X)), new Fp32(CreatureState.CentreOf(at.Y)), new Fp32(BurstHeight)), heading));
+            }
+        }
+
+        ushort made = workshop.Definition.CreatedObjectEffectId;
+        if (made != 0)
+        {
+            hooks.RequestEffect(system, new ViewEffectRequest(new EffectId(made), maker.OwnerPlayerId,
+                new FpPosition3(new Fp32(crate.PosX), new Fp32(crate.PosY), new Fp32(crate.PosZ)), heading));
+        }
+    }
+
     /// <summary><c>0x004C3B50</c>: the keeper's Workshop nearest the manufacturer with somebody at
-    /// work in it. Ours, stated: distance to the first tile rather than to the room's position
-    /// word, and the fallback through <c>0x004C6CF0</c> (at <c>0x004C3CA4</c>, unread) is a failure that keeps the points.</summary>
-    private static RoomInstance? Workshop(WorldState world, GameDatabase database, CreatureState creature)
+    /// work in it that takes the crate (<c>0x004C3B94</c>, <see cref="CrateRules.WorkshopTakes"/>).
+    /// The fallback <c>0x004C6CF0</c> asks the same of the same rooms, so it finds none either. Ours,
+    /// stated: distance to the first tile rather than to the room's position word.</summary>
+    private static RoomInstance? Workshop(WorldState world, GameDatabase database, CreatureState creature, byte crateId)
     {
         RoomInstance? best = null;
         long bestDistance = long.MaxValue;
@@ -292,7 +325,8 @@ public static class ManufactureRules
                 continue;
             }
 
-            if (room.TileIndices.Count == 0 || !Occupied(world, room, creature.OwnerPlayerId))
+            if (room.TileIndices.Count == 0 || !CrateRules.WorkshopTakes(world, database, room, crateId)
+                || !Occupied(world, room, creature.OwnerPlayerId))
             {
                 continue;
             }

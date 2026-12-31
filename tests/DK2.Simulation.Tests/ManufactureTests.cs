@@ -92,6 +92,128 @@ public class ManufactureTests
         Assert.Contains(sink.Events, e => e.Kind == "crate_manufactured");
     }
 
+    /// <summary><c>0x004C3B50</c> passes over a Workshop <c>0x004E5480</c> refuses: with none left there is no
+    /// crate and the points and the order stay (<c>0x004C3304</c>); another one with somebody in it gets it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFullWorkshopIsPassedOver_AndWithoutAnotherThePointsAndTheOrderStay(bool another)
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        Maker(db, world);
+        RoomInstance full = RoomIndex.RoomAt(world, db, world.TileIndex(Bench))!;
+        foreach (int tile in full.TileIndices)
+        {
+            for (int k = 0; k < CrateRules.CratesPerTile; k++)
+            {
+                world.SpawnObject(db, Dk2TerrainFixture.WoodenDoorCrateObjectId, Keeper, tile);
+            }
+        }
+
+        var second = new TilePos(8, 8);
+        if (another)
+        {
+            for (int i = 0; i < 9; i++)
+            {
+                RoomRules.Place(db, ref world.Tile(7 + (i % 3), 7 + (i / 3)), db.Room(RoomTypeId.Workshop), Keeper);
+            }
+
+            CreatureState other = Maker(db, world);
+            (other.PosX, other.PosY) = (CreatureState.CentreOf(second.X), CreatureState.CentreOf(second.Y));
+            other.JobTileIndex = world.TileIndex(second);
+        }
+
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000));
+        world.Player(Keeper).ManufacturePoints = 995;
+        int before = world.Objects.Count;
+
+        Simulation(db, world, new ListEventSink()).Run(1);
+
+        Assert.Equal(another ? 1 : 0, world.Objects.Count - before);
+        Assert.Equal(another ? 1 : 0, world.Player(Keeper).ItemsManufactured);
+        Assert.Equal(another ? 0 : 1, world.Player(Keeper).ManufactureQueue.Count);
+        if (another)
+        {
+            RoomInstance empty = RoomIndex.RoomAt(world, db, world.TileIndex(second))!;
+            Assert.True(CrateRules.IsListedIn(world, db, empty, world.Objects[^1]));
+        }
+        else
+        {
+            Assert.Equal(1005, world.Player(Keeper).ManufacturePoints);
+        }
+    }
+
+    /// <summary><c>0x004E54C6</c>: the units of the crates held and of the new one within the Workshop's
+    /// capacity. The shipped crates take none.</summary>
+    [Fact]
+    public void AWorkshopTakesACrateOnlyWithinItsCapacityOfUnits()
+    {
+        GameDatabase basis = Db();
+        WorldState shipped = World(basis);
+        Dk2TerrainFixture.FurnishRooms(basis, shipped);
+        Assert.True(AutoFurnitureRules.TryTotalCapacity(shipped, RoomIndex.RoomAt(shipped, basis, shipped.TileIndex(Bench))!, out int capacity));
+        Assert.True(capacity > 0);
+        const byte crate = Dk2TerrainFixture.WoodenDoorCrateObjectId;
+        var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values, basis.Creatures.Values, basis.Variables, basis.KeeperSpells.Values,
+            objects: basis.Objects.Values.Select(o => o.ObjectId == crate ? o with { RoomCapacity = (byte)capacity } : o), doors: basis.Doors.Values);
+        WorldState world = World(db);
+        Dk2TerrainFixture.FurnishRooms(db, world);
+        RoomInstance workshop = RoomIndex.RoomAt(world, db, world.TileIndex(Bench))!;
+        Assert.True(CrateRules.WorkshopTakes(world, db, workshop, crate));
+
+        world.SpawnObject(db, crate, Keeper, world.TileIndex(Bench));
+
+        Assert.False(CrateRules.WorkshopTakes(world, db, workshop, crate));
+        Assert.True(CrateRules.WorkshopTakes(world, db, workshop, Dk2TerrainFixture.AlarmCrateObjectId));
+    }
+
+    /// <summary>The tail of <c>0x004F5240</c>: the room's effect over a drawn tile of its chain for every nine
+    /// tiles and at least once, 0x1800 up, then the second at the crate; both the maker's. Without the first
+    /// nothing is drawn.</summary>
+    [Theory]
+    [InlineData(2, 1, 1)]
+    [InlineData(3, 3, 1)]
+    [InlineData(6, 3, 2)]
+    [InlineData(3, 3, 0)]
+    public void AMadeCrateBurstsOverADrawnTileForEveryNineAndThenAtItself(int width, int height, int bursts)
+    {
+        GameDatabase basis = Db();
+        var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values.Select(r => r.TypeId == RoomTypeId.Workshop
+                ? r with { RoomEffect421Id = bursts == 0 ? (ushort)0 : (ushort)12, CreatedObjectEffectId = 49 } : r),
+            basis.Creatures.Values, basis.Variables, basis.KeeperSpells.Values, objects: basis.Objects.Values, doors: basis.Doors.Values);
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        for (int i = 0; i < width * height; i++)
+        {
+            RoomRules.Place(db, ref world.Tile(2 + (i % width), 3 + (i / width)), db.Room(RoomTypeId.Workshop), Keeper);
+        }
+
+        CreatureState maker = Maker(db, world);
+        maker.Heading = 512;
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000));
+        world.Player(Keeper).ManufacturePoints = 995;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        var oracle = SimRandom.Restore(sim.Rng.SaveState());
+        int[] chain = SlabChain.Order(world, RoomIndex.RoomAt(world, db, world.TileIndex(Bench))!);
+        var expected = new List<FpPosition3>();
+        for (int i = 0; i < bursts; i++)
+        {
+            TilePos at = world.TilePosition(chain[oracle.NextInt(chain.Length)]);
+            expected.Add(new FpPosition3(new Fp32(CreatureState.CentreOf(at.X)), new Fp32(CreatureState.CentreOf(at.Y)), new Fp32(0x1800)));
+        }
+
+        sim.Run(1);
+
+        ObjectState crate = Assert.Single(world.Objects, o => o.ObjectTypeId == Dk2TerrainFixture.WoodenDoorCrateObjectId);
+        expected.Add(new FpPosition3(new Fp32(crate.PosX), new Fp32(crate.PosY), new Fp32(crate.PosZ)));
+        List<ViewEffectRequest> shown = [.. sink.Events.Where(e => e.EffectRequest.HasValue).Select(e => e.EffectRequest!.Value)];
+        Assert.Equal(expected, shown.Select(r => r.Position));
+        Assert.Equal([.. Enumerable.Repeat(new EffectId(12), bursts), new EffectId(49)], shown.Select(r => r.EffectId));
+        Assert.All(shown, r => Assert.Equal((new PlayerId(Keeper), new Dk2Angle(512)), (r.Owner, r.Heading)));
+        Assert.Equal(oracle.SaveState(), sim.Rng.SaveState());
+    }
+
     [Fact]
     public void AnOrderWrittenOntoSlotZeroAfterTheRingWrapsSetsTheCost()
     {

@@ -64,12 +64,8 @@ public static class ObjectCarryRules
     /// tests <see cref="ObjectState.InHand"/>.</summary>
     public static bool IsLoose(GameDatabase database, ObjectState thing)
     {
-        // Authored specials use DK2's neutral owner (0x0046B9C0, 0x00466BC0).
-        // Books and crates still use this implementation's legacy loose-owner representation.
-        byte looseOwner = database.ObjectById(thing.ObjectTypeId)?.IsSpecial == true
-            ? PlayerIds.Neutral : PlayerIds.Unowned;
         return !thing.InHand
-        && thing.OwnerPlayerId == looseOwner
+        && thing.OwnerPlayerId == PlayerIds.Neutral   // 0x0046BA5C, 0x00466BC0
         && !thing.BeingDragged
         && thing.CarriedByCreatureId < 0
         && thing.CreatureId == 0

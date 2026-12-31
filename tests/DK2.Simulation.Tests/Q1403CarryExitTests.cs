@@ -153,7 +153,7 @@ public class Q1403CarryExitTests
 
         ObjectState bookcase = world.SpawnObject(db, Dk2TerrainFixture.BookCaseObjectId, Keeper, world.TileIndex(new TilePos(4, 2)));
         bookcase.AutoPlaced = true;
-        ObjectState book = world.SpawnObject(db, BookId, PlayerIds.Unowned, (2 * world.Width) + 2);
+        ObjectState book = world.SpawnObject(db, BookId, PlayerIds.Neutral, (2 * world.Width) + 2);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Spot);
 
         var sink = new ListEventSink();

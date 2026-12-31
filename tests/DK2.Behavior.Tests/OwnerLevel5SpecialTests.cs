@@ -14,7 +14,7 @@ namespace DK2.Behavior.Tests;
 public sealed class OwnerLevel5SpecialTests
 {
     [InstallFact]
-    public void TheOwnersObjectOneIsHauledAndStoredOnALibraryShelf()
+    public void TheOwnersObjectOneIsHauledAndStoredOnALibraryShelfBeforeTick4000()
     {
         const string fixture = "tests/DK2.Behavior.Tests/Fixtures/level5-owner-special/";
         var scenario = Scenario.Load(Dk2CaptureGate.PathFor(fixture + "level5.yaml"));
@@ -29,48 +29,33 @@ public sealed class OwnerLevel5SpecialTests
         TilePos finalTile = default;
         bool validShelf = false;
         var runner = new ScenarioRunner(GameDatabaseLoader.Load(Dk2InstallGate.Path), Dk2InstallGate.Path);
-        GameSimulation? played = null;
         ScenarioResult result = runner.Replay(scenario, journal, new RunOptions
         {
             AfterTick = (_, sim) =>
             {
-                played = sim;
-                Watch(sim);
+                ObjectState box = sim.World.ObjectById(1)!;
+                if (pickedUp is null && box.BeingDragged)
+                {
+                    pickedUp = sim.World.CurrentTick;
+                    carrier = box.CarriedByCreatureId;
+                }
+                if (stored is null && box.StoredRoomAnchorTileIndex >= 0)
+                {
+                    stored = sim.World.CurrentTick;
+                }
+                finalBox = box;
+                finalTile = sim.World.TilePosition(box.TileIndex);
+                RoomInstance? room = RoomIndex.RoomAt(sim.World, sim.Database, box.TileIndex);
+                validShelf = room?.Definition.TypeId == RoomTypeId.Library
+                    && AutoFurnitureRules.IsFloorSlot(sim.World, room, box.TileIndex);
             }
         }, acceptOtherHashVersion: true);
-        Assert.Equal(4000, result.TicksRun);
-        Assert.NotNull(played);
-        // The recorded commands end here; an Imp is on its way to the box, so play on without commands until it is stored.
-        played.ProfileWith(NullSimulationProfiler.Instance);
-        for (int turn = 0; turn < 400 && stored is null; turn++)
-        {
-            played.Tick();
-            Watch(played);
-        }
-
-        void Watch(GameSimulation sim)
-        {
-            ObjectState box = sim.World.ObjectById(1)!;
-            if (pickedUp is null && box.BeingDragged)
-            {
-                pickedUp = sim.World.CurrentTick;
-                carrier = box.CarriedByCreatureId;
-            }
-            if (stored is null && box.StoredRoomAnchorTileIndex >= 0)
-            {
-                stored = sim.World.CurrentTick;
-            }
-            finalBox = box;
-            finalTile = sim.World.TilePosition(box.TileIndex);
-            RoomInstance? room = RoomIndex.RoomAt(sim.World, sim.Database, box.TileIndex);
-            validShelf = room?.Definition.TypeId == RoomTypeId.Library
-                && AutoFurnitureRules.IsFloorSlot(sim.World, room, box.TileIndex);
-        }
 
         // Remake regression from the owner's commands; these are not native DK2 tick measurements.
-        Assert.Equal(new GameTick(4140), pickedUp);
-        Assert.Equal(25, carrier);
-        Assert.Equal(new GameTick(4199), stored);
+        Assert.Equal(4000, result.TicksRun);
+        Assert.Equal(new GameTick(3647), pickedUp);
+        Assert.Equal(14, carrier);
+        Assert.Equal(new GameTick(3723), stored);
         Assert.NotNull(finalBox);
         Assert.Equal(128, finalBox.ObjectTypeId);
         Assert.Equal(PlayerIds.FirstKeeper, finalBox.OwnerPlayerId);

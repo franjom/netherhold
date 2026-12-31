@@ -90,7 +90,7 @@ public class ObjectCarryingTests
 
     private static ObjectState Drop(
         GameDatabase db, WorldState world, TilePos at, byte type = SpellBook,
-        byte owner = PlayerIds.Unowned)
+        byte owner = PlayerIds.Neutral)
     {
         return world.SpawnObject(db, type, owner, (at.Y * world.Width) + at.X);
     }
@@ -219,17 +219,19 @@ public class ObjectCarryingTests
     }
 
     [Theory]
-    [InlineData(PlayerIds.Neutral, true)]
-    [InlineData(PlayerIds.Unowned, false)]
-    [InlineData(Keeper, false)]
-    [InlineData(Rival, false)]
-    public void ASpecialBoxIsFetchedOnlyFromTheNeutralPlayer(byte objectOwner, bool stored)
+    [InlineData(Dk2TerrainFixture.RevealMapSpecialObjectId, PlayerIds.Neutral, true)]
+    [InlineData(Dk2TerrainFixture.RevealMapSpecialObjectId, PlayerIds.Unowned, false)]
+    [InlineData(Dk2TerrainFixture.RevealMapSpecialObjectId, Keeper, false)]
+    [InlineData(Dk2TerrainFixture.RevealMapSpecialObjectId, Rival, false)]
+    [InlineData(SpellBook, PlayerIds.Neutral, true)]
+    [InlineData(SpellBook, PlayerIds.Unowned, false)]
+    public void ABookOrSpecialIsFetchedOnlyFromTheNeutralPlayer(byte objectType, byte objectOwner, bool stored)
     {
         GameDatabase db = Db;
         WorldState world = World(db);
         Library(db, world);
         ObjectState box = Drop(db, world, Loose,
-            Dk2TerrainFixture.RevealMapSpecialObjectId, objectOwner);
+            objectType, objectOwner);
         world.SpawnCreature(db, ImpId, Keeper, Middle);
         var sink = new ListEventSink();
 
@@ -303,7 +305,7 @@ public class ObjectCarryingTests
         }
 
         Assert.Equal((Loose.Y * world.Width) + Loose.X, book.TileIndex);
-        Assert.Equal(PlayerIds.Unowned, book.OwnerPlayerId);
+        Assert.Equal(PlayerIds.Neutral, book.OwnerPlayerId);
     }
 
     [Fact]

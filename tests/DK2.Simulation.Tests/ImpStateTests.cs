@@ -402,8 +402,7 @@ public class ImpStateTests
         (GameSimulation sim, ListEventSink events) = Start(new TilePos(2, 2));
         Dk2TerrainFixture.LibraryRoom(sim.World, db, new TilePos(3, 1), Keeper);
 
-        byte looseOwner = db.ObjectById(type)?.IsSpecial == true ? PlayerIds.Neutral : PlayerIds.Unowned;
-        sim.World.SpawnObject(db, type, looseOwner, (1 * sim.World.Width) + 1);
+        sim.World.SpawnObject(db, type, PlayerIds.Neutral, (1 * sim.World.Width) + 1);
 
         Assert.Equal(
             [(Select, 0, 0), (Walk, Select, ImpStates.PickingUpObject),

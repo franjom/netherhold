@@ -81,6 +81,21 @@ public sealed class FogOfWarTests
         Assert.False(world.Tile(0, 0).IsDiscoveredBy(3));
     }
 
+    /// <summary>The loader passes the record's player to <c>0x0044FC40</c>, which explores for it
+    /// (<c>0x0044FE86</c>) although unownable rock ends neutral; the owned area follows the owner.</summary>
+    [Fact]
+    public void RockAPlayersRecordNamesStartsExploredForItAndStaysNeutral()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        MapTile[] tiles = [.. Enumerable.Repeat(new MapTile(Dk2TerrainFixture.Rock, 0, 0, 0), 100)];
+        tiles[88] = new MapTile(Dk2TerrainFixture.Rock, 3, 0, 0);
+        var world = WorldState.FromMap(db, new LevelMap(10, 10, tiles), [2, 3], true);
+        Assert.Equal(PlayerIds.Neutral, world.Tile(8, 8).OwnerPlayerId);
+        Assert.True(world.Tile(8, 8).IsExploredBy(3));
+        Assert.False(world.Tile(7, 8).IsExploredBy(3));
+        Assert.Equal(default, world.Player(3).OwnedArea);
+    }
+
     [Fact]
     public void FlaggedActionPointsExploreTheirInclusiveRectangleForEachViewer()
     {

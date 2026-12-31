@@ -116,8 +116,7 @@ public sealed class ImpJobSoundTests
         GameDatabase db = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, 1, PlayerIds.Neutral, Keeper]);
         Dk2TerrainFixture.LibraryRoom(world, db, new TilePos(3, 1), Keeper);
-        byte looseOwner = db.ObjectById(objectType)?.IsSpecial == true ? PlayerIds.Neutral : PlayerIds.Unowned;
-        world.SpawnObject(db, objectType, looseOwner, (1 * world.Width) + 1);
+        world.SpawnObject(db, objectType, PlayerIds.Neutral, (1 * world.Width) + 1);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(2, 2));
         var run = new Run(db, world, new HandSystem(), new TileTagSystem(), new CreatureMovementSystem(),
             new ImpTaskSystem(), new TileWorkSystem(), new CarriedThingSoundSystem());
@@ -244,7 +243,7 @@ public sealed class ImpJobSoundTests
     public void StoringALooseCrateInTheWorkshopRequests326AtTheImpWithItsVoice()
     {
         (GameDatabase db, WorldState world) = Workshop();
-        world.SpawnObject(db, DoorCrate, PlayerIds.Unowned, (2 * world.Width) + 8);
+        world.SpawnObject(db, DoorCrate, PlayerIds.Neutral, (2 * world.Width) + 8);
         world.SpawnCreature(db, ImpId, Keeper, new TilePos(6, 2));
         Run run = CrateRun(db, world);
 
@@ -285,7 +284,7 @@ public sealed class ImpJobSoundTests
 
         (GameDatabase db2, WorldState world2) = Workshop();
         ThingProjection.Place(world2, db2, [new TrapThing(new byte[16]) { X = 11, Y = 2, TrapId = 7, PlayerId = Keeper }]);
-        world2.SpawnObject(db2, TrapCrate, PlayerIds.Unowned, (2 * world2.Width) + 5);
+        world2.SpawnObject(db2, TrapCrate, PlayerIds.Neutral, (2 * world2.Width) + 5);
         world2.SpawnCreature(db2, ImpId, Keeper, new TilePos(6, 2));
         Run trap = CrateRun(db2, world2);
         trap.Until(() => trap.Saw("trap_built"), 20 * Second);

@@ -2566,14 +2566,19 @@ public sealed partial class WorldState
                     .Expand(new TilePos(centre.X + 3, centre.Y + 3), world.Width, world.Height);
             }
         }
-        // The terrain loader explores a tile for its owner, independently of sight.
+        // The terrain loader explores a tile for the player its map record names, independently of sight and
+        // of the owner the tile ends with, so rock a player's record names is explored (0x0051EDCC, 0x0044FE86).
         foreach (PlayerState player in players)
         {
             for (int i = 0; i < tiles.Length; i++)
             {
-                if (tiles[i].OwnerPlayerId == player.PlayerId)
+                if (map[i % world.Width, i / world.Width].PlayerId == player.PlayerId)
                 {
                     tiles[i].SetExploredBy(player.PlayerId);
+                }
+
+                if (tiles[i].OwnerPlayerId == player.PlayerId)
+                {
                     ref PlayerState owner = ref world.Player(player.PlayerId);
                     owner.OwnedArea = owner.OwnedArea.Expand(new TilePos(i % world.Width, i / world.Width), world.Width, world.Height);
                 }

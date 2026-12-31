@@ -247,11 +247,11 @@ public static class CrateRules
         crate.OwnerPlayerId = workshop.OwnerPlayerId;
     }
 
-    /// <summary>The crate leaves the list. DK2 gives it to the neutral player; ours to nobody, the loose owner of
-    /// every crate here (<see cref="ObjectCarryRules.IsLoose"/>).</summary>
+    /// <summary>The crate leaves the list and is the neutral player's (<c>0x004F586E</c>), the owner of every loose
+    /// thing (<see cref="ObjectCarryRules.IsLoose"/>).</summary>
     private static void Release(ObjectState crate)
     {
-        crate.OwnerPlayerId = PlayerIds.Unowned;
+        crate.OwnerPlayerId = PlayerIds.Neutral;
         crate.CrateListSerial = 0;
     }
 
@@ -311,6 +311,33 @@ public static class CrateRules
         return crates / CratesPerTile < workshop.TileCount - furniture;
     }
 
+    /// <summary>The Workshop arm of <c>0x004E5480</c>, asked of each Workshop for a finished trap or door
+    /// (<c>0x004C3B94</c>): space for a crate (<c>0x004E5491</c>), then the units of the crates it holds and this
+    /// one's within its capacity (<c>0x004E54C6</c>). The places its workers hold do not count.</summary>
+    public static bool WorkshopTakes(WorldState world, GameDatabase database, RoomInstance workshop, byte crateObjectId)
+    {
+        if (!WorkshopHasRoom(world, database, workshop))
+        {
+            return false;
+        }
+
+        if (!AutoFurnitureRules.TryTotalCapacity(world, workshop, out int capacity))
+        {
+            return true;
+        }
+
+        int units = database.ObjectById(crateObjectId)?.RoomCapacity ?? 0;
+        foreach (ObjectState thing in world.Objects)
+        {
+            if (IsListedIn(world, database, workshop, thing))
+            {
+                units += database.ObjectById(thing.ObjectTypeId)?.RoomCapacity ?? 0;
+            }
+        }
+
+        return units <= capacity;
+    }
+
     private static bool IsFurnitureObject(RoomDef definition, byte objectTypeId)
     {
         foreach (byte id in definition.ObjectIds)
@@ -367,7 +394,7 @@ public static class CrateRules
         return RoomCapacityRules.HasRoom(world, database, workshop, units: units);
     }
 
-    /// <summary><c>0x004F5860</c>: the crate leaves the room and belongs to nobody, and the rest are
+    /// <summary><c>0x004F5860</c>: the crate leaves the room and is the neutral player's, and the rest are
     /// set down again.</summary>
     public static void Unlist(WorldState world, GameDatabase database, RoomInstance workshop, ObjectState crate)
     {
@@ -376,7 +403,7 @@ public static class CrateRules
     }
 
     /// <summary>A Workshop tile's room is freed (<c>0x004F58A0</c>): the crates of
-    /// <paramref name="owner"/> on <paramref name="tiles"/> belong to nobody.</summary>
+    /// <paramref name="owner"/> on <paramref name="tiles"/> become the neutral player's.</summary>
     /// <remarks>DK2 also sets the rest down again after each, and after a sale adds the remaining tiles back one at
     /// a time with a <see cref="Rehome"/> for each. Here the crates stay where they lie and the finished pieces
     /// adopt once, so after a sale the order and the tiles can differ from DK2's.</remarks>

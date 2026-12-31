@@ -109,7 +109,7 @@ public class ImpTeleportTests
                 }
             }
             Dk2TerrainFixture.FurnishRooms(context.Database, context.World);
-            ObjectState crate = context.World.SpawnObject(context.Database, objectType, PlayerIds.Unowned,
+            ObjectState crate = context.World.SpawnObject(context.Database, objectType, PlayerIds.Neutral,
                 imp.Tile.Y * context.World.Width + imp.Tile.X);
             imp.TargetObjectId = crate.Id;
             CreatureStateMachine.BeginTravel(context.Hooks, imp, 6, ImpStates.PickingUpObject);
