@@ -19,6 +19,9 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**669** - `0xBFF1E86E152B42C8`. FormatVersion also 669. Qwen074/Q1885 slab subset: a rat uses the drawn index along its Prison slab chain, preserving the draw count and bound; Prison room-list selection remains open ([004BA0D0](functions/004BA0D0.md)). Saves and journals from 668 are refused.
+
+
 **668** - `0x4791DB238D4E0618`. FormatVersion also 668. A fallen Heart and the mana beat: a Heart that fell keeps one obstacle that pushes walkers from its middle (Q1856, [004DAA10](functions/004DAA10.md)); from the fifth turn a fallen keeper's unconscious creatures die, and a carrier whose body dies stands empty-handed (Q1857, [0048B5F0](functions/0048B5F0.md)); each keeper is due four turns after its own last stamped payment, and one that ends a possession, a Call to Arms or the Reaper is not stamped (Q1388, [004C10E0](functions/004C10E0.md)). New hashed player field: `LastManaPayment`. Saves and journals from 667 are refused.
 
 **667** - `0x6ADD32C524508252`. FormatVersion also 667. Messages and dropped gold: both timed draws of a keeper's turn, `random(13)` and `random(8)`, are made and the Mentor remarks they give posted (Q738); the messages of Portals, rebels, Prisons, Graveyards, a fallen Heart, unpaid blueprints and Reapers are posted, the fallen Heart's with a `random(4)` (Q1556, Q1983); the trap-mana and Casino messages wait out their own deadlines (Q1558); a pile dropped at a death lies at its drawn point and joins another only within `0x40` (Q1511). New hashed player fields: `TrapManaPostedUntil`, `CasinoDrinkingPostedUntil`, `TwentyImpsPosted`, `TenMistressesPosted`, `ReaperManaWarned`. Saves and journals from 666 are refused.
