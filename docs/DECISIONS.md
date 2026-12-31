@@ -19835,6 +19835,9 @@ keeper may put a creature down on its own live Heart's inner 3x3, and the creatu
 Imp, which DK2 does not push, goes down on the centre only. The person's hand still refuses, and no creature
 may walk there.
 
+**Note (2026-12-31).** A Heart that fell still has no keep-out. It has DK2's own soft push, object 100 as a slide
+contact, which its fall puts there (Q1856); its middle can be walked to.
+
 ## ADR-0831 - draw the hand drop's fall and give the slap its knock-back, effect and cry
 **Date:** 2026-12-09 | **Status:** accepted | **Systems:** keeper-spells, creatures, presentation-godot, simulation-core
 

@@ -186,7 +186,9 @@ keep-out for a live Heart: no step enters it (a blocked one slides along the rim
 moves to the rim point nearest it, and chickens, eggs, knock-back and Hand drops stay out. It
 replaces object 13's half-tile core guard (ADR-0439, ADR-0505) and keeps the routing bytes, since
 ADR-0452's square mask changed native routes ([imp-boundary-route.md](imp-boundary-route.md)).
-An explicit deviation from DK2's arrival and escape exceptions; ruined Hearts lose it.
+An explicit deviation from DK2's arrival and escape exceptions; ruined Hearts lose it. A Heart that fell in play
+keeps DK2's own push: its fall deletes the Heart's things and puts a new object 100 on the centre
+(`0x004DAC54`-`0x004DACBE`), which `CollectObstacles` returns (Q1856, hash 668). One built ruined has none.
 Tests: `HeartPlatformMovementTests`, `HandDropGateTests`, `LooseChickenTests`, `EggCollisionTests`.
 
 **A route to a live Heart's centre is refused first (Q712, ADR-0755; STRONGLY INFERRED

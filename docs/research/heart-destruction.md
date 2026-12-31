@@ -33,7 +33,9 @@ The later room ruin is separate: `0x004D9A60` waits until after its opening
 interval before noticing the missing Heart. `0x004E9130` case 5 sets the ruin
 bit and refreshes tiles. Only its case 20 deletes room objects directly.
 The ruin belongs to the room and survives a change of owner (win-and-defeat.md section 4, ADR-0662).
-Downstream tile-event effects on surviving Heart decorations remain unverified.
+The fallen keeper's death turn deletes the Arches, Steps and old Obstacle with every other automatic thing of the
+kept rooms, and makes one new Obstacle on the centre (`0x004DAC54`-`0x004DACBE`, `0x004E6BC0`; win-and-defeat.md
+section 7). A Heart that dies with no killer recorded skips that turn, so its things stay (Q715).
 
 ## Hand cleanup (hash/save 599)
 
@@ -152,7 +154,7 @@ destruction path independently. See THIRD-PARTY-NOTICES.md.
 
 The effect consumes the existing presentation RNG stream. Free-cast placement follows
 the native ring (ADR-0630), and the imp comes from the cast's shot the next turn, newest shot
-first (ADR-0635, Q716); later decoration removal remains Q715. No native pixel or destruction-timing comparison is established.
+first (ADR-0635, Q716); the decorations go on the death turn (Q715). No native pixel or destruction-timing comparison is established.
 
 Regression coverage includes `DungeonHeartTests.ObjectUpdate0049BD20RequestsTheAuthoredHeartDeathEffectBeforeTheOpeningEnds`
 and its nonlethal/initial-ruin controls, `WorldViewTests.HeartDeath0049B5E0RemovesTheHeartAndPillarsBeforeTheRoomRuins`,

@@ -323,7 +323,7 @@ while the heart tile still carries a heart room (`0x00453A20(tile, 5)`):
    NEUTRAL, 1, 1)`): claimed path to dirt, a reinforced wall to rock;
 4. sound `0xF4` at the heart; then for each room left in the list a *Dungeon Heart
    Obstacle* (object 100) is created at the heart's centre, owned by neutral, and attached
-   to the room (`0x004E6220`, `obj+0x133 = 1`). Its role is UNKNOWN.
+   to the room (`0x004E6220`, `obj+0x133 = 1`); `0x004E6BC0` has emptied it first. It pushes walkers (Q1856).
 
 **STRONGLY INFERRED, instructions re-read 2026-11-18:** the stamped Heart-death turn is turn 0;
 the general creature sweep first runs **5 turns after that turn**, then every turn, for workers and non-workers alike.
@@ -359,8 +359,8 @@ slot `+0x20` even for foreign jailers. What a Destructor does is UNKNOWN.
 rooms and roomless land follow the general arm above.
 Workers die; non-workers use [LeavingRules](creature-leaving.md#1-state-194-chooses-across-every-players-entrances).
 At hash 600, retained rooms lose auto objects and represented stored memberships; see
-[cleanup scope](functions/004E0110.md). Obstacle creation, prisoner/dying slots and local collapse
-remain unbuilt. The ruined Heart stays listed; condition type 25's exclusion remains UNKNOWN.
+[cleanup scope](functions/004E0110.md). Hash 668: the new Obstacle pushes walkers (Q1856), the unconscious die (Q1857). Unbuilt: the
+own jailer's slot, local collapse. The ruined Heart stays listed; condition type 25's exclusion remains UNKNOWN.
 
 ## 8. What this project builds (ADR-0162)
 

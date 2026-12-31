@@ -192,9 +192,9 @@ Read 2026-10-04 (Q39, Q76, QNEW-mana). STRONGLY INFERRED from the binary unless 
 - **Payment is in whole seconds.** `Mana_UpdatePlayer` `0x004C10E0` (only caller
   `0x004BB586`) does nothing until `0x006F2590` (4) turns have passed since `player+0x9A`.
   Then it adds the whole second's net to mana `+0x82` in one step. The re-stamp of `+0x9A` is
-  at `0x004C16B1`, and two exits after the payment skip it (`0x004C13F5`, the possession
-  shortfall, and `0x004C1550`). On those turns the next turn pays again. Both are rare, so
-  payment is once a second in ordinary play.
+  at `0x004C16B1`, and three exits after the payment skip it (`0x004C13F5`, the possession
+  shortfall, `0x004C1735`, the Call to Arms, and `0x004C1550`, the Reaper). The next turn then pays
+  again, and the four-turn beat runs from there. Built as `PlayerState.LastManaPayment` (Q1388, hash 668).
 - **The ceiling is `player+0x10EA` and it is flat.** `Player_Initialise` (`0x004B8894`) and
   `0x004B9250` (`0x004B9271`) zero it. Its only other writer, `0x004C1A10`, adds its
   argument. Its only call (`0x0050BA84`, in `Level_InitTriggersAndStart`'s per-player loop)
