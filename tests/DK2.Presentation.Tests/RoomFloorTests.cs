@@ -231,7 +231,32 @@ public class RoomFloorTests
         TileView ruined = view.TileAt(world, at.X, at.Y);
         Assert.Equal(AssetCatalogue.DestroyedGatePiece(name, intact.RoomFloor.WholePiece), ruined.RoomKeys!.Piece(ruined.RoomFloor.WholePiece));
         Assert.Equal(intact.RoomFloor.WholeRotation, ruined.RoomFloor.WholeRotation);
+        Assert.Equal(type == RoomTypeId.HeroGate2By2, intact.Walls.IsEmpty);
         Assert.Equal(intact.Walls, ruined.Walls);
+    }
+
+    /// <summary>The Final gate's walls are the room's own (<c>0x00445BD0</c>-<c>0x0044611D</c>): each takes the gate
+    /// tile's light and no tag, unlike a common room wall, which shows the tile behind it.</summary>
+    [InstallFact]
+    public void TheFinalHeroGatesWallsTakeTheRoomsLightAndNoTag()
+    {
+        (WorldState world, WorldView view) = Level("Level20");
+        byte gate = GameDatabaseLoader.LoadForCampaignLevel(Dk2InstallGate.Path, "Level20").Room(RoomTypeId.HeroGateFinal).TerrainId;
+        var tiles = new TileView[world.Width * world.Height];
+        int corner = -1;
+        for (int i = 0; i < tiles.Length; i++)
+        {
+            tiles[i] = view.TileAt(world, i % world.Width, i / world.Width);
+            corner = corner < 0 && world.TileAtIndex(i).TerrainId == gate ? i : corner;
+        }
+
+        var builder = new TerrainTileBuilder(new TerrainTileBuilderTests.FakePieces(), world.Width, world.Height, null, true);
+        var geometry = new TerrainTileGeometry();
+        builder.Prepare(corner % world.Width, corner / world.Width, tiles, geometry);
+        builder.Build(geometry);
+
+        Assert.Equal([0, 0, 3], geometry.Pieces.Select(p => p.Rotation));
+        Assert.All(geometry.Pieces, p => Assert.Equal(new System.Numerics.Vector2(-1, corner), p.StateSource));
     }
 
     /// <summary>The Mana Vault's floor (<c>0x0043FE59</c>-<c>0x0043FEAD</c>): plain while neutral, else the claimed piece.</summary>

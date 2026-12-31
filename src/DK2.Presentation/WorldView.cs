@@ -140,7 +140,7 @@ public readonly struct TileView
     public AssetRef ExtraRoomPiece { get; }
 
     /// <summary>The keys <see cref="RoomFloor"/> and <see cref="Walls"/> draw with; null off a room
-    /// and on the constructions not built (the Final and Tile hero gates).</summary>
+    /// and on the one construction not built (the Tile hero gate).</summary>
     public RoomPieceKeys? RoomKeys { get; }
 
     /// <summary>The water or lava bed under this tile (<c>0x0043E440</c>): a water or lava tile's

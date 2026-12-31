@@ -15,7 +15,7 @@ public static class HeroWallMaterial
     /// <summary>The phase outside the campaign (modes 2 to 4, <c>0x004C2683</c>-<c>0x004C2729</c>). DK2 works it out from
     /// the level name, but the value is never under 1.0, so the material always shows its last frame
     /// (<c>0x0058637E</c>). Kept as in DK2, though it looks like a defect.</summary>
-    public static readonly Fp32 OtherModesPhase = new(Fp32.One);
+    public static readonly Fp32 OtherModesPhase = new Fp32(Fp32.One);
 
     /// <summary>The campaign's phase, from the profile's launched level number.</summary>
     public static Fp32 CampaignPhase(CampaignProfile profile)
