@@ -10,9 +10,8 @@ namespace DK2.Simulation;
 /// <summary>Trigger action 14, DK2's <c>0x00519F90</c> (hero-parties-and-effect-generators.md): a
 /// hero party is raised at an action point's centre tile, one creature per occupied member slot,
 /// each given its level, gold, health, job, flags and trigger root from the member record, and the
-/// party then linked follower-to-leader. Ours differs, stated: things already on the tile are not cleared;
-/// no effects or King notification; the gate step-off moves each creature as
-/// <see cref="StepOff"/> reads (Q427).</summary>
+/// party then linked follower-to-leader. Ours differs, stated: no effects; the gate step-off moves each
+/// creature as <see cref="StepOff"/> reads (Q427).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hero-parties-and-effect-generators.md")]
 public static class HeroPartyRules
 {
@@ -184,8 +183,10 @@ public static class HeroPartyRules
 
     /// <summary>Raise the party. Returns <see langword="false"/> only where DK2 returns 0: a
     /// creature could not be made (the cap, or an unplaceable tile), the members already made
-    /// staying. <paramref name="armSubtree"/> is the executor's arming of a trigger subtree and
-    /// <paramref name="created"/> its firing of creature event 3 for each member made.</summary>
+    /// staying. Before the subtree arms and any member is made, every door and trap on the point's
+    /// tile loses its health (<c>0x0051A10B</c>-<c>0x0051A168</c>); the ordinary door and trap updates
+    /// remove the zero-health things. <paramref name="armSubtree"/> is the executor's arming of a
+    /// trigger subtree and <paramref name="created"/> its firing of creature event 3 for each member made.</summary>
     public static bool Spawn(
         in StateHookContext hooks, SimRandom? rng, TriggerTree tree,
         HeroPartyState party, byte actionPointId, byte partyType, Action<ushort> armSubtree,
@@ -199,6 +200,26 @@ public static class HeroPartyRules
         }
 
         TilePos at = SpawnTile(world, database, actionPointId, out bool fromGate);
+
+        // 0x0051A10B-0x0051A168: every door and trap on the point's tile is destroyed here, before
+        // the subtree arms and any member is made, whatever its owner or build state; the ordinary
+        // door and trap updates remove the zero-health things on their own turns.
+        foreach (DoorState door in world.Doors)
+        {
+            if (door.X == at.X && door.Y == at.Y)
+            {
+                door.Health = 0;
+            }
+        }
+
+        foreach (TrapState trap in world.Traps)
+        {
+            if (trap.X == at.X && trap.Y == at.Y)
+            {
+                trap.Health = 0;
+            }
+        }
+
         if (party.TriggerId != 0)
         {
             armSubtree(party.TriggerId);

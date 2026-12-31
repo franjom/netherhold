@@ -173,6 +173,54 @@ public class HeroPartyTests
         Assert.Equal(new TilePos(0, 0), HeroPartyRules.SpawnTile(world, database, 200, out _));
     }
 
+    /// <summary>Q1708: before the party's subtree is armed and any member is made, DK2 destroys
+    /// every trap and door on the point's tile (0x0051A10B-0x0051A16A, health zeroed through the
+    /// thing's <c>+0x20</c> slot, every owner and build state); the world's own door and trap
+    /// updates then remove the zero-health things, so they still stand here, dead.</summary>
+    [Fact]
+    public void TheArrivalZeroesDoorsAndTrapsOnItsOwnTile_BeforeTheSubtreeArmsAndBeforeAnyMemberIsMade()
+    {
+        (WorldState world, GameDatabase database) = World();
+        ThingProjection.Place(world, database,
+        [
+            // The point's tile: a hero trap and the keeper's door, both with their health.
+            new TrapThing(new byte[16]) { X = 7, Y = 5, PlayerId = PlayerIds.Good, TrapId = Dk2TerrainFixture.HeroSentryTrapId, NumberOfShots = 1 },
+            new DoorThing(new byte[20]) { X = 7, Y = 5, PlayerId = Keeper, DoorId = 1, Unknown_0011 = new byte[3] },
+            // The neighbour tile: a trap the arrival must leave alone.
+            new TrapThing(new byte[16]) { X = 8, Y = 5, PlayerId = PlayerIds.Good, TrapId = Dk2TerrainFixture.SentryTrapId, NumberOfShots = 1 },
+        ]);
+        Place(world, database, partyId: 0, members: [Member(Goblin, level: 1, gold: 0, health: 100, flags: 0x0B)]);
+
+        DoorState arrivalDoor = Assert.Single(world.Doors);
+        TrapState arrivalTrap = Assert.Single(world.Traps, t => t.X == 7 && t.Y == 5);
+        TrapState neighbourTrap = Assert.Single(world.Traps, t => t.X != 7 || t.Y != 5);
+        int neighbourHealth = neighbourTrap.Health;
+
+        // Preconditions: the things really stand where the party arrives, with positive health.
+        Assert.Equal(new TilePos(7, 5), HeroPartyRules.SpawnTile(world, database, PointId, out _));
+        Assert.True(arrivalDoor.Health > 0);
+        Assert.True(arrivalTrap.Health > 0);
+        Assert.True(neighbourTrap.Health > 0);
+        Assert.Empty(world.Creatures);
+
+        Assert.True(HeroPartyRules.Spawn(
+            new StateHookContext(world, database), null, Tree(0, 0), world.HeroParties[0], PointId, partyType: 0, _ =>
+        {
+            // The controls run before the intended-failing assertion, so the red on the original
+            // code is the missing zeroing, not placement or setup.
+            Assert.Equal(neighbourHealth, neighbourTrap.Health);
+            Assert.Empty(world.Creatures);
+            Assert.Equal(0, arrivalTrap.Health);
+        }));
+
+        // Zeroed, not removed: the ordinary door and trap updates remove them later.
+        Assert.Equal(0, arrivalDoor.Health);
+        Assert.Equal(0, arrivalTrap.Health);
+        Assert.Equal(neighbourHealth, neighbourTrap.Health);
+        CreatureState member = Assert.Single(world.Creatures);
+        Assert.Equal(PlayerIds.Good, member.OwnerPlayerId);
+    }
+
     [Fact]
     public void APartyIdWithNoRecordIsAnEmptySlot_NothingHappensAndTheActionSucceeds()
     {
