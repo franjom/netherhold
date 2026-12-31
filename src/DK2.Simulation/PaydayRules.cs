@@ -156,8 +156,8 @@ public static class PaydayRules
     /// <summary>DK2's <c>0x004F4510</c>, shared by payday's 189 and the thief's 165: from
     /// <paramref name="start"/> round the room's tiles, one pile a tile, until
     /// <paramref name="wanted"/> is met or the ring is back at the start (Q435). So a creature on a
-    /// bare tile of a full treasury is still paid; only an empty room pays nothing. Ours walks
-    /// <see cref="RoomInstance.TileIndices"/> in index order, where DK2 follows each cell's link.</summary>
+    /// bare tile of a full treasury is still paid; only an empty room pays nothing. The ring is the room's
+    /// tile links (<see cref="SlabChain.Order"/>, <c>0x004F464D</c>-<c>0x004F4673</c>).</summary>
     public static int TakeFromRoom(WorldState world, RoomInstance room, int start, int wanted)
     {
         if (wanted <= 0)
@@ -165,22 +165,12 @@ public static class PaydayRules
             return 0;
         }
 
-        IReadOnlyList<int> tiles = room.TileIndices;
-        int first = 0;
-        while (first < tiles.Count && tiles[first] != start)
-        {
-            first++;
-        }
-
-        if (first == tiles.Count)
-        {
-            first = 0;
-        }
-
+        int[] tiles = SlabChain.Order(world, room);
+        int first = Math.Max(0, Array.IndexOf(tiles, start));
         int taken = 0;
-        for (int k = 0; k < tiles.Count && taken < wanted; k++)
+        for (int k = 0; k < tiles.Length && taken < wanted; k++)
         {
-            ref TileState tile = ref world.TileAtIndex(tiles[(first + k) % tiles.Count]);
+            ref TileState tile = ref world.TileAtIndex(tiles[(first + k) % tiles.Length]);
             int take = Math.Min(tile.GoldHeld, wanted - taken);
             tile.GoldHeld -= take;
             if (tile.GoldHeld == 0)

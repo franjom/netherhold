@@ -63,7 +63,8 @@ public sealed class StoreSweepSystem : IRoomTickStep
     public void Tick(SimulationContext context, RoomInstance room)
     {
         Sparkle(context, room, _pile);
-        if (_sweepTurn && PlayerIds.IsKeeper(room.OwnerPlayerId) && Sweeps(context.World, context.Database, room))
+        // No owner test: a hero's or a neutral Treasury banks the gold on its floor too (0x004F39A0, 0x004F47E0, 0x004F3C60).
+        if (_sweepTurn && Sweeps(context.World, context.Database, room))
         {
             Sweep(context, room);
         }

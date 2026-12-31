@@ -15,8 +15,8 @@ namespace DK2.Simulation;
 /// keeper with no treasury cannot keep any, and the table's three limits are
 /// <i>per tile</i> (ADR-0015, docs/research/rooms-and-gold.md).</para>
 /// <para>Deviates: a treasury tile's gold is object type 3 in the original;
-/// ours keeps it in the tile. <see cref="Deposit"/> and
-/// <see cref="TryWithdraw"/> work in tile-index order, <b>ours not DK2's</b>;
+/// ours keeps it in the tile. <see cref="Deposit"/>
+/// works in tile-index order, <b>ours not DK2's</b>;
 /// the carrier's target is chosen by <see cref="DepositTileAlongChain"/>.</para>
 /// </remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/rooms-and-gold.md")]
@@ -658,37 +658,37 @@ public static class GoldStore
     /// Treasuries + 1, its gold), or up to the whole remainder when that share is 0, from its
     /// tiles in slab-chain order (<c>0x004F4510</c>), until a pass takes nothing. Returns what it
     /// took, which may be less than asked (computer-keeper-management.md §13).</summary>
-    /// <remarks>Deviates: rooms in <see cref="RoomIndex"/> order, not the player's room list
-    /// (ADR-0327).</remarks>
     public static int Spend(WorldState world, GameDatabase database, PlayerId playerId, int amount)
     {
-        var stores = new List<RoomInstance>();
+        IReadOnlyList<RoomInstance> rooms = RoomLists.Of(world, database, playerId);
         int treasuries = 0;
-        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        foreach (RoomInstance room in rooms)
         {
-            if (room.OwnerPlayerId != playerId)
-            {
-                continue;
-            }
-
             if (room.Definition.TypeId == RoomTypeId.Treasury)
             {
                 treasuries++;
             }
-            else if (room.Definition.TypeId != RoomTypeId.DungeonHeart || RoomRules.IsRuined(world, room))
-            {
-                continue;
-            }
-
-            stores.Add(room);
         }
 
-        int remaining = amount, taken = 0, divisor = treasuries + 1;
+        // 0x004BA65F: a byte, so 255 Treasuries make it 0 and nothing is taken.
+        byte divisor = unchecked((byte)(treasuries + 1));
+        if (divisor == 0)
+        {
+            return 0;
+        }
+
+        int remaining = amount, taken = 0;
         while (remaining > 0)
         {
             int share = remaining / divisor, pass = 0;
-            foreach (RoomInstance room in stores)
+            foreach (RoomInstance room in rooms)
             {
+                if (room.Definition.TypeId != RoomTypeId.Treasury
+                    && (room.Definition.TypeId != RoomTypeId.DungeonHeart || RoomRules.IsRuined(world, room)))
+                {
+                    continue;
+                }
+
                 int held = 0;
                 foreach (int tile in room.TileIndices)
                 {
@@ -696,6 +696,11 @@ public static class GoldStore
                 }
 
                 int take = Math.Min(share == 0 ? remaining : share, held);
+                if (take == 0)
+                {
+                    continue;
+                }
+
                 TakeAlongChain(world, room, take);
                 remaining -= take; taken += take; pass += take;
             }
@@ -728,14 +733,9 @@ public static class GoldStore
         }
     }
 
-    /// <summary>
-    /// Takes exactly <paramref name="amount"/> from this player's tiles, or
-    /// takes nothing and returns false.
-    ///
-    /// All-or-nothing on purpose: a room that half charges for itself would be a
-    /// worse bug than one that refuses to be built.
-    /// </summary>
-    public static bool TryWithdraw(WorldState world, PlayerId playerId, int amount)
+    /// <summary>A purchase, a training charge or a Casino payment: refused whole when the keeper's money
+    /// (<c>player+0x7E</c>) is below <paramref name="amount"/>, else spent as <see cref="Spend"/> shares it out.</summary>
+    public static bool TryWithdraw(WorldState world, GameDatabase database, PlayerId playerId, int amount)
     {
         if (amount <= 0)
         {
@@ -747,25 +747,7 @@ public static class GoldStore
             return false;
         }
 
-        int remaining = amount;
-        for (int i = 0; i < world.TileCount && remaining > 0; i++)
-        {
-            ref TileState tile = ref world.TileAtIndex(i);
-            if (tile.OwnerPlayerId != playerId || tile.GoldHeld <= 0)
-            {
-                continue;
-            }
-
-            int take = Math.Min(tile.GoldHeld, remaining);
-            tile.GoldHeld -= take;
-            if (tile.GoldHeld == 0)
-            {
-                tile.StoreGoldLinkOrder = 0;
-            }
-
-            remaining -= take;
-        }
-
+        Spend(world, database, playerId, amount);
         return true;
     }
 }

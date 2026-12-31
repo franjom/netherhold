@@ -24,6 +24,14 @@ public static class PurseRules
         return state.GoldHeld - before;
     }
 
+    /// <summary>What a level record or a hero party's roster puts in the purse: its number is a percentage of the most a creature
+    /// of <paramref name="level"/> carries, computed as doubles and truncated (<c>0x005206BC</c>, <c>0x005202F2</c>,
+    /// <c>0x00520A35</c>), then received like any other gold.</summary>
+    public static void FillByPercent(GameDatabase database, CreatureDef creature, CreatureState state, int percent, int level)
+    {
+        Receive(database, creature, state, (int)(percent * 0.01 * CreatureLevelRules.MaxGoldHeld(database, creature, level)));
+    }
+
     /// <summary>DK2's <c>0x0048AF50(amount)</c>: takes from the purse, flooring it at zero. The
     /// gold goes nowhere; a stingy Casino's settlement puts its own down beneath the lever.
     /// Returns what came off.</summary>

@@ -249,8 +249,7 @@ public static class HeroPartyRules
 
             // Percentages of the member level's maxima, computed as doubles and truncated; both
             // land on a level-1 creature and are capped by its level-1 maxima.
-            int gold = (int)(member.GoldHeld * 0.01 * CreatureLevelRules.MaxGoldHeld(database, def, member.Level));
-            PurseRules.Receive(database, def, state, gold);
+            PurseRules.FillByPercent(database, def, state, member.GoldHeld, member.Level);
             int health = (int)(member.InitialHealth * 0.01 * CreatureLevelRules.MaxHealth(database, def, member.Level));
             // 0x0051A409 passes the hero player id (global 0x006F254C) as the source.
             CreatureHealthRules.Apply(database, def, state, health - state.Health, PlayerIds.Good);

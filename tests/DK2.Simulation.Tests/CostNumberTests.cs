@@ -41,7 +41,7 @@ public sealed class CostNumberTests
         (GameSimulation? sim, ListEventSink? events) = Start();
         int cost = RoomRules.CostPerTile(sim.Database.Room(RoomTypeId.Lair));
         sim.Tick(InputFrame.Of(BuildRoomCommand.Rect(Keeper, RoomTypeId.Lair, 1, 1, 2, 2)));
-        Assert.True(GoldStore.TryWithdraw(sim.World, Keeper, GoldStore.Total(sim.World, Keeper)));
+        Assert.True(GoldStore.TryWithdraw(sim.World, sim.Database, Keeper, GoldStore.Total(sim.World, Keeper)));
         sim.Tick();
         ViewEffectRequest shown = Assert.Single(Amounts(events));
         Assert.Equal(cost, shown.Amount);

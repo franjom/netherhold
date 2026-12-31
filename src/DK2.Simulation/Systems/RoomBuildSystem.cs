@@ -191,7 +191,7 @@ public sealed class RoomBuildSystem : ISimulationSystem
     private static bool PlacePaidTile(SimulationContext context, PlayerId playerId, TilePos pos, RoomDef room,
         bool announce)
     {
-        if (!GoldStore.TryWithdraw(context.World, playerId, RoomRules.CostPerTile(room)))
+        if (!GoldStore.TryWithdraw(context.World, context.Database, playerId, RoomRules.CostPerTile(room)))
         {
             return false;
         }

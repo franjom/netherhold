@@ -144,7 +144,7 @@ public sealed class WalkerResetTests
         sim.Tick(InputFrame.Of(BuildRoomCommand.Rect(Keeper, RoomTypeId.Lair, 1, 1, 2, 2)));
         Assert.Contains(world.RoomBuildWaves, slot => slot.HasValue);
         Assert.Equal(TravelToRoom, walker.Dk2StateId);
-        Assert.True(GoldStore.TryWithdraw(world, Keeper, GoldStore.Total(world, Keeper)));
+        Assert.True(GoldStore.TryWithdraw(world, db, Keeper, GoldStore.Total(world, Keeper)));
         sim.Tick();
 
         Assert.DoesNotContain(world.RoomBuildWaves, slot => slot.HasValue);

@@ -72,7 +72,7 @@ public sealed class RoomBuildWaveTests
     {
         (GameSimulation? sim, ListEventSink? events) = Start();
         sim.Tick(InputFrame.Of(BuildRoomCommand.Rect(PlayerIds.FirstKeeper, RoomTypeId.Lair, 1, 1, 2, 2)));
-        Assert.True(GoldStore.TryWithdraw(sim.World, PlayerIds.FirstKeeper, GoldStore.Total(sim.World, PlayerIds.FirstKeeper)));
+        Assert.True(GoldStore.TryWithdraw(sim.World, sim.Database, PlayerIds.FirstKeeper, GoldStore.Total(sim.World, PlayerIds.FirstKeeper)));
         sim.Tick();
         GoldStore.Deposit(sim.World, sim.Database, PlayerIds.FirstKeeper, 10000);
         sim.Run(3);
@@ -123,7 +123,7 @@ public sealed class RoomBuildWaveTests
     public void FailedWholeRectanglePrecheckDoesNotLeaveAnOrderForLaterGold()
     {
         (GameSimulation? sim, ListEventSink? events) = Start();
-        GoldStore.TryWithdraw(sim.World, PlayerIds.FirstKeeper, GoldStore.Total(sim.World, PlayerIds.FirstKeeper));
+        GoldStore.TryWithdraw(sim.World, sim.Database, PlayerIds.FirstKeeper, GoldStore.Total(sim.World, PlayerIds.FirstKeeper));
         sim.Tick(InputFrame.Of(BuildRoomCommand.Rect(PlayerIds.FirstKeeper, RoomTypeId.Lair, 1, 1, 2, 2)));
         GoldStore.Deposit(sim.World, sim.Database, PlayerIds.FirstKeeper, 10000);
         sim.Run(4);
@@ -145,7 +145,7 @@ public sealed class RoomBuildWaveTests
     [Fact]
     public void GoldSpentAfterInputQueueingButBeforeThePlayerFramePreventsTheFirstTile()
     {
-        (GameSimulation? sim, ListEventSink? events) = Start(context => GoldStore.TryWithdraw(context.World, PlayerIds.FirstKeeper,
+        (GameSimulation? sim, ListEventSink? events) = Start(context => GoldStore.TryWithdraw(context.World, context.Database, PlayerIds.FirstKeeper,
             GoldStore.Total(context.World, PlayerIds.FirstKeeper)));
         sim.Tick(InputFrame.Of(BuildRoomCommand.Rect(PlayerIds.FirstKeeper, RoomTypeId.Lair, 1, 1, 2, 2)));
         Assert.Empty(EffectTiles(events));

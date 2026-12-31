@@ -347,7 +347,7 @@ public class RoomTests
         Assert.Equal(0, RoomRules.CostPerTile(database.Room(RoomTypeId.DungeonHeart)));
 
         Run run = Start();
-        Assert.True(GoldStore.TryWithdraw(run.World, Keeper, 0));
+        Assert.True(GoldStore.TryWithdraw(run.World, database, Keeper, 0));
     }
 
     // ---- where the gold is -------------------------------------------------
@@ -438,7 +438,7 @@ public class RoomTests
 
         Assert.Equal(500, GoldStore.Total(run.World, Keeper));
         Assert.Equal(0, GoldStore.Total(run.World, Rival));
-        Assert.False(GoldStore.TryWithdraw(run.World, Rival, 1));
+        Assert.False(GoldStore.TryWithdraw(run.World, database, Rival, 1));
     }
 
     [Fact]
@@ -449,10 +449,10 @@ public class RoomTests
         GiveTreasury(run, Keeper, new TilePos(1, 1));
         GoldStore.Deposit(run.World, database, Keeper, 500);
 
-        Assert.False(GoldStore.TryWithdraw(run.World, Keeper, 501));
+        Assert.False(GoldStore.TryWithdraw(run.World, database, Keeper, 501));
         Assert.Equal(500, GoldStore.Total(run.World, Keeper));
 
-        Assert.True(GoldStore.TryWithdraw(run.World, Keeper, 500));
+        Assert.True(GoldStore.TryWithdraw(run.World, database, Keeper, 500));
         Assert.Equal(0, GoldStore.Total(run.World, Keeper));
     }
 

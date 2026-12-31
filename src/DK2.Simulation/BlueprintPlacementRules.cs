@@ -100,7 +100,7 @@ public static class BlueprintPlacementRules
             return verdict;
         }
 
-        if (!GoldStore.TryWithdraw(world, player, door.GoldCost))
+        if (!GoldStore.TryWithdraw(world, database, player, door.GoldCost))
         {
             return Verdict.NotEnoughGold;
         }
@@ -134,7 +134,7 @@ public static class BlueprintPlacementRules
             return verdict;
         }
 
-        if (!GoldStore.TryWithdraw(world, player, trap.GoldCost))
+        if (!GoldStore.TryWithdraw(world, database, player, trap.GoldCost))
         {
             return Verdict.NotEnoughGold;
         }

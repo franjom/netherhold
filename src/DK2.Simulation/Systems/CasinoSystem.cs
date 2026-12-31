@@ -258,7 +258,7 @@ public sealed class CasinoSystem : IRoomTickStep
         }
 
         int fromTreasury = Math.Min(rest, GoldStore.Total(world, keeper));
-        GoldStore.TryWithdraw(world, keeper, fromTreasury);
+        GoldStore.TryWithdraw(world, database, keeper, fromTreasury);
         return amount - rest + fromTreasury;
     }
 }

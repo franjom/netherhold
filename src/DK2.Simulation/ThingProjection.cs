@@ -314,7 +314,6 @@ public static class ThingProjection
         // by the level curve. Setting health first and the level after would
         // leave a level-10 creature standing at a level-1 creature's maximum.
         state.Level = CreatureLevelRules.Clamp(thing.Level);
-        state.GoldHeld = thing.GoldHeld;
         state.TriggerId = triggerId;
 
         // The record's Flags into the creature's, the bits the loader copies (ADR-0201).
@@ -330,6 +329,7 @@ public static class ThingProjection
         // branch that cannot run is a branch nobody maintains, so the guarantee is asserted in
         // PlacedThingsOnRealDataTests instead.
         CreatureDef def = database.CreatureById(creatureTypeId);
+        PurseRules.FillByPercent(database, def, state, thing.GoldHeld, state.Level);
         int max = CreatureLevelRules.MaxHealth(database, def, state.Level);
         state.Health = max * initialHealthPercent / FullHealthPercent;
         // The level loaders set it through the health routine with the owning player's TagId as
