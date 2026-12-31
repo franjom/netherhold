@@ -4,6 +4,8 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -53,6 +55,51 @@ public sealed class GoldWithdrawalTests
         Assert.True(GoldStore.TryWithdraw(world, Db, Keeper, 1));
 
         Assert.Equal((upperLeft, lowerLeft), (world.Tile(2, 2).GoldHeld, world.Tile(2, 5).GoldHeld));
+    }
+
+    /// <summary>A room tile is laid before it is paid for (<c>0x004C5CC5</c>, <c>0x004C5CFD</c>): one that joins two Treasuries
+    /// leaves one Treasury and the Heart to share its price.</summary>
+    [Fact]
+    public void ATreasuryTileThatJoinsTwoIsPaidForByTheJoinedRoomAndTheHeart()
+    {
+        WorldState world = World();
+        world.Tile(2, 1).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        world.Tile(2, 1).OwnerPlayerId = Keeper;
+        Store(world, RoomTypeId.Treasury, 1, 1, 1000);
+        Store(world, RoomTypeId.Treasury, 3, 1, 1000);
+        Store(world, RoomTypeId.DungeonHeart, 6, 6, 1000);
+        int cost = RoomRules.CostPerTile(Db.Room(RoomTypeId.Treasury));
+        Assert.Equal(0, cost % 2);
+        var sim = new GameSimulation(Db, world, 1, [new RoomBuildSystem(), new RoomBuildWaveSystem()]);
+
+        sim.Tick(InputFrame.Of(BuildRoomCommand.Rect(Keeper, RoomTypeId.Treasury, 2, 1, 2, 1)));
+
+        Assert.Equal(3, RoomIndex.RoomAt(world, Db, world.Width + 2)!.TileCount);
+        Assert.Equal((3000 - cost, 1000 - (cost / 2)), (GoldStore.Total(world, Keeper), world.Tile(6, 6).GoldHeld));
+    }
+
+    /// <summary>Gold equal to the price is enough (<c>0x004C5C60</c> leaves only when the price is above it), for a
+    /// player's drag and for the computer keeper's single tile; one coin less builds and takes nothing.</summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    public void ARoomTileIsBuiltWithExactlyItsPriceAndNotWithOneCoinLess(bool drag, int missing)
+    {
+        WorldState world = World();
+        world.Tile(2, 1).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        world.Tile(2, 1).OwnerPlayerId = Keeper;
+        int cost = RoomRules.CostPerTile(Db.Room(RoomTypeId.Treasury));
+        Store(world, RoomTypeId.DungeonHeart, 6, 6, cost - missing);
+        var sim = new GameSimulation(Db, world, 1, [new RoomBuildSystem(), new RoomBuildWaveSystem()]);
+
+        sim.Tick(InputFrame.Of(drag
+            ? BuildRoomCommand.Rect(Keeper, RoomTypeId.Treasury, 2, 1, 2, 1)
+            : BuildRoomCommand.At(Keeper, RoomTypeId.Treasury, new TilePos(2, 1))));
+
+        Assert.Equal((missing == 0, missing == 0 ? 0 : cost - 1),
+            (RoomIndex.RoomAt(world, Db, world.Width + 2) is not null, GoldStore.Total(world, Keeper)));
     }
 
     /// <summary>The number of shares is a byte (<c>0x004BA65F</c>): 255 Treasuries wrap it to 0 and the spend takes nothing.</summary>

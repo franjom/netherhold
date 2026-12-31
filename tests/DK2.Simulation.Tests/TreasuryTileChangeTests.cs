@@ -43,8 +43,9 @@ public class TreasuryTileChangeTests
     /// <summary>Q1357's loose-pile clause (0x004F3B60) through the public route: the tested
     /// action is a <c>BuildRoomCommand</c> in a real tick — <c>RoomBuildSystem</c>'s paid
     /// tile, <c>SlabChain.Changed</c>, the Treasury's slot +0x09 — never a direct
-    /// <c>GoldStore.BankFloorGold</c> or <c>SlabChain</c> call. The 200 cost comes off the
-    /// keeper's existing store at (1,1); the 120 on the new tile is the pile's own amount.
+    /// <c>GoldStore.BankFloorGold</c> or <c>SlabChain</c> call. The tile is laid, and its
+    /// pile banked (<c>0x004ED2D8</c>), before the 200 is taken (<c>0x004C5CFD</c>), so the new tile gives its share:
+    /// 66, 22, 8, 2 and 1 from each store, then the last 2 from the newest.
     /// The direct-call tests keep their role for the angle and merge arms.</summary>
     [Fact]
     public void ACommandedTreasuryBuiltOverLooseGoldBanksThePile()
@@ -62,8 +63,8 @@ public class TreasuryTileChangeTests
         sim.Tick(InputFrame.Of(BuildRoomCommand.At(Keeper, RoomTypeId.Treasury, new TilePos(3, 3))));
 
         Assert.Equal(Dk2TerrainFixture.TreasuryTerrain, world.Tile(3, 3).TerrainId);
-        Assert.Equal(120, world.Tile(3, 3).GoldHeld);   // the pile's amount, not the build cost
-        Assert.Equal(300, world.Tile(1, 1).GoldHeld);    // 500 minus the 200 cost
+        Assert.Equal(120 - 99 - 2, world.Tile(3, 3).GoldHeld);
+        Assert.Equal(500 - 99, world.Tile(1, 1).GoldHeld);
         Assert.Equal(420, GoldStore.Total(world, Keeper));
         Assert.Equal(0, FloorGold.Total(world, db));     // the pile is gone
         Assert.DoesNotContain(world.Objects, o => o.ObjectTypeId == FloorGold.FloorGoldObjectId);

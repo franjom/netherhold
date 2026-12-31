@@ -191,16 +191,19 @@ public sealed class RoomBuildSystem : ISimulationSystem
     private static bool PlacePaidTile(SimulationContext context, PlayerId playerId, TilePos pos, RoomDef room,
         bool announce)
     {
-        if (!GoldStore.TryWithdraw(context.World, context.Database, playerId, RoomRules.CostPerTile(room)))
+        int cost = RoomRules.CostPerTile(room);
+        if (GoldStore.Total(context.World, playerId) < cost)
         {
             return false;
         }
 
-        context.World.Player(playerId).Statistics.MoneySpent += RoomRules.CostPerTile(room); // 0x004C5D0A
         ref TileState tile = ref context.World.Tile(pos);
         byte terrainBefore = tile.TerrainId, ownerBefore = tile.OwnerPlayerId;
         RoomRules.Place(context.World, context.Database, ref tile, room, playerId);
         SlabChain.Changed(context.World, context.Database, pos.Y * context.World.Width + pos.X, terrainBefore, ownerBefore, context.Rng, context);
+        // Paid once it is laid (0x004C5CC5, then 0x004C5CFD): a Treasury tile already counts among the stores that share the cost.
+        GoldStore.Spend(context.World, context.Database, playerId, cost);
+        context.World.Player(playerId).Statistics.MoneySpent += cost; // 0x004C5D0A
         if (announce)
         {
             ThingSoundRules.RequestTile(context, SystemName, room.TerrainId, pos.Y * context.World.Width + pos.X,
@@ -284,8 +287,6 @@ public sealed class RoomBuildSystem : ISimulationSystem
                 continue;
             }
 
-            // Charge before placing. A tile that was paid for but not laid, or
-            // laid but not paid for, would both be worse than refusing it.
             if (!PlacePaidTile(context, command.PlayerId, pos, room, announce: true))   // the wrapper's turn 0 never equals DK2's game turn, our tick + 1
             {
                 Count(refusals, RoomPlacement.NotEnoughGold);

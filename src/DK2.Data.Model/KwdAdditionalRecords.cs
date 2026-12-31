@@ -225,7 +225,9 @@ public abstract record CreatureThing : ThingRecord
 {
     protected CreatureThing(int tag, byte[] bytes) : base(tag, bytes) { }
     public int X { get; init; } public int Y { get; init; } public int Z { get; init; }
-    public ushort GoldHeld { get; init; } public byte Level { get; init; } public byte Flags { get; init; }
+    /// <summary>A percentage of the most the creature carries at its level, not an amount (<c>0x005206BC</c>).</summary>
+    public ushort GoldHeld { get; init; }
+    public byte Level { get; init; } public byte Flags { get; init; }
 }
 
 public sealed record NeutralCreatureThing : CreatureThing

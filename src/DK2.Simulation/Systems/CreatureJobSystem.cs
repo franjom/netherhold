@@ -1370,10 +1370,10 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;
         }
 
-        if (GoldStore.TryWithdraw(world, database, creature.OwnerPlayerId, cost))
+        if (GoldStore.Total(world, creature.OwnerPlayerId) >= cost)
         {
-            // Every fourth paid charge floats the four together from the trainee (0x0047B3D3..0x0047B40A).
-            if (++creature.TrainingCharges != 4)
+            // Every fourth charge that took something floats the four together from the trainee (0x0047B3CF..0x0047B40A).
+            if (GoldStore.Spend(world, database, creature.OwnerPlayerId, cost) == 0 || ++creature.TrainingCharges != 4)
             {
                 return;
             }
