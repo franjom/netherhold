@@ -158,11 +158,18 @@ public sealed class GuardPostTests
         Assert.Contains($"trap={posts[chosen].Id} ", sink.Events.First(e => e.Kind == "guard_to_guard_post").Detail);
     }
 
-    private sealed class Fixed(int value) : IRandomAlgorithm
+    private sealed class Fixed : IRandomAlgorithm
     {
+        private readonly int _value;
+
+        public Fixed(int value)
+        {
+            _value = value;
+        }
+
         public int NextInt(int exclusiveMax)
         {
-            return Math.Min(value, exclusiveMax - 1);
+            return Math.Min(_value, exclusiveMax - 1);
         }
 
         public void HashInto(ref Hash64 hash) { }
