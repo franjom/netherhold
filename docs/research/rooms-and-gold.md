@@ -35,7 +35,7 @@ reads recorded in `gold-on-the-floor.md`.
 | A room is built on land the player already owns | **STRONGLY INFERRED** — observed, and the tile carries no other candidate |
 | A new room tile must touch land the keeper already holds | **CONFIRMED (Q33), BUILT** — a bridge span must touch the builder's own floor (`RoomRules.CanBuild`, ADR-0304) |
 | `Cost` is per tile, and the ROOMS record's number is the price | **CONFIRMED** (Q32) — five rooms priced in the original, all five matching |
-| Which tile of a treasury a deposit lands in | **READ from the binary** (Q35); ours differs |
+| Which tile of a treasury a deposit lands in | **READ from the binary** (Q35), built |
 | `RecommendedSizeX/Y` gates what a room *does*, not what may be built | **STRONGLY INFERRED, BUILT** (Q36, Q45, ADR-0027); the Prison contradicts it, Q179 |
 | Selling a room returns half its cost, per tile | **CONFIRMED, BUILT** (Q34, ADR-0029) |
 | Mined gold goes into the mining imp's hands, then a treasury or heart tile | **CONFIRMED** (Q31); the Imp's `maxGoldHeld` is 1400 |
@@ -159,9 +159,9 @@ takes the first tile with no class-2 thing on it, or with a store pile (kind 3) 
 no other room. It walks to one of the tile's eight outer third-cells, `0x00698C20[rand(8)]`. Built as
 ADR-0243 and ADR-0355 (`GoldStore.DepositTileAlongChain`). It puts the load down only there, crossing other store tiles with
 it; state 29 then hands the room the whole amount it has space for (ADR-0306).
-`GoldStore.Deposit`'s tile-index order (paying for a room, refunds) is **ours, not DK2's**; the
-withdrawal order is open (Q35). On shipped level 1 the outcome matches: 1000 into one heart tile,
-the rest into the next in the same visit (`ALoadTooBigForOneHeartTileFillsTheNextInTheSameVisit`).
+`GoldStore.Deposit`'s tile-index order (refunds) is **ours, not DK2's**. A payment (`0x004BA420`, `GoldStore.Spend`)
+takes equal shares from each Treasury and unruined Heart, newest room first, down each chain; a remainder
+too small to share comes from the first that has it. On shipped level 1 a deposit matches: 1000 into one heart tile, the rest into the next in the same visit (`ALoadTooBigForOneHeartTileFillsTheNextInTheSameVisit`).
 
 ---
 
@@ -211,9 +211,9 @@ modified, and neither would have shown up until somebody built a big room;
 The gold comes out of the keeper's tiles, and a consequence falls out: **a
 keeper's first treasury is paid for out of the dungeon heart.** A treasury cannot
 be bought with treasury gold when there is no treasury, and the heart is the only
-other place the data gives gold a home. Charging is all-or-nothing per tile
-(`GoldStore.TryWithdraw`): a tile paid for but not laid, or laid but not paid for,
-would each be worse than a refusal. The treasury costs the same as a wooden
+other place the data gives gold a home. A tile whose price is above the keeper's money is
+refused (`0x004C5C5D`); otherwise it is laid (`0x004C5CC5`) and then paid for (`0x004C5CFD`), so a new
+Treasury tile already counts among the stores that share its own price. The treasury costs the same as a wooden
 bridge, 200 apiece, where a lair is 300 and a temple 3000 — worth knowing before
 anyone "corrects" it for feeling cheap.
 

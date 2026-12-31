@@ -73,7 +73,7 @@ corner the miss and the south-west corner's target the string (ADR-0780 corrects
 
 ## 3. State 98: round the room's edge
 
-1. Each call clears `+0x3E6` bits 22 and 24 and sets 23 and 25: the fight counter becomes 10, so the next turn scans for enemies (Q1573; not modelled).
+1. Each call clears `+0x3E6` bits 22 and 24 and sets 23 and 25: the fight counter becomes 10, so the next turn scans for enemies (Q1573, built).
 2. **Past the deadline**, `0x00463190` (§4). If it sends the creature to a Guard Post, the
    handler returns 1. Otherwise the deadline = the turn + 75 + `random(v30)`, v30 being
    `ImpIdleDelayBeforeReevaluationSeconds` (5), also raw (`0x0051CE59`).
@@ -205,11 +205,10 @@ same shape) stops the creature, calls `SetState(+0xDF)` and returns, and the dis
 leg's), 6 into 100 (the Guard Post walk), 7 into 97 (job start). Level 5 seed 1: guard 432 holds 98 for exactly one turn at
 each arrival (ticks 1930, 1950, 1966), its heading turning toward 0 by up to 512 in that turn. `GuardStep.Turn` returns
 `StateShadow.Arrive`'s result for it; the turn toward the next leg then comes a turn later, as in the capture. 99's `Lost`
-is a plain `SetState(97)`, with no walk before it. **Not built:** the fight counter in the `+0x3E6` bits (Q1573);
-the post's effect; `state+0x3C`. §7 is unreachable in shipped play (Q375). **Ours:** the room test is our tile owner and
+is a plain `SetState(97)`, with no walk before it. **Not built:** the post's effect; `state+0x3C`. §7 is unreachable in shipped play (Q375). **Ours:** the room test is our tile owner and
 room type; a target off the map is a failed route; rooms have no ids, so `+0x113` is the
-room's first slab tile and a creature's `RoomId` its held place (ADR-0309); the trap list and
-the creature lists are walked in our orders (traps oldest first, creatures as the alarm's).
+room's first slab tile and a creature's `RoomId` its held place (ADR-0309); the
+creature lists are walked in our order (as the alarm's), the trap list in DK2's, newest first (Q1574).
 The remembered-job/saved-room adapter and its remaining native identity limits are in [guard-job-memory.md](guard-job-memory.md) (ADR-0806).
 
 ## Open questions

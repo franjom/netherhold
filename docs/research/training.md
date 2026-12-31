@@ -381,9 +381,8 @@ still counted as training.
 
 The natural 108/111/112 machine cycle and cap refusal are now built; see
 [training-actions.md](training-actions.md); target-shot filter reachability is in [shots.md §4a](shots.md#4a-collision-0x004abd60). Remaining presentation and room
-payment differences: gold comes out of the keeper's tiles through
-`GoldStore.TryWithdraw`, and there is no message `0x37` or combat-pit
-fallback. The floating "-20" is shown every fourth paid charge (ADR-0664);
+payment differences: there is no message `0x37` or combat-pit
+fallback. The floating "-20" is shown every fourth charge that took gold (`0x0047B3CF`, ADR-0664);
 ours still charges and counts at the level cap, where DK2's hook returns first.
 
 ## Known exceptions

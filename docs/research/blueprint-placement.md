@@ -59,7 +59,7 @@ The same, with:
 ## 4. Ours
 
 - `BlueprintSystem` applies the two commands after room building. Gold comes out of the keeper's
-  tiles through `GoldStore.TryWithdraw`, as a room's does.
+  stores through `GoldStore.TryWithdraw`, in the shares a room's does.
 - The blueprint is a `DoorState` or `TrapState` under construction. Its order is pushed through
   `ManufactureRules.QueueOne`, the same count as the level loader's, and it is listed through
   `CrateRules.Register`. From there the Workshop and the imps build it (ADR-0214).

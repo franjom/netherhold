@@ -75,7 +75,6 @@ The Thief's StealGold is job 13's arm, the same as a hero's. The first keeper's 
 
 ## Differences in ours
 
-- **The ring's order.** `TakeFromRoom` walks `TileIndices` in index order from the tile underfoot, where DK2 follows each cell's link.
 - **Tile gold, not objects.** Treasury gold is tile gold (ADR-0015); a tile with gold stands for a gold object.
 - **Room points.**
   - The feasibility point (`0x004E5000`, unread) is the room's first walkable tile.
