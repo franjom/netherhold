@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **34/100**. Earlier Q2134 is not counted.
+- Merged: **35/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -23,12 +23,14 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 074 rat slab-chain selection
-- Pending final b47 APPROVE, fast-forward merge and cleanup; accepted count remains34/100. The SDK accepted the bounded Q1885 slab-selection change; actual independent review approved code, native-call scope, fixtures and the four named-constant assertion corrections. No old test changed.
+- Accepted and merged locally at exact `285381661719e5be9246b614cf0ee25b3dc03277` onto `b0b1c9a4f666f7b54198f22fc7f59fc4c3b938fa`, after b47 APPROVE `c6cc6464-7dab-4e11-8493-75a3bcd2f863`; counter35. The SDK and independent source review accepted the slab subset and four named-constant assertion corrections; no old test changed. No push; the owner's three existing files and staged state were preserved.
 - Source checkpoint `70e04602064f8a621a0690bd9fd34d27719d1021`, tree `be8c48090d66911d04bae23f2633b3d2b53134b5`, is based on held master `b0b1c9a4f666f7b54198f22fc7f59fc4c3b938fa`. Hash/save669 and its pin are in [the ledger](../research/hash-versions.md#versions). [004BA0D0](../research/functions/004BA0D0.md) owns the slab-pick finding and remaining Q1885 room-list gap; caller confidence/status and helper ownership remain unchanged.
 - Original-production proof:37 passed/1 selection failure (expected tile(3,1), actual(1,1)); SDK final38 focused/4 style/3 license passed, plus4 factory/replay checks. Root matched669 checks passed39 rat/slab/pin,4 factory/replay,4 style and3 license; inputs stayed stable. Generation receipts:15 rooms; journal2793ticks/64commands/2794matched hashes, header and commands unchanged. No worker/root campaign or full-suite result is claimed.
 - Independent renewal sheet `supervisor-audit/reviewer-renewal-70e046020.txt`, SHA-256 `967f9fa3a01f0cb3e3aae1603d6b9b699259fa19b5f8fc9cbbdd4119d4676b93`, was verified, dry-run and applied once:8 records,2ok/6not-ok,27 remaining gap lines across24 questions. Unrelated gaps and inherited reaching-test claims remain; the verifier checked changed branches, without a fresh whole-function reread or fresh reaching-test execution.
 - b47 Phase1 receipt `2a1acf3c` covers the fresh detached source build and clean campaign/replay runs; measured seed results and unchanged tuning are in [Level1 proof metadata](../../knowledge/playbooks/level1.yaml). This is not final merge approval. Receipt: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q074-campaign\campaign-receipt.json`, SHA-256 `b0fc9c1460c25ac85fd28043ce717687771e93057b62743b7cdc346340517656`.
-- Audit root: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-074-q1885-36d2ea0ba4b7\run`. Under the Qwen-only verification order above, b47 still owns final-head full gates and explicit APPROVE; no final-suite pass or35th acceptance is recorded.
+- Final b47 gates on `285381661`: build0/0; Simulation7290, AI1111, Presentation4416, Data577, Tools292, Convert227, Assets70, Core60, Oracle3/25skipped and Behavior926/5skipped passed; KB4191/0stale/1inheritedunverified; docs/diff clean. Post-campaign changes were documentation and proof metadata only.
+- Audit root: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-074-q1885-36d2ea0ba4b7\run`. Owned checkout, branch, Git administration/ref/reflog removed:9134 paths/192982624 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json`.
+- Next allocated task:075/Q1950 Graveyard crypt redraws; schema-valid brief prepared, no runtime or checkout started.
 
 ## 073 lair first-slab ranking
 - Accepted and merged locally at exact `81367985c72e3100150e1d53e784875238dc4136` onto `500c5f09b98aaf337185c68a56f4303c1866345b`, after b47 APPROVE `0dc6ee7b-2480-4755-92b8-55a9d81927ec`; counter34. Source checkpoint `6561a2c35197aa659fd57240b04f4e9c4d6510e5`. No push; the owner's three existing files were preserved.
@@ -41,7 +43,7 @@
 - Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-073-q1824-7f69690fbcd2\run`; SDK provenance is `result.json` and the cycle receipts, protocol/stamp/documentation receipts are in `supervisor-audit`. Campaign: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q073-campaign\campaign-receipt.json`, SHA-256 `5876609c2d504c53fcba3c836404435acac32af92184fe3890addf408f94e6f6`.
 - Final b47 gates on `81367985`: build0/0, Simulation7213, Behavior926/5skipped, Presentation4317, Tools292 and license3 passed; KB4190/0stale/1inheritedunverified; docs/diff clean. Fresh campaigns reproduced all three prior final hashes with byte-equal replays; b47 retained the existing proof metadata. Receipt: `scratchpad/q073r2-campaign/campaign-receipt.json` under the Claude runtime above.
 - Owned checkout/branch/Git admin/ref/reflog removed:9108 paths/192234642 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json`.
-- Current allocated task: [074/Q1885](#074-rat-slab-chain-selection), awaiting final approval.
+- Follow-up allocation: [075/Q1950](#074-rat-slab-chain-selection), pending its own native rebuild-count proof.
 
 ## 072 finite-seam mining rounding
 - Accepted and merged locally at exact `a4651b2983edeee210f27c375173269ad222dc3f` onto `0bcdb8a4c`, after b47 APPROVE `082315d8-7e20-4fa1-9649-a4404cb5c1e0`; counter33. Clean source checkpoint `380fb73afa9bc56082129294c69583647076b9d3`. No push; the owner's three existing files were preserved.
@@ -339,8 +341,8 @@
 |072|slice-17|Q1595; [004971D0](../research/functions/004971D0.md)|accepted/merged after b47 approval; original SDK rejected3/3; owned checkout removed; count33; [state](#072-finite-seam-mining-rounding)|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
 |073|—|Q1824; [004E0470](../research/functions/004E0470.md)|accepted/merged after b47 approval; SDK accepted; harness repair reviewed; owned checkout removed; count34; [state](#073-lair-first-slab-ranking)|
-|074|—|Q1885; RatRules slab-selection subset|implemented/reviewed; final b47 APPROVE, merge and cleanup pending; count34; [state](#074-rat-slab-chain-selection)|
-|075|slice-12|Q1427; [00466080](../research/functions/00466080.md)|candidate|
+|074|—|Q1885; RatRules slab-selection subset|accepted/merged after b47 approval; owned checkout removed; count35; room-list remainder open; [state](#074-rat-slab-chain-selection)|
+|075|—|Q1950; [004EDFC0](../research/functions/004EDFC0.md)|allocated; brief prepared; native rebuild-count premise must be verified before an oracle or fix|
 |076|slice-12|Q1403; [00466F30](../research/functions/00466F30.md)|candidate|
 |077|slice-14|Q1515; [004BE090](../research/functions/004BE090.md)|candidate|
 |078|slice-26|Q1253; [00492320](../research/functions/00492320.md)|candidate|
