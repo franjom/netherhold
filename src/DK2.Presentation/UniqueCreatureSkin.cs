@@ -23,8 +23,8 @@ public static class UniqueCreatureSkin
 
     /// <summary>Whether a creature wears it: an IsUnique kind (<c>0x004879C1</c>), a placed hero or party member whose
     /// record has flag bit 3 (<c>0x00520844</c>, <c>0x0051A567</c>) and whoever came through a Hero Portal
-    /// (<c>0x004DCC5B</c>), which our state tells by the entrance tile. A body is a new thing without the byte
-    /// (<c>0x004B0F20</c>) and wears the ordinary skin.</summary>
+    /// (<c>0x004DCC5B</c>), which our state tells by the entrance tile. A body is a new thing whose byte
+    /// starts at 0 (<c>0x004B3728</c>) and wears the ordinary skin.</summary>
     public static bool Wears(WorldState world, GameDatabase database, CreatureState creature)
     {
         if (world is null)

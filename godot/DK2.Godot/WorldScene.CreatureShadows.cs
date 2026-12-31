@@ -243,18 +243,20 @@ public partial class WorldScene
         }
 
         private ModelSlot? _slot;
+        private RenderMesh? _model;
         private ClassicShadowCaster _caster;
         private ClassicShadowProjection _projection;
 
         public bool Holds(ModelSlot slot, in ClassicShadowCaster caster, in ClassicShadowProjection projection)
         {
-            return ReferenceEquals(_slot, slot) && _caster == caster && _projection == projection;
+            return ReferenceEquals(_slot, slot) && ReferenceEquals(_model, slot.ShadowMesh) && _caster == caster && _projection == projection;
         }
 
         /// <summary>Takes the samples just drawn; <paramref name="slot"/> null when the next frame must draw them again.</summary>
         public void Upload(ModelSlot? slot, in ClassicShadowCaster caster, in ClassicShadowProjection projection)
         {
             _slot = slot;
+            _model = slot?.ShadowMesh;
             _caster = caster;
             _projection = projection;
             _image.SetData(Size, Size, false, Image.Format.R8, Samples);

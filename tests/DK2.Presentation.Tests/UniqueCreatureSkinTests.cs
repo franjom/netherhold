@@ -39,7 +39,7 @@ public sealed class UniqueCreatureSkinTests
             (worn[unique.Id], worn[knight.Id], worn[marked.Id], worn[hired.Id], worn[joined.Id]));
     }
 
-    /// <summary>The body is a new thing (<c>0x004B0F20</c>) whose selector is 0.</summary>
+    /// <summary>The body is a new thing whose selector starts at 0 (<c>0x004B3728</c>).</summary>
     [InstallFact]
     public void ABodyWearsTheOrdinarySkin()
     {

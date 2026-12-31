@@ -145,13 +145,14 @@ public sealed class WaterRippleFieldTests
         Assert.Equal(-800, field.HeightAt(11, 41));
     }
 
-    /// <summary>50 ms a step, one step a call however late it is, on a clock that keeps its 50 ms marks (<c>0x0043BF42</c>).</summary>
+    /// <summary>One step a call however late it is, past a 50 ms mark (<c>0x0043BF51</c>) and no sooner than 50 ms after the
+    /// step before (<c>0x00448DA4</c>): 1201 is past the mark 1200 but 41 ms after 1160.</summary>
     [Fact]
     public void ItStepsEveryFiftyMilliseconds()
     {
         (WorldState world, WaterRippleField field) = Open();
-        bool[] stepped = [.. new long[] { 1000, 1049, 1050, 1160, 1199, 1200 }.Select(at => field.Advance(world, Focus, at))];
-        Assert.Equal([false, false, true, true, false, true], stepped);
+        bool[] stepped = [.. new long[] { 1000, 1050, 1051, 1160, 1200, 1201, 1251 }.Select(at => field.Advance(world, Focus, at))];
+        Assert.Equal([false, false, true, true, false, false, true], stepped);
     }
 
     /// <summary>z = -0.9 - h/131072 and the normal (west - east, north - south, up 2) with 1/16384 a height unit.</summary>
@@ -178,12 +179,12 @@ public sealed class WaterRippleFieldTests
         Creature(world, 300, 0, 0);
         field.Wade(world);
         field.Advance(world, Focus, 0);
-        field.Advance(world, new TilePos(21, 20), 50);
+        field.Advance(world, new TilePos(21, 20), 51);
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 2; i < 20; i++)
         {
             field.Wade(world);
-            field.Advance(world, new TilePos(20 + (i & 1), 20), i * 50);
+            field.Advance(world, new TilePos(20 + (i & 1), 20), i * 51);
         }
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());

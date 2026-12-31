@@ -26,7 +26,7 @@ public sealed class WaterRippleField
     private readonly short[] _heights = new short[Size * Size], _motion = new short[Size * Size];
     private readonly bool[] _closed = new bool[Size * Size];
     private int _centreX, _centreY;
-    private long _steppedAt;
+    private long _mark, _steppedAt;
     private bool _started;
 
     public WaterRippleField(GameDatabase database)
@@ -51,24 +51,31 @@ public sealed class WaterRippleField
             (HeightAt(sampleX, sampleY - 1) - HeightAt(sampleX, sampleY + 1)) * 4 / 65536f, HeightAt(sampleX, sampleY) / 131072f);
     }
 
-    /// <summary>Recentres and steps the field when 50 ms have passed, once a call at most
-    /// (<c>0x0043BF42</c>-<c>0x0043BFB7</c>). True when it stepped.</summary>
+    /// <summary>Recentres the field when a 50 ms mark has been passed (<c>0x0043BF42</c>-<c>0x0043BFB7</c>) and then steps
+    /// it, unless the last step was less than 50 ms ago (<c>0x00448D94</c>-<c>0x00448DAD</c>): the marks do not move with
+    /// a late frame and the step's own clock does, so a short frame after a long one drops a step. True when it
+    /// stepped.</summary>
     public bool Advance(WorldState world, TilePos focus, long milliseconds)
     {
         if (!_started)
         {
             _started = true;
-            _steppedAt = milliseconds;
+            _mark = _steppedAt = milliseconds;
         }
 
-        long steps = (milliseconds - _steppedAt) / StepMilliseconds;
-        if (steps <= 0)
+        if (milliseconds <= _mark + StepMilliseconds)
         {
             return false;
         }
 
-        _steppedAt += steps * StepMilliseconds;
+        _mark += (milliseconds - _mark) / StepMilliseconds * StepMilliseconds;
         Recentre(world, focus);
+        if (milliseconds - _steppedAt < StepMilliseconds)
+        {
+            return false;
+        }
+
+        _steppedAt = milliseconds;
         Step();
         return true;
     }
