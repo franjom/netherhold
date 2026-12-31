@@ -627,6 +627,54 @@ public class PaydayTests
         Assert.NotEqual(CreatureActivity.SeekingWages, skipping.Activity);
     }
 
+    /// <summary>What <c>0x00476D30</c> refuses the clock: a creature asleep keeps its bed, and a rebel counting down
+    /// (DK2's state 271) is not sent for wages. A creature at a job is taken off it.</summary>
+    [Theory]
+    [InlineData(LairRules.SleepingState, false, false)]
+    [InlineData(CreatureStateMachine.Idle, true, false)]
+    [InlineData(108, false, true)]
+    [InlineData(CreatureStateMachine.Idle, false, true)]
+    public void ThePaydayClockSetsOffOnlyACreatureWhoseStateAdmitsIt(int state, bool rebel, bool goes)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Treasury(world, new TilePos(1, 3), 5000);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        goblin.NextPayTryTick = 1000;
+        StatePlacement.Place(goblin, state);
+        goblin.CurrentJob = state == 108 ? JobType.Train : JobType.None;
+        goblin.RebelCountdownTicks = rebel ? 30 : 0;
+        world.Player(Keeper).NextPaydayTick = new GameTick(1);
+
+        Simulation(db, world).Run(2);
+
+        Assert.Equal(500, goblin.WageOwed);
+        Assert.Equal(goes, goblin.Activity == CreatureActivity.SeekingWages);
+        if (!goes)
+        {
+            Assert.Equal(state, goblin.Dk2StateId);
+        }
+
+        Assert.Equal(JobType.None, goblin.CurrentJob);
+    }
+
+    /// <summary>State 189 with nothing owed returns 0 before it withdraws (<c>0x0047279B</c>): no attempt counted.</summary>
+    [Fact]
+    public void ATakeWithNothingOwedCountsNoFailedAttempt()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        TilePos vault = Treasury(world, Floor, 1000);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        StatePlacement.Place(goblin, PaydayRules.TakeItState);
+
+        Simulation(db, world).Tick();
+
+        Assert.Equal(0, goblin.PayAttemptsFailed);
+        Assert.Equal(1000, world.Tile(vault.X, vault.Y).GoldHeld);
+        Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
+    }
+
     /// <summary>The clock only sets 187; each creature searches in its own update, newest first
     /// (<c>0x00472390</c>), so the newest takes the turn's first draws.</summary>
     [Fact]
@@ -759,6 +807,8 @@ public class PaydayTests
     [InlineData(PrisonRules.DecidingState, false, null, 500)]
     [InlineData(TortureRules.TorturedState, false, PlayerIds.Neutral, 0)]
     [InlineData(TortureRules.TorturedState, false, Keeper, 500)]
+    [InlineData(126, false, PlayerIds.Neutral, 0)]
+    [InlineData(136, false, PlayerIds.Neutral, 0)]
     [InlineData(CreatureStateMachine.Idle, true, PlayerIds.Neutral, 0)]
     [InlineData(CreatureStateMachine.Idle, true, Keeper, 500)]
     [InlineData(CreatureStateMachine.Idle, true, null, 500)]

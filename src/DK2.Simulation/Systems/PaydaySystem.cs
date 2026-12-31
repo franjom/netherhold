@@ -244,6 +244,12 @@ public sealed class PaydaySystem : ICreatureUpdateStep
             return;
         }
 
+        // A rebel with no way out stands in state 271, whose group refuses 187 (0x0047525B); ours counts down in idle (Q1646).
+        if (RebellionRules.IsDefecting(creature))
+        {
+            return;
+        }
+
         bool atAJob = NeedRules.IsAtAJob(creature);
         if (StateShadow.TryMove(context, SystemName, creature, PaydayRules.FindTheMoneyState) && atAJob)
         {
@@ -419,6 +425,13 @@ public sealed class PaydaySystem : ICreatureUpdateStep
         if (room is null || !PaydayRules.IsPayingRoomOf(room, creature.OwnerPlayerId))
         {
             NotHere(context, creature);
+            return;
+        }
+
+        // Nothing owed any more returns 0 before the withdrawal and its count (0x0047279B).
+        if (creature.WageOwed <= 0)
+        {
+            Fail(context, creature);
             return;
         }
 
