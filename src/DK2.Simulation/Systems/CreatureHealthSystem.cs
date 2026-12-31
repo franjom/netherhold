@@ -398,6 +398,16 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         // keeps it in the creature list with no state id (ADR-0206). The runtime
         // copy of the flag counts here, as in 0x00487C70 (ADR-0277).
         bool leavesBody = CreatureDeathRules.LeavesBody(creature, state);
+        // The carrier's tag names the creature, which is freed, and the body is a new thing on the floor: the arms are empty (0x0048B693).
+        if (state.CarriedByCreatureId >= 0)
+        {
+            if (context.World.CreatureById(state.CarriedByCreatureId) is { } carrier && carrier.CarriedCreatureId == state.Id)
+            {
+                CarryRules.PutDown(carrier, state);
+            }
+            state.CarriedByCreatureId = -1;
+        }
+
         bool frozen = state.FrozenTicks != 0;
         AskDeathEffect(context, system, creature, state, frozen);
         leavesBody &= !frozen;

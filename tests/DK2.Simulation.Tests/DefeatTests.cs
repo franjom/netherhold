@@ -248,6 +248,72 @@ public class DefeatTests
         Assert.Equal(room.TileIndices[0], copy.ObjectById(book.Id)!.StoredRoomAnchorTileIndex);
     }
 
+    /// <summary>Q1857: from the fifth turn the health of every creature of the fallen keeper that lies unconscious is
+    /// zeroed (<c>0x004DACFE</c>), in a rival's prison or in an Imp's arms too, and its next update removes it. A body that
+    /// is dead already rots on.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void FromTheFifthTurn_TheUnconsciousDie(bool imprisoned, bool carried)
+    {
+        (GameDatabase db, WorldState world, _, _, CreatureState goblin, CreatureState rivals) = FallenDungeon();
+        CreatureState corpse = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(10, 7));
+        corpse.Health = 0;
+        CreatureDeathRules.BecomeCorpse(world, db, corpse);
+        // The creatures before the players, as in DK2's turn.
+        var sim = new GameSimulation(db, world, 1, [new CreatureHealthSystem(), new DungeonHeartSystem()]);
+        foreach (CreatureState down in new[] { goblin, rivals })
+        {
+            down.Health = 0;
+            Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), down));
+        }
+
+        if (imprisoned)
+        {
+            goblin.PrisonOwnerPlayerId = Rival;
+        }
+
+        CreatureState carrier = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Rival, new TilePos(10, 6));
+        if (carried)
+        {
+            CarryRules.PickUp(carrier, goblin);
+        }
+
+        sim.Run(6);
+        Assert.Equal(0, CreatureDeathRules.DyingCountdown(db, goblin));
+        Assert.True(CreatureDeathRules.DyingCountdown(db, rivals) > 0);
+        Assert.True(CreatureDeathRules.IsDying(goblin));
+        sim.Tick();
+        Assert.True(world.CreatureById(goblin.Id) is null || CreatureDeathRules.IsCorpse(goblin));
+        Assert.Equal((-1, -1), (carrier.CarriedCreatureId, goblin.CarriedByCreatureId));
+        Assert.True(CreatureDeathRules.IsDying(rivals));
+        Assert.True(CreatureDeathRules.IsCorpse(corpse));
+        Assert.False(CreatureDeathRules.BodyWindowElapsed(db, corpse));
+    }
+
+    /// <summary>Q1856, through the fall itself: a mask asked for while the Heart stood is not kept for its ruin, and the
+    /// ruin has the one obstacle where the live Heart has its five things.</summary>
+    [Fact]
+    public void TheFallLeavesOneObstacleOnTheHeart()
+    {
+        (GameDatabase db, WorldState world, _, _, _, _) = FallenDungeon();
+        var steering = new DK2.Simulation.Navigation.WorldSteering(db, world);
+        var centre = new DK2.Simulation.Steering.Fixed16Vector(CreatureState.CentreOf(5) << 4, CreatureState.CentreOf(5) << 4);
+        var before = new List<DK2.Simulation.Steering.SteeringObstacle>();
+        var after = new List<DK2.Simulation.Steering.SteeringObstacle>();
+        steering.Refresh();
+        steering.CollectObstacles(centre, 1 << 16, before);
+        new GameSimulation(db, world, 1, [new DungeonHeartSystem()]).Run(60); // past the opening, which holds the ruin back
+        Assert.True(world.Player(Keeper).HeartRuined);
+        steering.Refresh();
+        steering.CollectObstacles(centre, 1 << 16, after);
+
+        Assert.True(before.Count > 1);
+        Assert.Equal(centre, Assert.Single(after).Pos);
+        Assert.False(steering.InsideHeartKeepOut(CreatureState.CentreOf(5), CreatureState.CentreOf(5)));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static (GameDatabase, WorldState, int, CreatureState, CreatureState, CreatureState) FallenDungeon(byte portalOwner = Keeper)

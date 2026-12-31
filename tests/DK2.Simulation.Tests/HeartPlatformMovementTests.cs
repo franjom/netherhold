@@ -207,6 +207,47 @@ public sealed class HeartPlatformMovementTests
         Assert.Equal(new TilePos(6, 6), goblin.Tile);
     }
 
+    /// <summary>Q1856: a Heart that fell gets a new object 100 (<c>0x004DAC8C</c>), which the movement scan finds from the
+    /// ruin's tiles (<c>0x004D1555</c>); its Arches, Steps and Heart are gone. A ruin the map built, or one another keeper
+    /// has claimed, pushes nobody. The push is all: the keep-out of ADR-0830 is a live Heart's.</summary>
+    [Theory]
+    [InlineData(true, PlayerIds.FirstKeeper, 1)]
+    [InlineData(false, PlayerIds.FirstKeeper, 0)]
+    [InlineData(true, PlayerIds.Neutral, 0)]
+    [InlineData(true, PlayerIds.FirstKeeper + 1, 0)]
+    public void AFallenHeartPushesWalkersButKeepsNobodyOut(bool fell, byte owner, int pushes)
+    {
+        (GameDatabase? db, WorldState? world, WorldSteering? steering, CreatureState? goblin) = Setup(new TilePos(2, 6));
+        HeartRuin.Set(world, PlayerIds.FirstKeeper, true);
+        world.Player(PlayerIds.FirstKeeper).HeartDiedTick = new GameTick(fell ? 9 : 0);
+        for (int y = 4; y <= 8; y++)
+        {
+            for (int x = 4; x <= 8; x++)
+            {
+                world.Tile(x, y).OwnerPlayerId = owner;
+            }
+        }
+
+        steering.Refresh();
+        Assert.True(steering.CanMove(Point(-1.6, 0), Point(1.6, 0)));
+        Assert.False(steering.InsideHeartKeepOut(CreatureState.CentreOf(6), CreatureState.CentreOf(6)));
+        var obstacles = new List<DK2.Simulation.Steering.SteeringObstacle>();
+        steering.CollectObstacles(Point(0, 0), 1 << 16, obstacles);
+        Assert.Equal(pushes, obstacles.Count);
+        Assert.All(obstacles, o => Assert.Equal((Point(0, 0), 3 << 15), (o.Pos, o.Size)));
+
+        // Its middle, where the Heart's gold lies, can be walked to.
+        Assert.True(steering.TryRoute(goblin, new TilePos(6, 6), MoveOptions.Loose));
+        (goblin.Dk2StateId, goblin.UtilityNewState) = (6, 1); // walking (6), resuming idle
+        var sim = new GameSimulation(db, world, 5, [new CreatureMovementSystem()]);
+        for (int tick = 0; tick < 400 && goblin.Tile != new TilePos(6, 6); tick++)
+        {
+            sim.Tick(InputFrame.Empty);
+        }
+
+        Assert.Equal(new TilePos(6, 6), goblin.Tile);
+    }
+
     private static (GameDatabase, WorldState, WorldSteering, CreatureState) Setup(TilePos from)
     {
         GameDatabase db = Dk2TerrainFixture.Database();

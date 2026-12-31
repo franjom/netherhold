@@ -501,6 +501,9 @@ public struct PlayerState
     public PlayerId PlayerId;
     public int Mana;
 
+    /// <summary>The turn of the last whole payment, player +0x9A (<c>0x004C16B1</c>).</summary>
+    public uint LastManaPayment;
+
     /// <summary>One-shot gain since the last payment, player +0x10EE. Heart transfers book the full
     /// amount before the mana ceiling; the HUD reads it through <see cref="ManaRules.ShownRates"/>.</summary>
     public int OneShotManaGained;
@@ -789,6 +792,7 @@ public struct PlayerState
         hash.Add(Mana);
         hash.Add(TerrainManaGainPerSecond);
         hash.Add(TerrainManaGainCapBonus);
+        hash.Add(LastManaPayment);
         hash.Add(OneShotManaGained);
         hash.Add(OneShotManaSpent);
         hash.Add(OneShotReaperUsed);

@@ -485,6 +485,45 @@ public class PrisonTests
         Assert.Single(sink.Events, e => e.Kind == "body_dropped");
     }
 
+    /// <summary>Q1857: a casualty whose window ends in an Imp's arms is freed and its body is a new thing on the floor. The
+    /// Imp's tag names nobody (<c>0x0048B693</c>), its walk goes on, and the carry state finds no body at the end
+    /// (<c>0x00468010</c>).</summary>
+    [Fact]
+    public void ACasualtyThatDiesInTheArmsIsLetGoAndTheWalkGoesOn()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Prison(db, world);
+        CreatureState enemy = world.SpawnCreature(db, GoblinId, Rival, new TilePos(1, 1));
+        Down(new StateHookContext(world, db), enemy);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Floor);
+        GameSimulation sim = Simulation(db, world);
+        for (int i = 0; i < 30 * Second && imp.CarriedCreatureId < 0; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(enemy.Id, imp.CarriedCreatureId);
+        int target = imp.TargetTileIndex;
+        enemy.DyingTicks = CreatureDeathRules.DyingWindowTicks(db);
+        sim.Tick();
+
+        Assert.True(CreatureDeathRules.IsCorpse(enemy));
+        Assert.Equal((-1, -1), (imp.CarriedCreatureId, enemy.CarriedByCreatureId));
+        TilePos lies = enemy.Tile;
+        Assert.NotEqual(target, world.TileIndex(imp.Tile));
+        for (int i = 0; i < 30 * Second && world.TileIndex(imp.Tile) != target; i++)
+        {
+            Assert.Equal(CreatureActivity.CarryingBody, imp.Activity);
+            sim.Tick();
+        }
+
+        Assert.Equal(target, world.TileIndex(imp.Tile));
+        sim.Run(2);
+        Assert.NotEqual(CreatureActivity.CarryingBody, imp.Activity);
+        Assert.Equal(lies, enemy.Tile);
+    }
+
     [Fact]
     public void NoImpSetsOffForAnEnemyWhileEveryPrisonIsAlreadyFull()
     {

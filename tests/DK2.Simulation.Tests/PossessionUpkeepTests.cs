@@ -176,6 +176,7 @@ public sealed class PossessionUpkeepTests
         (GameDatabase? db, WorldState? world, CreatureState? me) = Setup();
         PayWithMarginAfterPayment(db, world, 0);
         Assert.Equal(me.Id, world.Player(Keeper).PossessedCreatureId);
+        Assert.Equal(4u, world.Player(Keeper).LastManaPayment);
         Assert.True(me.Possessed);
     }
 
@@ -185,6 +186,7 @@ public sealed class PossessionUpkeepTests
         (GameDatabase? db, WorldState? world, CreatureState? me) = Setup();
         PayWithMarginAfterPayment(db, world, -1);
         Assert.Equal(0, world.Player(Keeper).PossessedCreatureId);
+        Assert.Equal(0u, world.Player(Keeper).LastManaPayment);   // 0x004C13F5 returns before the stamp: paid again next turn
         Assert.False(me.Possessed);
         PlayerMessage posted = Assert.Single(world.Messages.Entries, m => m.Kind == PlayerMessageKind.ManaShortfall);
         Assert.Equal((PossessionRules.PossessionEndedSubtype, 0), (posted.Data1, posted.Data2));

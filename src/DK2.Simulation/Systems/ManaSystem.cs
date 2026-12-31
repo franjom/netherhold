@@ -8,13 +8,10 @@ using DK2.Data.Model;
 namespace DK2.Simulation.Systems;
 
 /// <summary>
-/// Pays every keeper the mana their land generated, once a second.
-/// <para><b>Once a second, not once a tick</b>: the rate the data gives is per
-/// second and the original's tick rate is unmeasured (Q1). One application every
-/// <see cref="SimulationTiming.TicksPerSecond"/> ticks keeps the arithmetic
-/// exact in integers and the state hash independent of an unmeasured constant
-/// (ADR-0017). Whether the original accrues smoothly or in whole seconds is
-/// UNKNOWN, and shows only in the shape of the counter, never in a total.</para>
+/// Pays every keeper the mana their land generated, a whole second's worth at a time.
+/// <para>A keeper is due <see cref="SimulationTiming.TicksPerSecond"/> turns after its last
+/// stamped payment (<c>0x004C110F</c>-<c>0x004C1121</c>), so each has its own beat: a payment that
+/// ends a possession, a Call to Arms or the Reaper leaves no stamp and moves it.</para>
 /// <para>The first payment lands at the end of the first second rather than on
 /// tick zero, so a level does not begin by handing out a second that has not
 /// elapsed.</para>
@@ -34,12 +31,19 @@ public sealed class ManaSystem : ISimulationSystem
 
     public void Execute(SimulationContext context)
     {
-        if ((context.Tick.Value + 1) % SimulationTiming.TicksPerSecond != 0)
+        WorldState world = context.World;
+        uint turn = ManaRemovalLifecycle.Turn(context.Tick);
+        bool due = false;
+        for (int i = 0; i < world.PlayerCount && !due; i++)
+        {
+            due = IsDue(world.PlayerAtIndex(i), turn);
+        }
+
+        if (!due)
         {
             return;
         }
 
-        WorldState world = context.World;
         int[] gain = ManaRules.GainPerSecondByPlayerIndex(world, context.Database);
         int[] upkeep = ManaRules.UpkeepPerSecondByPlayerIndex(world, context.Database);
         int[] impAndTrapUpkeep = ManaRules.ImpAndTrapUpkeepPerSecondByPlayerIndex(world, context.Database);
@@ -47,7 +51,7 @@ public sealed class ManaSystem : ISimulationSystem
         for (int i = 0; i < world.PlayerCount; i++)
         {
             ref PlayerState player = ref world.PlayerAtIndex(i);
-            if (player.PlayerId.IsKeeper && !KeeperServiceRules.CanRun(player))
+            if (!IsDue(player, turn))
             {
                 continue;
             }
@@ -91,7 +95,19 @@ public sealed class ManaSystem : ISimulationSystem
             {
                 Pressure(context, ref player, gain[i] - upkeep[i]);
             }
+
+            // Last, so a payment that ends a possession, a Call to Arms or the Reaper is not stamped and the keeper is paid
+            // again the next turn, and every fourth from there (0x004C13F5, 0x004C1735 and 0x004C1550 return before 0x004C16B1).
+            player.LastManaPayment = turn;
         }
+    }
+
+    /// <summary>Four turns after the last stamped payment (<c>0x004C110F</c>-<c>0x004C1121</c>), for a keeper whose services
+    /// still run.</summary>
+    private static bool IsDue(in PlayerState player, uint turn)
+    {
+        return turn >= player.LastManaPayment + SimulationTiming.TicksPerSecond
+            && (!player.PlayerId.IsKeeper || KeeperServiceRules.CanRun(player));
     }
 
     /// <summary>The net rate is the unclamped one: a keeper floored at zero still reads a

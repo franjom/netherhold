@@ -155,8 +155,8 @@ public static class DefeatRules
             $"player={playerId} gold_scattered={gold} piles={piles} rooms_to_neutral={rooms} tiles_fallen={fallen}");
     }
 
-    /// <summary>The creature arm, each turn from the fifth: a creature already down, held, or in a
-    /// prison is left alone; a worker is killed outright with the killer as source; anyone else not
+    /// <summary>The creature arm, each turn from the fifth: one lying unconscious dies, held or in a
+    /// prison it is left alone; a worker is killed outright with the killer as source; anyone else not
     /// already leaving drops its fight, job and bed and sets off for the nearest entrance of
     /// anyone (<see cref="LeavingRules"/>), the loser's own having gone neutral on the death turn.</summary>
     public static void ScatterCreatures(SimulationContext context, PlayerId playerId)
@@ -169,6 +169,14 @@ public static class DefeatRules
             CreatureState state = world.Creatures[i];
             if (state.OwnerPlayerId != playerId)
             {
+                continue;
+            }
+
+            // One lying unconscious has its health, the count of its last turns, zeroed wherever it lies, a prison too
+            // (0x004DACFE-0x004DAD06, 0x004B2AD0), and dies in its next update.
+            if (CreatureDeathRules.IsDying(state) && !CreatureDeathRules.IsCorpse(state))
+            {
+                CreatureDeathRules.StartWindowAt(database, state, 0);
                 continue;
             }
 

@@ -1085,26 +1085,38 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
             solid = obstacle.Solid || !solid;
             into.Add(new SteeringObstacle(obstacle.Position, obstacle.Size, solid, false));
         }
-        if (_structures is null || _structures.HeartCentres.Count == 0)
+        if (_structures is null)
         {
             return;
         }
 
         foreach (int index in _structures.HeartCentres)
         {
-            var pos = new Fixed16Vector(
-                CreatureState.CentreOf(index % _world.Width) << 4, CreatureState.CentreOf(index / _world.Width) << 4);
-            if (!_database.Objects.TryGetValue(DungeonHeartObstacleObjectId, out ObjectDef? def))
-            {
-                continue;
-            }
+            AddHeartObstacle(index, centre, range, into);
+        }
 
-            int size = (def.Width.Raw << 4) >> 1;
-            if ((pos - centre).Octile() > range + size)
+        // A Heart that fell has a new object 100 and nothing else (0x004DAC54-0x004DACBE).
+        foreach (int index in _structures.RuinedHeartCentres)
+        {
+            if (StructureBlocks.FellInPlay(_world, _world.TileAtIndex(index).OwnerPlayerId))
             {
-                continue;
+                AddHeartObstacle(index, centre, range, into);
             }
+        }
+    }
 
+    private void AddHeartObstacle(int index, Fixed16Vector centre, int range, List<SteeringObstacle> into)
+    {
+        if (!_database.Objects.TryGetValue(DungeonHeartObstacleObjectId, out ObjectDef? def))
+        {
+            return;
+        }
+
+        var pos = new Fixed16Vector(
+            CreatureState.CentreOf(index % _world.Width) << 4, CreatureState.CentreOf(index / _world.Width) << 4);
+        int size = (def.Width.Raw << 4) >> 1;
+        if ((pos - centre).Octile() <= range + size)
+        {
             into.Add(new SteeringObstacle(pos, size, (def.Flags & ObjectFlags.SolidObstacle) == ObjectFlags.SolidObstacle, true));
         }
     }

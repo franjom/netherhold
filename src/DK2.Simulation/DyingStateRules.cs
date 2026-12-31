@@ -23,6 +23,13 @@ public static class DyingStateRules
             return;
         }
 
+        // At no health already, by its keeper's fall (DefeatRules) or by blows: DK2's removal walk asks nothing else (0x004B7891).
+        if (CreatureDeathRules.IsDying(creature) && CreatureDeathRules.DyingWindowElapsed(context.Database, creature))
+        {
+            CreatureHealthSystem.Die(context, "CreatureHealth", context.Database.CreatureById(creature.CreatureTypeId), creature);
+            return;
+        }
+
         if (creature.Dk2StateId == CreatureDeathRules.FallingState)
         {
             DeathFallRules.Fall(context, creature, context.Database.CreatureById(creature.CreatureTypeId));

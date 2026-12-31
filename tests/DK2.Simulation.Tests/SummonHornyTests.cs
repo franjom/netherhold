@@ -171,6 +171,40 @@ public sealed class SummonHornyTests
         Assert.Equal(!leaves, reaper.ReaperIsAttackable);
     }
 
+    /// <summary>The payment that dismisses the Reaper is not stamped (<c>0x004C1550</c> returns before <c>0x004C16B1</c>), so the
+    /// keeper is paid again on the next turn and every fourth from there.</summary>
+    [Fact]
+    public void TheTurnAfterADismissalPaysAgainAndTheBeatMoves()
+    {
+        (GameDatabase? db, WorldState? world, TilePos at) = Setup();
+        CreatureState reaper = world.SpawnCreature(db, HornyType, Keeper, at);
+        reaper.Dk2StateId = 238;
+        world.Player(Keeper).Mana = 0;
+        var stamps = new List<uint>();
+        var sim = new GameSimulation(db, world, 1, [new Systems.ManaSystem(),
+            new CallbackSystem(context => stamps.Add(context.World.Player(Keeper).LastManaPayment))]);
+        sim.Run(10);
+        Assert.Equal(242, reaper.Dk2StateId);
+        Assert.Equal([0u, 0, 0, 0, 5, 5, 5, 5, 9, 9], stamps);
+    }
+
+    /// <summary>One in the hand refuses state 242, so its keeper is asked every turn until it is let go.</summary>
+    [Fact]
+    public void AHeldReaperIsAskedForEveryTurn()
+    {
+        (GameDatabase? db, WorldState? world, TilePos at) = Setup();
+        CreatureState reaper = world.SpawnCreature(db, HornyType, Keeper, at);
+        reaper.Dk2StateId = 238;
+        reaper.InHand = true;
+        world.Player(Keeper).Mana = 0;
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, 1, [new Systems.ManaSystem()]);
+        sim.ObserveWith(sink);
+        sim.Run(8);
+        Assert.Equal(5, sink.Events.Count(e => e.Kind == "unaffordable"));
+        Assert.Equal(0u, world.Player(Keeper).LastManaPayment);
+    }
+
     [Fact]
     public void DepartureFadesAtAgeTwentyFourAndRemovesAtThirtyOne_ConfirmedFromBinary()
     {

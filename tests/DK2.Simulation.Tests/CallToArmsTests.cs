@@ -77,6 +77,12 @@ public sealed class CallToArmsTests
         return new GameSimulation(db, world, 1, [.. core, .. more]);
     }
 
+    /// <summary>The DK2 turn of the tick just run.</summary>
+    private static uint CallToArmsTurn(WorldState world)
+    {
+        return (uint)world.CurrentTick.Value;
+    }
+
     private static CastSpellAtPlaceCommand Cast(TilePos at, byte player = Keeper)
     {
         return new CastSpellAtPlaceCommand(player, CallToArmsRules.SpellId, CreatureState.CentreOf(at.X), CreatureState.CentreOf(at.Y));
@@ -639,12 +645,16 @@ public sealed class CallToArmsTests
         }
 
         Assert.Contains(sink.Events, e => e.Kind == "call_to_arms_unaffordable");
+        // That payment is not stamped (0x004C1735), so the next turn pays again.
+        uint asked = CallToArmsTurn(world);
+        Assert.True(world.Player(Keeper).LastManaPayment < asked);
         // State 15 waits for the art, and the call stays on until it ends (0x0049FD94).
         int hold = AnimationTimingRules.FirstCycleHoldTicks(slots[7]);
         Assert.True(hold > 1);
         for (int i = 1; i < hold; i++)
         {
             sim.Tick();
+            Assert.Equal(asked + 1 + (((uint)i - 1) / 4 * 4), world.Player(Keeper).LastManaPayment);
             Assert.Equal(CallToArmsRules.Releasing, world.ObjectById(flag)?.ProcessState);
             Assert.True(world.Player(Keeper).CallToArms.On);
             Assert.True(fighter.HeedingCallToArms);

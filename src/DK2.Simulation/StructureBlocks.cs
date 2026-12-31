@@ -37,6 +37,10 @@ public sealed class StructureBlocks
     /// (<see cref="Navigation.WorldSteering.CollectObstacles"/>).</summary>
     public IReadOnlyList<int> HeartCentres { get; private init; } = [];
 
+    /// <summary>The centre tile of every ruined heart. One that fell in play has a new obstacle object there
+    /// (<see cref="FellInPlay"/>), which pushes walkers as DK2's does; the keep-out of ADR-0830 is a live Heart's alone.</summary>
+    public IReadOnlyList<int> RuinedHeartCentres { get; private init; } = [];
+
     /// <summary>How many tiles are blocked. Zero on a map with no portal or heart.</summary>
     public int Count
     {
@@ -195,6 +199,7 @@ public sealed class StructureBlocks
         var blocked = new HashSet<int>();
         var portalCentres = new HashSet<int>();
         var heartCentres = new List<int>();
+        var ruinedCentres = new List<int>();
         var seen = new HashSet<int>();
 
         foreach (long key in seedKeys)
@@ -217,13 +222,15 @@ public sealed class StructureBlocks
                 seen.Add(index);
             }
 
-            Add(world, room, blocked, portalCentres, heartCentres);
+            Add(world, room, blocked, portalCentres, heartCentres, ruinedCentres);
         }
 
-        return blocked.Count == 0 ? Empty : new StructureBlocks(blocked, portalCentres) { HeartCentres = heartCentres };
+        return blocked.Count == 0 && ruinedCentres.Count == 0 ? Empty
+            : new StructureBlocks(blocked, portalCentres) { HeartCentres = heartCentres, RuinedHeartCentres = ruinedCentres };
     }
 
-    private static void Add(WorldState world, RoomInstance room, HashSet<int> blocked, HashSet<int> portalCentres, List<int> heartCentres)
+    private static void Add(WorldState world, RoomInstance room, HashSet<int> blocked, HashSet<int> portalCentres,
+        List<int> heartCentres, List<int> ruinedCentres)
     {
         switch (room.Definition.TypeId)
         {
@@ -247,6 +254,11 @@ public sealed class StructureBlocks
             case RoomTypeId.DungeonHeart:
                 if (RoomRules.IsRuined(world, room))
                 {
+                    if (room.Width >= 3 && room.Height >= 3)
+                    {
+                        ruinedCentres.Add(CentreOf(world, room));
+                    }
+
                     break;
                 }
                 // The middle nine, the raised platform Q52's 16000 pinned. IsCentrePlatform answers
@@ -261,10 +273,30 @@ public sealed class StructureBlocks
                 }
                 if (platform)
                 {
-                    heartCentres.Add((((room.MinY + room.MaxY) / 2) * world.Width) + ((room.MinX + room.MaxX) / 2));
+                    heartCentres.Add(CentreOf(world, room));
                 }
 
                 break;
         }
+    }
+
+    private static int CentreOf(WorldState world, RoomInstance room)
+    {
+        return (((room.MinY + room.MaxY) / 2) * world.Width) + ((room.MinX + room.MaxX) / 2);
+    }
+
+    /// <summary>Whether this player's own Heart died in this game. Its fall clears the room's things and puts a new object
+    /// 100 on the centre (<c>0x004DAC54</c>-<c>0x004DACBE</c>); a Heart a map builds ruined never gets one
+    /// (<c>0x004DB77D</c>). The scan asks the tile's owner for its Heart (<c>0x004D1513</c>-<c>0x004D1541</c>), so a ruin
+    /// another keeper has claimed holds nothing off.</summary>
+    internal static bool FellInPlay(WorldState world, byte owner)
+    {
+        if (!PlayerIds.IsKeeper(owner) || !world.HasPlayer(owner))
+        {
+            return false;
+        }
+
+        ref PlayerState player = ref world.Player(owner);
+        return player.HeartRuined && (player.HeartDiedTick != GameTick.Zero || player.KilledByPlayerId != 0);
     }
 }
