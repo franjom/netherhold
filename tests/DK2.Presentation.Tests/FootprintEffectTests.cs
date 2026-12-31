@@ -33,12 +33,28 @@ public sealed class FootprintEffectTests
         Assert.Equal(0, sprite.Red);
         Assert.Equal(0, sprite.Green);
         Assert.Equal(0, sprite.Blue);
+        Assert.True(sprite.TakesLight);   // Q2321: art type 2 takes its tile's light (0x0057FF6B-0x0057FF9B)
         model.AdvanceTo(new EffectTime(2451));
         Assert.Single(model.Particles);
         Assert.Equal(8192, sprite.XRaw);
         Assert.Equal(12288, sprite.YRaw);
         model.AdvanceTo(new EffectTime(2501));
         Assert.Empty(model.Particles);
+    }
+
+    /// <summary>Q2321: material bit 0x40 lights art types 1 and 2 only, a parent's own art too, so an additive
+    /// one stays unlit.</summary>
+    [Theory]
+    [InlineData((byte)2, true)]
+    [InlineData((byte)3, false)]
+    public void AParentsOwnArtTakesLightByItsType(byte artType, bool lit)
+    {
+        EffectDef effect = Definition(99, "bloodfoot", 0x40101u, artType);
+        var db = new GameDatabase([], [], [], new GlobalVariables(), effects: [effect]);
+        var model = new RoomConstructionParticles(db, 1, () => new EffectTime(0));
+        model.Request(new ViewEffectRequest(new EffectId(99), PlayerIds.FirstKeeper,
+            new FpPosition3(new Fp32(8192), new Fp32(12288), new Fp32(0)), new Dk2Angle(256)));
+        Assert.Equal(lit, Assert.Single(model.Particles).TakesLight);
     }
 
     [InstallTheory]
@@ -61,13 +77,13 @@ public sealed class FootprintEffectTests
         Assert.Single(model.Particles);
     }
 
-    private static EffectDef Definition(ushort id, string art, uint flags)
+    private static EffectDef Definition(ushort id, string art, uint flags, byte artType = 2)
     {
         return new EffectDef([])
         {
             EffectId = id,
             Name = art,
-            ArtResource = new KwdArtResource(art, flags, new byte[12], 2, 0, 0, 0),
+            ArtResource = new KwdArtResource(art, flags, new byte[12], artType, 0, 0, 0),
             Light = new KwdLight(0, 0, 0, 0, 0, 0, 0, 0, 0),
             GenerateIds = [],
             GenerationType = 0,

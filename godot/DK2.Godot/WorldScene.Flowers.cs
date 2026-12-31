@@ -72,8 +72,7 @@ public partial class WorldScene
             {
                 _flowerDollarClock.Reset();
             }
-            // The owner's colour as a source_color uniform took it: made linear, as the art is sampled.
-            Color tint = new Color(flower.Colour.Red / 255f, flower.Colour.Green / 255f, flower.Colour.Blue / 255f).SrgbToLinear();
+            Color tint = new Color(flower.Colour.Red / 255f, flower.Colour.Green / 255f, flower.Colour.Blue / 255f);
             int count = StatusFlowerLayers.Build(flower, _flowerLayers);
             for (int i = 0; i < count; i++)
             {

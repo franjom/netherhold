@@ -1099,7 +1099,7 @@ public sealed partial class WorldView
         }
 
         opacity = region.FogOpacity(position, world.CurrentTick);
-        return _pieceKeys[_fogTerrain.TerrainId].Side;
+        return _pieceKeys[_fogTerrain.TerrainId].Top;   // art 2, the lid (0x0043C8D1)
     }
 
     private ClassicPointLight? TerrainPointLight(WorldState world, int x, int y,

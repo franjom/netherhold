@@ -84,7 +84,7 @@ public sealed class TerrainTileBuilder
         if (!tile.SightFogOverlay.IsEmpty)
         {
             Add(geometry, _pieces.Piece(tile.SightFogOverlay), 0, RenderWorld.Ground(x + .5f, y + .5f),
-                fogOpacity: tile.SightFogOpacity, stateSource: new Vector2(-1));
+                fogOpacity: tile.SightFogOpacity, invertLightingNormals: true, stateSource: new Vector2(-1));
         }
 
         _lattice?.Prepare(x, y);

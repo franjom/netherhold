@@ -256,7 +256,7 @@ internal sealed class LegacyTerrainChunkBuild
         if (!tile.SightFogOverlay.IsEmpty)
         {
             Add(geometry, Piece(tile.SightFogOverlay), 0, Ground(x + .5f, y + .5f),
-                x, y, fogOpacity: tile.SightFogOpacity);
+                x, y, fogOpacity: tile.SightFogOpacity, invertLightingNormals: true);
         }
 
         _lattice?.Prepare(x, y);

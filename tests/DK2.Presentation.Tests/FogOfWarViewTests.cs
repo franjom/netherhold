@@ -13,7 +13,7 @@ namespace DK2.Presentation.Tests;
 public sealed class FogOfWarViewTests
 {
     [Fact]
-    public void SightAddsTheOriginalFogSideMeshOnlyOnUnexploredOpenGround()
+    public void SightLaysTheFogTopMeshOnlyOverUnexploredOpenGround()
     {
         GameDatabase database = Database();
         MapTile[] tiles = [.. Enumerable.Repeat(new MapTile(1, 2, 0, 0), 400)];
@@ -25,7 +25,7 @@ public sealed class FogOfWarViewTests
 
         TileView centre = view.TileAt(world, 10, 10);
         Assert.Equal("terrain.secret.texture", centre.Ground.Key);
-        Assert.Equal(DK2.Assets.AssetCatalogue.TerrainPiece("Fog Of War", "side"), centre.SightFogOverlay);
+        Assert.Equal(DK2.Assets.AssetCatalogue.TerrainPiece("Fog Of War", "top"), centre.SightFogOverlay);
         Assert.Equal(63, centre.SightFogOpacity);
         Assert.True(view.CanShowTile(world, new TilePos(10, 10)));
         Assert.False(view.CanShowTile(world, new TilePos(-1, 10)));

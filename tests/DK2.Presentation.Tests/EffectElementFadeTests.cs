@@ -82,6 +82,23 @@ public sealed class EffectElementFadeTests
         Assert.Equal(overridesBlend, look.Faded);
     }
 
+    /// <summary>Q2246: the falling sway squares its sine in 32 bits (<c>0x004478BD</c>), which wraps, so a feather loses
+    /// height; the totals over one turn of the phase are the shipped trig table's (<c>0x006C1488</c>).</summary>
+    [Theory]
+    [InlineData(0, -898)]
+    [InlineData(16, -1024)]
+    [InlineData(256, -898)]
+    public void AFeatherSinksOverOneTurnOfItsFallPhase(int phase, int expected)
+    {
+        EffectDrawList list = Create(artType: 2, fadePercentage: 70, flags: 8 | 16);
+        list.Model.UpdateNow();
+        ConstructionParticle feather = Assert.Single(list.Model.Particles);
+        feather.HeightRaw = feather.PreviousHeightRaw = 20000;
+        feather.FallPhaseRaw = phase;
+        Advance(list, 32);
+        Assert.Equal(20000 + expected, feather.HeightRaw);
+    }
+
     private static bool EmptyLights(TilePos tile, out ClassicLightTable table)
     {
         table = new ClassicLightTable(tile);

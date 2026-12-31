@@ -982,7 +982,8 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             particle.XRaw += (Trig(particle.SwayPhaseRaw) >> 6) >> 4;
             particle.YRaw += (Trig((particle.SecondSwayPhaseRaw & 1023) * 2) >> 6) >> 4;
             int sin = Trig(particle.FallPhaseRaw);
-            particle.HeightRaw += -32 + (int)((((long)sin * sin >> 16) << 6) >> 16)
+            // The square wraps in 32 bits, as DK2's does (0x004478BD), so the thing sinks (Q2246).
+            particle.HeightRaw += -32 + (((unchecked(sin * sin) >> 16) << 6) >> 16)
                 - ((Trig(particle.FallPhaseRaw + 512) << 5) >> 16);
         }
         particle.SwayPhaseRaw = (particle.SwayPhaseRaw + 32) & 2047;

@@ -84,7 +84,7 @@ public sealed partial class RoomConstructionParticles
             Health = health, InitialHealth = health,
             InitialScale = initial, ScaleTarget = target,
             FrameDuration = (effect.ArtResource.Flags & 4) != 0 ? frames : 0,
-            Red = red, Green = green, Blue = blue,
+            Red = red, Green = green, Blue = blue, TakesLight = SpriteLighting.IsLit(effect.ArtResource.Type),
         };
         int step = steps > 0 ? (target - initial) / steps : 0;
         if (step != 0)
