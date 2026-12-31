@@ -127,6 +127,47 @@ public sealed class GuardPostTests
         Assert.DoesNotContain(sink.Events, e => e.Kind == "state_refused");
     }
 
+    /// <summary>The keeper's trap list is newest first (<c>0x004B4C5C</c>), and both the draw and the walk past a post that
+    /// cannot be reached follow it (<c>0x0046319D</c>, <c>0x00463214</c>).</summary>
+    [Theory]
+    [InlineData(0, -1, 2)]   // draw 0: the newest
+    [InlineData(2, -1, 0)]   // draw 2: the oldest
+    [InlineData(0, 2, 1)]    // the newest is out of reach: the next older one
+    public void ALateGuardCountsItsRoomsPostsFromTheNewest(int draw, int walled, int chosen)
+    {
+        (GameDatabase db, WorldState world) = World();
+        TrapState[] posts = [Post(db, world, 9, 4), Post(db, world, 9, 2), Post(db, world, 3, 4)];
+        if (walled >= 0)
+        {
+            for (int y = posts[walled].Y - 1; y <= posts[walled].Y + 1; y++)
+            {
+                for (int x = posts[walled].X - 1; x <= posts[walled].X + 1; x++)
+                {
+                    world.Tile(x, y).TerrainId = Dk2TerrainFixture.Rock;
+                }
+            }
+        }
+
+        CreatureState goblin = Guard(db, world, new TilePos(6, 4));
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, new SimRandom(new Fixed(draw)), [new CreatureMovementSystem(), new CreatureJobSystem()]);
+        sim.ObserveWith(sink);
+
+        StateTrace.Of(sim, goblin, 400, () => sink.Events.Any(e => e.Kind == "guard_to_guard_post"));
+
+        Assert.Contains($"trap={posts[chosen].Id} ", sink.Events.First(e => e.Kind == "guard_to_guard_post").Detail);
+    }
+
+    private sealed class Fixed(int value) : IRandomAlgorithm
+    {
+        public int NextInt(int exclusiveMax)
+        {
+            return Math.Min(value, exclusiveMax - 1);
+        }
+
+        public void HashInto(ref Hash64 hash) { }
+    }
+
     [Fact]
     public void WithNoGuardPostThePatrolsDeadlineResetsByTheImpIdleDelay()
     {

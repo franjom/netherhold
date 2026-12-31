@@ -115,15 +115,17 @@ public static class GuardStep
     }
 
     /// <summary><c>0x00463190</c>: the owner's completed Guard Posts whose room is the one the guard
-    /// holds a place in, in the trap list's order; from a random one of them on, the first it can
+    /// holds a place in, in the trap list's order, the
+    /// newest first (a new trap links at the head, <c>0x004B4C5C</c>); from a random one of them on, the first it can
     /// route to, walking in state 6 to resume 100. The draw is made only when there is one.</summary>
     private static bool ToAGuardPost(SimulationContext context, string system, CreatureState creature)
     {
         WorldState world = context.World;
         GameDatabase database = context.Database;
         List<TrapState> posts = [];
-        foreach (TrapState trap in world.Traps)
+        for (int t = world.Traps.Count - 1; t >= 0; t--)
         {
+            TrapState trap = world.Traps[t];
             if (trap.PlayerId != creature.OwnerPlayerId || trap.UnderConstruction)
             {
                 continue;
