@@ -197,8 +197,8 @@ along the camera's right axis. The digits keep RGB 0,0,0 and take light (`TakesL
 radial term of each light in the digit's tile table (`SpriteLighting`), as it does for every lit sprite
 (art types 1 and 2, ADR-0665).
 
-Not mirrored: the per-element allocator gate `0x004352E0`; the computer keeper's direct build; the Temple's
-mana (our prayer credits none); door and trap sales (not modelled). Ours still charges, and so counts,
+Not mirrored: the per-element allocator gate `0x004352E0`; the computer keeper's direct build; door and trap
+sales (not modelled). The Temple's mana floats since Q1448. Ours still charges, and so counts,
 a trainee at the level cap, where DK2's hook
 returns first. Accepted in play by the owner (2026-11-05, "this looks good"), after effect billboards
 were turned upright (they had been drawn upside down): a Prison drag sale's 375s and a build's 7500

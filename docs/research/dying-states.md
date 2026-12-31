@@ -141,12 +141,10 @@ delivery does not reset it to zero, maximum health or a new fixed minimum.
 This conclusion concerns delivery, not the complete subsequent bed timeline
 or state 45's existing fall-through question.
 
-The remake stores this countdown separately as `DyingTicks`. Both
-`CreatureDeathRules.Rescue` and `RescueIntoLair` clear it while retaining
-health zero. Q728's native rule is answered; restoring the remaining value
-into health at successful rescue is an unbuilt fidelity correction. The
-existing immediate bed placement and healing-order simplifications remain
-separate. No simulation change is made by this research.
+The remake stores this countdown separately as `DyingTicks`. Since 2026-12-31
+`CreatureDeathRules.Rescue` and `RescueIntoLair` give what is left of it back as
+health (`KeepWhatIsLeft`), and the Lair heals the creature from there. The
+immediate bed placement remains a simplification.
 
 ## Open questions
 

@@ -44,7 +44,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
     (Q925), the creature walk of the [Hero Lair control](research/functions/005136E0.md).
   - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (message 0x57, Specials) and the local campaign collapse `0x004DAE40`.
   - **Temple:** reward placement and some reward branches ([004F1660](research/functions/004F1660.md)).
-  - **Health after a Lair rescue** (Q728) and the alert timer `+0x45B` of the Lair guard's busy gate
+  - **Lair guard:** the alert timer `+0x45B` of its busy gate
     ([00491880](research/functions/00491880.md)).
   - **Workshop sale:** crates are re-adopted once, not once for each remaining tile
     ([004F58A0](research/functions/004F58A0.md)).

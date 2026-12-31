@@ -105,8 +105,9 @@ Deviations: DK2 collapses inside the damage call. Ours does for a shot's hit
 the passes above, so a blow struck during the creature sweep draws after the
 sweep. Not built: the
 definition's rotation (`+0x766`, 0 in every shipped record), the `+0x102` word
-(drawn and dropped, transient), the position from `0x0048F690`. A tile off the
-map blocks (ours).
+(drawn and dropped, transient). A tile off the map blocks (ours). The position from
+`0x0048F690` is built (`OffBlockedEdges`, Q1451): half the footprint radius plus `0x80`
+keeps the body off each blocked edge, and both sides of a blocked corner.
 
 ## Built since (ADR-0741, hash/save 468)
 

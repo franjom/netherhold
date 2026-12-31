@@ -18,7 +18,7 @@ hands it to ordinary idle/lair acquisition.
 Hypothesis: none; claims below are control-flow readings.
 Confidence: **STRONGLY INFERRED** from the binary.
 Implementation: `LeavingRules`, shared by creature anger and defeat; built boundaries in §5.
-Tests: `CreatureAngerTests`, `DefeatTests`.
+Tests: `LeavingRouteTests`, `CreatureAngerTests`, `DefeatTests`.
 Known exceptions: candidate selection ignores reachability, and a failed route
 to the selected portal is retried rather than trying the next portal.
 The hand-drop entry and state 197 are recorded in section 2.
@@ -37,19 +37,18 @@ Portal)** as equivalent whenever either is requested. Its mode-1 branch
 redundantly repeats the same player's room scan once per player object; the
 outer state-194 loop is what changes the player whose rooms are searched.
 
-Both the per-player choice and the final cross-player choice minimize squared
-XY straight-line distance to the room coordinates. Neither calls the route
+Both choices minimize squared XY straight-line distance: the per-player one to a
+room's first slab (`0x004C61C0`), the final one between players to the room's own
+point, its hole (`0x00459E56`-`0x00459EC4`). Neither calls the route
 request or measures route length. The winning room is therefore not required
-to be reachable. State 194 asks `0x00471890` for a point route to the room's
-`(x+1, y)` tile, resuming in state 195, and ignores its return. With route option
+to be reachable. State 194 asks `0x00471890` for a point route to the
+tile one east of the first slab (`0x00459F39`), resuming in state 195, and ignores its return. With route option
 8, failure returns zero without installing a route (`travel-states.md` §2.3),
 so the creature remains in 194 and retries the same nearest candidate.
 
 **STRONGLY INFERRED (whole-body reread, 2026-10-13):** every state-194 handler call
 selects an entrance before requesting its route; it has no existing-route
 shortcut. A retained route belongs to state 6 resuming in 195, not to state 194.
-`LeavingRules.Step` accepts only that leaving-travel route without reselection;
-an unrelated idle wander route must not count as successful leaving.
 
 If no Portal or Hero Portal exists in any player's room list, state 194 enters
 state 1 and then **87, wandering**. This contradicts the former project
@@ -158,17 +157,25 @@ begin.
   and resumes its stored next state after validating the destination room, so a
   defeat tick must not replace it.
 
-## 5. Built (hash/save 346, ADR-0603)
+## 5. Built (ADR-0603, ADR-0207; the walk since 2026-12-31)
 
-`LeavingRules` drives both the deserter (`CreatureAngerSystem.Leave`) and a fallen
-keeper's creatures (`DefeatRules`): §1's rule — every player's Portals and Hero
-Portals, the nearest by squared straight-line distance, no reachability test —
-then one route request, retried each call when it fails; on an entrance tile the
-creature is removed and its gold vanishes (§2). Deviations, each flagged at the
-site: the target is the nearest entrance *tile* that is not the blocked centre,
-where DK2 targets the room's `(x+1, y)` and then a quarter-tile point (195); arrival
-is any entrance tile; the no-entrance fallback to state 87 is not built (Q41), the
-creature standing instead. The sacking table, notification 20, bank event `0xDF`
+`LeavingRules` drives both the deserter (`CreatureAngerSystem`) and a fallen keeper's
+creatures (`DefeatRules`). `Start` is job 10: state 1, then 194, so a captive, device or
+pit state does not hold a creature back (`0x00459FD0`, `0x004DADCB`). `Turn` runs 194,
+195 and 196 from the next turn on, every turn, whatever the creature's mood:
+
+- 194 sets `CreatureState.LeavingDungeon` (bit 14; saved, hashed, cleared by a change of
+  side only) and picks the entrance by both of `0x00459DE0`'s measures: each player's by
+  the nearest **first slab**, then between players by the room's **own point**. It walks to
+  the tile east of that slab with option 8, which a keeper's own locked door stops.
+- With no entrance it goes to 1, then 87, and wanders on anybody's ground.
+- 195 walks to the hole, a quarter tile short of its centre line, with option `0x6E`.
+- 196 sacks and removes. The bed stands until then: DK2 has no earlier release.
+
+The mark is read by the fight, busy, wander and defeat tests and by the Leaving icon.
+Not built: its reader at `0x0048AAD3` (variable 83's damage, 0 as shipped; Q1973). Where no
+room is under a creature in 195, DK2 reads through a null room; ours goes idle.
+The sacking table, notification 20, bank event `0xDF`
 and Portal room effect are built with the hand-drop gate (hash/save 346). Ours
 unlinks immediately; the native deferred finished-object sweep remains unbuilt.
 The hand accepts only ordinary Portal disposal at hash/save 353; Hero Portal
@@ -178,9 +185,3 @@ still reach its deeper gate; their initial stun distinction is in the
 Non-worker room entry retains the Casino countdown; job 0 is never hated.
 The creature bank event reaches Unity through `WorldSoundDirector` and
 `ClassicSoundPlayer`; native playback acceptance is pending.
-
-**On state ids** (ADR-0207): the decision sets 194 through the gate, so a creature in
-a state the rule refuses 194 from (the captive, device and pit states) does not leave;
-a route found starts state 6 resuming 195; a failed one leaves it in 194; the
-entrance hands over to 195 and sets 196 before the removal. Ours has no second walk
-from 195.

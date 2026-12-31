@@ -221,7 +221,7 @@ from a random start.
 the §5 gate, both halves), `Capacity` (the room's tile count), `HasFreeSlot`,
 `IsFreeLairTile`, `HoldsBedOfOtherAlignment`, `DistanceToFirstSlabSquared`,
 `ArrivalTile`, `TryFindFreeTile`, `TryPlaceBedInAnyLair`, `PlaceBed`,
-`ReleaseBed`, `BedStillValid`, `AsleepInOwnBed`, `WantsToSleep`,
+`ReleaseBed`, `BedStillValid`, `HookSecond`, `Heal`, `WantsToSleep`,
 `HasSleptEnough`, and `IdleRedecisionTicks` (12).
 
 **ADR-0328.** The idle decision itself makes the attempt first, as state 89's step 5

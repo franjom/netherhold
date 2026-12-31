@@ -317,7 +317,7 @@ collapsed arrival (`TriggerExecutor.CreateCreature`, `CreatureHealthSystem.Arriv
 Q304. DK2 keeps the countdown in the health field; ours starts `DyingTicks` that many turns short of the level's window,
 so it is negative for a window over 240. The placed loaders' tail runs once as the level starts, after event 3
 (HYPOTHESIS that the order shows nowhere; no shipped record). A rescued arrival would keep what is left of
-its window as health in DK2 (Q728, unbuilt). `TagId` names the same player as the byte (Q305).
+its window as health, as in DK2 (Q728). `TagId` names the same player as the byte (Q305).
 
 ## Action type 17 explores or conceals a rectangle
 

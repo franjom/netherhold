@@ -85,8 +85,18 @@ movement lives in ObjectMovementRules.
 The existing object presentation samples Rat_Run and interpolates retained
 position/heading at unit scale. Simulation spawn z is retained; drawing uses
 the established floor-height approximation rather than reproducing the
-original initial falling physics. Rat sounds and the accompanying Bat branch
-are not implemented by this change.
+original initial falling physics.
+
+### The Graveyard's bats (Q1884, 2026-12-31)
+
+`BatRules.Spawn` is the first half of 0x004BA0D0 and draws before the rats. The limit is
+the keeper's Graveyard tiles over nine, at most sixteen, against its object-12 count;
+below it random(100) from 95 picks a Graveyard (0x004C6460, type 14) and a slab of its
+chain. Object 12 (StartState 11, speed 12288, health 300, mass 0x2000) is made at height
+0x1C00 (0x004BA219). It has mass, so gravity (240 x 256, a sixteenth of it 0xF00) lands
+it in its first update, and a move step's height 0 is raised to the floor: it moves at
+floor height on the Rat's process 11, 3072 units a turn. A point nearer than one step is
+overshot for a turn (0x0049F9E3), as DK2's count of two makes it.
 
 ## 4. Nearby handlers checked while locating the rat
 

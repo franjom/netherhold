@@ -203,8 +203,8 @@ changes are not in it: they run every turn inside the creature update.
   creature's own crossing flag and on flight — §3.
 - **Beds and sleep** (`LairRules` + `CreatureSleepSystem`, ADR-0049 then
   ADR-0060): one bed per lair tile, the room chosen by distance and alignment,
-  the tile found on arrival, and **healing at 100 a second only while asleep in
-  its own bed** (`AsleepInOwnBed`). See `lair-acquisition.md`. This was the first
+  the tile found on arrival, and **healing at 100 a second in states 79 to 85**,
+  awake or asleep (`LairRules.Heal`, Q1473). See `lair-acquisition.md`. This was the first
   driver any non-worker ever had; it reuses the imps' pathfinder and movement
   system rather than growing a second way to walk.
 - **Hunger and eating** (`EatingRules` + `CreatureEatSystem`, ADR-0067): the

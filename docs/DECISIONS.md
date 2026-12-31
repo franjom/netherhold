@@ -732,7 +732,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 **Consequences.**
 - Eating needs a Chicken (object 9) and something to lay one; the Hatchery is ADR-0066, eating ADR-0067.
 - Binary route (2026-09-05): `HungerState.cpp` and `LairState.cpp` are dispatched through vtables so Ghidra's reference database shows zero referring functions; scanning initialised memory for the 32-bit value of the assert string's own address finds them (`LairState.cpp`: one raw hit, inside the lair-acquisition code). `ScanForAddr.py` is the tool; `source-file-map.md` the index; `lair-acquisition.md` the result.
-- Code now: lair healing is `AsleepInOwnBed ? 100 : 0` (ADR-0049); zero health collapses (ADR-0051); `HungerNeed` accumulates (ADR-0067); `TicksPerSecond` = 4 (ADR-0089).
+- Code now: lair healing is state-based (`LairRules.Heal`, Q1473); zero health collapses (ADR-0051); `HungerNeed` accumulates (ADR-0067); `TicksPerSecond` = 4 (ADR-0089).
 
 ## ADR-0049 — A creature has its own bed, and heals only while asleep in it
 **Date:** 2026-09-04 · **Status:** accepted · amended: `LairTileIndex` replaced by a bed object carrying `CreatureId` (ADR-0054); the remote claim replaced by a walk (ADR-0060) · **Systems:** creatures, rooms
@@ -741,7 +741,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 
 **Decision.**
 - `CreatureState` gains bed and sleep counters (persistent debt replaces the awake counter in ADR-0579). `LairRules` holds the rules; `CreatureSleepSystem` claims a bed, walks the creature there, sleeps and wakes it. `HashVersion` 11 → 12, `FormatVersion` 11 → 12.
-- `CreatureHealthRules.LairHealPerSecond` retains the sleeping adapter, `AsleepInOwnBed ? 100 : 0`. Q123 now establishes awake native healing too; Sulking implements that hook. Scope: `job-selection.md` §Sulking implementation.
+- Healing was tied to sleep in its own bed. Since 2026-12-31 it is DK2's: states 79 to 85, awake or asleep, in the creature's update (`LairRules.Heal`, Q123, Q1473).
 - A lair's capacity is its tile count (one bed per tile). Not the general rule for rooms: a temple's capacity is its rim `2(w+h) − 4` (Q60); a heart stores gold in an outer ring. Capacity is per room type.
 - `CreatureSleepSystem` reuses the imps' pathfinder and movement system; registered after `ImpTaskSystem` and before `CreatureHealthSystem`, so a creature that falls asleep this tick is healed the same game second. Workers are skipped by an explicit `IsWorker` check, not because their record says 0.
 - `LairRules.CheckBed` runs in every creature's own update (`0x00488E51`; the lair can be sold, dug out or claimed by a rival); a dead creature gives up its bed. Both tested.
@@ -4027,7 +4027,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 3. **Cooling is category-gated, not bed-gated.** The lair effect `0x004DFF00` is called from the per-tick hooks of categories 6, 9 and 10 — seven states: 79 looking for the Lair, 80 making a home, 81 going to bed, 82/83/84 sleeping, 85 sulking. It tests nothing about tile or bed, so awake creatures cool too. `LairRules.CoolsAngerInLair` replaces `AsleepInOwnBed` at the anger site.
 
 **Consequences.**
-- **Health scope:** Q123 now closes the shared predicate reading; Sulking runs the awake health hook. Other Lair/Sleep paths retain `AsleepInOwnBed`; see `job-selection.md` §Sulking implementation for adapter limits.
+- **Health scope:** Q123 closes the shared predicate reading; all three categories heal awake or asleep since 2026-12-31 (`LairRules.Heal`).
 - **One known over-cool.** `CreatureActivity.SeekingLair` folds states 79 and 80 together with the walk between them, which DK2 spends in a movement state that does not cool. It resolves when travel retires into the utility slot (ADR-0135); until then ours cools for the length of that walk.
 - The old cooling rule had a test, and it only ever covered the sleeping case — which is why the divergence survived from 2026-09-07 with a green suite. The widened rule is pinned on the awake arms and on a negative (`AtWork` at a non-lair job) so it cannot degrade into "cooling always happens".
 - `HashVersion` and `FormatVersion` **77**, pin `0x2EC7D308858908C2`. `Dk2TerrainFixture` gains variable 78, which only a prison reads.
@@ -4569,13 +4569,12 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 **Context.** Leaving was an activity with no state id. DK2's job 10 and its defeat code both set state 194 through `SetState` (defeat through `0x0048AD30`, which is `SetState` with option 0). 194 routes in state 6 to the nearest entrance, resuming 195; 195 routes to a point beside its centre, resuming 196; 196 sacks and removes the creature. The rule refuses 194 from the Refused, Temple, Prison, Torture, Combat Pit and two other categories.
 
 **Decision.**
-1. `LeavingRules.Start` sets 194 through the gate. The anger system and defeat commit the creature to leaving only when it is taken; otherwise it stays where it was and `state_refused` is reported.
+1. `LeavingRules.Start` sets 1 and then 194, as job 10 and the defeat sweep do (amended 2026-12-31, Q1858, Q1860; at first 194 alone through the gate).
 2. A route found starts state 6 resuming 195. A failed route leaves it in 194 to try again, as option 8 does.
 3. On an entrance tile the walk hands over to 195, then 196, then the removal. Leaving joins the retired activities.
 
 **Consequences.**
-- An angry creature strapped to a torture device can no longer choose to leave, and a fallen keeper's creature on a device is not marched out.
-- Ours, stated: no second walk from 195; arrival is any entrance tile.
+- Amended 2026-12-31: a creature on its own keeper's device is marched out (Q1858), and 195 has its own walk into the hole (Q1637).
 - Two workaround tests that used Leaving as their unretired example now use Idle and Frozen.
 - No hashed state changed in the pinned world. Four tests. Negative controls: an ungated start, the anger and defeat paths ignoring a refusal, no walk state, no sacking state, and Leaving left off the retired list each fail a named test.
 
@@ -15540,7 +15539,7 @@ Dungeon level holds its locked rooms at 4. ADR-0663 wired two of the 14 callers 
 - Training: every fourth paid charge floats four charges at the trainee (`0x0047B405`), counted in the
   new `CreatureState.TrainingCharges` (the state object's `+0xB4`), zeroed on entering Training.
 
-**Limits.** Not wired: the Temple's mana (our prayer credits none), door and trap sales (not modelled),
+**Limits.** Not wired: door and trap sales (not modelled),
 and the Thief or Rogue's Crypt-rest gold (`0x00499F9E`, action 80): the Crypt is content DK2 scrapped, dead
 code (owner). The ownership half stays `CanSell`'s, which exempts the bridges. The Casino's number counts
 our tile-standing gamblers where DK2 walks the room's occupant list (its slot `+0x1FC` gate, `0x00509090`,

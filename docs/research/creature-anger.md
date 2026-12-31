@@ -254,8 +254,8 @@ awake-in-lair state, and the three category-6 states begin before sleep. Two
 details that do not affect cooling: the category-9 hook does one extra thing when
 the state id is `0x53`, and the category-10 hook returns a bucket-5 anger query.
 The shared [health helper](functions/004DFF00.md) tests health ≤ 0, not sleep.
-Sulking now runs its awake health/cooling hook; other Lair/Sleep health paths retain
-the sleeping adapter. [Implementation scope](job-selection.md#sulking-implementation-hashsave546).
+All three categories run it in the creature's update (`LairRules.Heal`, since 2026-12-31), and the
+walk to bed, which is state 6 or 7, does not. [Sulking](job-selection.md#sulking-implementation-hashsave546).
 ## The chooser, read from the binary (Q122)
 
 `FUN_004784c0` is the angry chooser; `FUN_004782c0` is the unhappy one and
@@ -331,8 +331,8 @@ the health system, so one that collapses this second can still be charged
 `MoodOf` the band, `CanBeAngered` the Q210 flag, `Slap` and `Held` the two
 discrete deltas, `ReselectionGateTicks` the five-second gate, `RollPercent` /
 `CumulativeRanges` the chooser arithmetic of Q122, and
-`CreatureAngerSystem.Leave` hands a deserter to `LeavingRules`: the nearest Portal
-or Hero Portal of anyone by straight line (`creature-leaving.md` §1, 2026-09-24).
+`LeavingRules.Start` takes a deserter: the nearest Portal
+or Hero Portal of anyone by straight line (`creature-leaving.md` §1 and §5).
 
 **Which sources are applied, and the rule is one sentence: a source is applied
 when the player's own choices can turn it off.**
