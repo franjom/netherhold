@@ -134,6 +134,7 @@ releases each place as it goes, which is what empties the list.
   takes it in to pray. Neither DK2 test asks whose Temple: 101 offers in any Temple's pool, and ours
   too. The Hand's remaining offering stays on the dropper's own Temple (`TempleSacrificeRules.IsTemple`), as a
   drop is refused off the keeper's own land before it is tested.
+- The offering now releases the originating Portal tally and bed before removal; gameplay closure and the tool-only resync qualification are in [00487C70](functions/00487C70.md), Q1651/Q1652 and Q2471.
 - **107's trigger.** Ours sees a rebuilt Temple at the holder's next turn, by the room's size stamp
   (`SlabChain.SizeChangedTick`, the turn `0x004E4480` stamps) differing from the one it held when it
   claimed its place (`CreatureState.HeldPlaceStamp`, set by `RoomCapacityRules.Claim`), not inside
