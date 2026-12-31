@@ -26,6 +26,9 @@ public sealed class CampaignPlayerRoomLayoutTests
     private sealed record RoomLayout(RoomTypeId Room, int MinX, int MinY, int MaxX, int MaxY, int Tiles, int BedCapacity, bool Walled)
     {
         public bool ConnectedToHeart { get; init; }
+
+        /// <summary>The tiles of its rectangle that are not the room's.</summary>
+        public IReadOnlyList<TilePos> Holes { get; init; } = [];
     }
     private sealed record Layout(bool Won, int OutsideFloor, int BedDemand, IReadOnlyList<RoomLayout> Rooms)
     {
@@ -229,6 +232,14 @@ public sealed class CampaignPlayerRoomLayoutTests
             },
         });
         Layout end = layout ?? latest ?? new Layout(false, 0, 0, []);
+        // A hole in a room is the player's own, unless an intruder knocked the tile out.
+        var knockedOut = new HashSet<string>(result.Events
+            .Where(e => e.Kind == "destroyed" && e.Detail.Contains(" AttackRoom ", StringComparison.Ordinal))
+            .Select(e => e.Detail.Split(' ')[0]));
+        end = end with
+        {
+            Rooms = [.. end.Rooms.Select(room => room with { Walled = room.Walled && room.Holes.All(at => knockedOut.Contains($"({at.X},{at.Y})")) })],
+        };
         string thoughts = string.Join('\n', result.PlayerRun!.Decisions.TakeLast(12).Select(decision =>
             $"tick {decision.Tick.Value}: {decision.Reason}; {string.Join(';', decision.Thoughts.Where(thought => thought.Routine == "room").Select(thought => thought.Note))}"));
         string orders = string.Join('\n', result.PlayerRun.Decisions.SelectMany(decision => decision.Requests
@@ -268,7 +279,7 @@ public sealed class CampaignPlayerRoomLayoutTests
             }
             int minX = room.MinX, maxX = room.MaxX;
             int minY = room.MinY, maxY = room.MaxY;
-            bool walled = room.TileCount == (maxX - minX + 1) * (maxY - minY + 1);
+            bool walled = true;
             int openings = 0;
             for (int y = minY - 1; y <= maxY + 1; y++)
             {
@@ -300,6 +311,10 @@ public sealed class CampaignPlayerRoomLayoutTests
             rooms.Add(new RoomLayout(room.Definition.TypeId!.Value, minX, minY, maxX, maxY, room.TileCount, beds, walled)
             {
                 ConnectedToHeart = room.TileIndices.Any(index => reached.Contains(world.TilePosition(index))),
+                Holes = [.. from y in Enumerable.Range(minY, maxY - minY + 1)
+                            from x in Enumerable.Range(minX, maxX - minX + 1)
+                            where !room.TileIndices.Contains(world.TileIndex(new TilePos(x, y)))
+                            select new TilePos(x, y)],
             });
         }
         int outside = 0;
