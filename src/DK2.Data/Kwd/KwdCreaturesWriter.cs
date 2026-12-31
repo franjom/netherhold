@@ -81,6 +81,11 @@ public static partial class KwdCreatures
         U8(0x1026, (byte)row.FirstPersonSecondary);
         U16(0xCEC, row.FirstPersonFramesPerSecond);
         U32(0x1545, (uint)row.Flags2);
+        if (row.Light is KwdLight light)
+        {
+            KwdAdditionalRecords.WriteLight(image, OffsetLight, light);
+        }
+
         S32(0xE94, row.EntranceOffsetX);
         S32(0xE98, row.EntranceOffsetY);
         S32(0x127B, row.PrayerStepX);

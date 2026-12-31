@@ -17,8 +17,8 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
     private readonly ClassicPointLight[]?[] _sourceBuffers, _dynamicBuffers;
     private readonly List<ObjectSource>?[] _objectsByTile;
     private readonly Dictionary<long, ObjectSource> _objects = new Dictionary<long, ObjectSource>();
-    /// <summary>The sources of each kind (objects, effects, the Hand, entrances), so a kind's update scans only its own.</summary>
-    private readonly List<ObjectSource>[] _entries = [new List<ObjectSource>(), new List<ObjectSource>(), new List<ObjectSource>(), new List<ObjectSource>()];
+    /// <summary>The sources of each kind (objects, effects, the Hand, entrances, creatures), so a kind's update scans only its own.</summary>
+    private readonly List<ObjectSource>[] _entries = [new List<ObjectSource>(), new List<ObjectSource>(), new List<ObjectSource>(), new List<ObjectSource>(), new List<ObjectSource>()];
 
     /// <summary>A dynamic source: an object's light or an effect instance's. Both are engine lights
     /// in one list (<c>+0x33A</c>), so they share each tile's insertion order.</summary>
@@ -37,7 +37,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         public bool Seen;
     }
 
-    private const int ObjectKind = 0, EffectKind = 1, HandKind = 2, PortalKind = 3;
+    private const int ObjectKind = 0, EffectKind = 1, HandKind = 2, PortalKind = 3, CreatureKind = 4;
     private readonly ClassicLightCacheCell[] _cells;
     private readonly bool[] _dirty, _prepared;
     /// <summary>Native entry flag 2: the cell's current build was made while its tile was listed (visible).</summary>
@@ -164,6 +164,28 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
             }
 
             Place(ObjectKind, thing.Id, current, ClassicPointLight.FromObject(thing, cheapLighting, fraction)!.Value);
+        }
+        RemoveUnseen(entries);
+    }
+
+    /// <summary>The lights creatures carry this turn (<see cref="WorldView.CreatureLights"/>), at the drawn fraction.</summary>
+    public void UpdateCreatures(IReadOnlyList<CreatureLightView> creatures, float fraction, bool cheapLighting = false)
+    {
+        List<ObjectSource> entries = _entries[CreatureKind];
+        foreach (ObjectSource source in entries)
+        {
+            source.Seen = false;
+        }
+
+        for (int i = 0; i < creatures.Count; i++)
+        {
+            CreatureLightView creature = creatures[i];
+            if (ClassicPointLight.FromCreature(creature, cheapLighting) is not ClassicPointLight current)
+            {
+                continue;
+            }
+
+            Place(CreatureKind, creature.Id, current, ClassicPointLight.FromCreature(creature, cheapLighting, fraction)!.Value);
         }
         RemoveUnseen(entries);
     }

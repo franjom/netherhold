@@ -151,7 +151,7 @@ public partial class WorldScene
         SetShadowTorch(floorTileIndex, light);
     }
 
-    /// <summary>Once the camera is placed, publish lights for entrances, objects at the drawn fraction,
+    /// <summary>Once the camera is placed, publish lights for entrances, objects and creatures at the drawn fraction,
     /// and the Hand from the last frame's pick. Build the visible tiles' tables from the placed pose
     /// and the distance fade's far plane. AdvanceEffects
     /// has already published effect lights. Allocation-free once warm while the camera holds still.</summary>
@@ -170,6 +170,7 @@ public partial class WorldScene
         IReadOnlyList<ObjectView> lit = _lightView.LightObjects(_lightWorld);
         listed = GC.GetAllocatedBytesForCurrentThread() - listed;
         _worldLights.UpdateObjects(lit, _lightFraction, _torchFlags.IsCheapTorch());
+        _worldLights.UpdateCreatures(_lightView.CreatureLights(_lightWorld), _lightFraction, _torchFlags.IsCheapTorch());
         _worldLights.UpdateHand(_handLight);
         _worldLights.AdvanceFlicker(now);
         ClassicCameraPose placed = _placed;

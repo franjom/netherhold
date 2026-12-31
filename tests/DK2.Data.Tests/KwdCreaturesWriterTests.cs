@@ -20,7 +20,7 @@ public class KwdCreaturesWriterTests
     {
         KwdScalarOverlayChecks.Check(KwdRecordType.Creatures, stride, Read, KwdCreatures.WriteRecord,
             "Name:0:32 SoundCategory:F56:32 TortureChairAlternateArtName:8A8:64 ImpactKind:F76:1 CreatureId:F4B:1 UniqueBaseCreatureId:D3B:1 Flags:EFC:4 Flags2:1545:4 " +
-            "EntranceOffsetX:E94:4 EntranceOffsetY:E98:4 PrayerStepX:127B:4 PrayerStepY:127F:4 GetUpStepY:128B:4 DeathFallStepY:1297:4 EntranceFrames:A3C:4 EntranceFramesPerSecond:A40:4 GetUpFrames:940:4 GetUpFramesPerSecond:944:4 " +
+            "Light:D94:24 EntranceOffsetX:E94:4 EntranceOffsetY:E98:4 PrayerStepX:127B:4 PrayerStepY:127F:4 GetUpStepY:128B:4 DeathFallStepY:1297:4 EntranceFrames:A3C:4 EntranceFramesPerSecond:A40:4 GetUpFrames:940:4 GetUpFramesPerSecond:944:4 " +
             "AngryArtType:364:1 AngryArtFlags:354:4 AngryFrames:358:4 AngryFramesPerSecond:35C:4 " +
             "Speed:EB4:4 RunSpeed:EB8:4 ShuffleSpeed:D37:4 Height:EA4:4 EyeHeight:EB0:4 AirFriction:EAC:2 " +
             "PrimaryAbility:F46:1 SecondaryAbility:F47:1 PrimaryAbilityParameter:14E9:4 SecondaryAbilityParameter:14ED:4 SniperZoom:107B:4 " +

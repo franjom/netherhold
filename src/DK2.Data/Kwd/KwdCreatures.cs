@@ -24,6 +24,7 @@ public static partial class KwdCreatures
     private const int RecordSizeEmbedded = 5537;
     private const int OffsetShuffleSpeed = 0xD37;
     private const int OffsetBaseCreatureId = 0xD3B;
+    private const int OffsetLight = 0xD94;
     private const int OffsetFootstepMarks = 0x1323;
 
     private static int AnimationSlotOffset(int slot)
@@ -238,6 +239,7 @@ public static partial class KwdCreatures
 
             // The portal step (loader source +0x1284, less the 0x3F0 shift) and the Entrance
             // animation: art block 30 of 84 bytes from 0x20, frames at +0x44 and rate at +0x48.
+            Light = KwdAdditionalRecords.Light(rec, b + OffsetLight),
             EntranceOffsetX = S32(0xE94),
             EntranceOffsetY = S32(0xE98),
             // The definition's vector 1 (temple-states.md §5): the reader's +0x166B, file 0x127B.

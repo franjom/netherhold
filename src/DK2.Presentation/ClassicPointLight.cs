@@ -77,6 +77,22 @@ public readonly record struct ClassicPointLight
             intensity: 180, rampStep: 1, rampSteps: 1, cheapLighting);
     }
 
+    /// <summary>A creature's light (<c>0x0048740F</c>): intensity 0x80, made with two thirds of the authored radius like
+    /// every descriptor light. A hand's hold zeroes the radius, and the first update after it writes back the whole
+    /// authored one (<c>0x0048A555</c>): a creature that has been held shines half as far again.</summary>
+    public static ClassicPointLight? FromCreature(in CreatureLightView creature, bool cheapLighting = false, float fraction = 1)
+    {
+        float t = Math.Max(0, Math.Min(1, fraction));
+        ClassicPointLight? made = FromDescriptor(creature.Light, creature.TintOwner,
+            creature.PreviousPosX + ((float)creature.PosX - creature.PreviousPosX) * t,
+            creature.PreviousPosY + ((float)creature.PosY - creature.PreviousPosY) * t,
+            creature.PreviousHeight + ((float)creature.Height - creature.PreviousHeight) * t,
+            intensity: 128, rampStep: 1, rampSteps: 1, cheapLighting);
+        return made is ClassicPointLight light && creature.HeldBefore
+            ? new ClassicPointLight(light.Position, light.Colour, light.Intensity, creature.Light.Radius / (float)Fp32.One, light.Flags)
+            : made;
+    }
+
     /// <summary>An effect instance's light (<c>0x004347E0</c> through bridge slot <c>+0xA0</c>,
     /// intensity 0x80), at the instance's point, its colour scaled by the fade ramp's
     /// <paramref name="effect"/> step as <c>0x0043A2E0</c> scales it (base × step / steps).</summary>

@@ -2186,6 +2186,61 @@ public sealed partial class WorldView
         return ((_database.TerrainById(ShownTerrainId(world, x, y)).Flags & TerrainFlags.AllowRoomWalls) == TerrainFlags.AllowRoomWalls);
     }
 
+    /// <summary>Where a creature is drawn: its height now, and its point and height a turn ago.</summary>
+    private readonly record struct CreaturePlace(int Height, int PreviousX, int PreviousY, int PreviousHeight, bool Flying);
+
+    private CreaturePlace PlaceOf(WorldState world, CreatureState creature)
+    {
+        int posX = creature.PosX, posY = creature.PosY;
+        // A carried body stands on its carrier and moves with it. Its own previous point is already this turn's when it
+        // updates after its carrier, so it is drawn between the carrier's points (our choice; DK2's look is not captured).
+        CreatureState mover = creature.CarriedByCreatureId >= 0 && world.CreatureById(creature.CarriedByCreatureId) is { } carrier
+            ? carrier : creature;
+        bool flying = WaterSpeedRules.IsFlying(_database.CreatureById(creature.CreatureTypeId), creature);
+        int height = flying ? FloorZ : CreatureGroundHeight(world,
+            new FpPosition3(new Fp32(posX), new Fp32(posY), new Fp32(FloorZ))).Raw;
+        int previousHeight = flying ? FloorZ : CreatureGroundHeight(world,
+            new FpPosition3(new Fp32(mover.LastPosX), new Fp32(mover.LastPosY), new Fp32(FloorZ))).Raw;
+        // State 75 raises the creature before insertion into the hand (0x0046EA60).
+        if (creature.Dk2StateId == HandRules.PreparationState)
+        {
+            height = previousHeight = 0x2000;
+        }
+
+        // A hand drop's fall (hand-drop-presentation.md section 3): released a tile above the ordinary floor,
+        // drawn down to the fall's height over the drop's turn and onto the ground over the landing's.
+        if (creature.LandingPending)
+        {
+            height = FloorZ + creature.PosZ;
+            previousHeight = FloorZ + creature.LastPosZ;
+        }
+        else if (IsLandingTurn(creature, world.CurrentTick))
+        {
+            previousHeight = FloorZ + creature.LastPosZ;
+        }
+
+        if (creature.Dk2StateId == ImpCreationRules.FallingState)
+        {
+            height += creature.PosZ;
+            previousHeight += IsWorker(creature) && IsCreationTurn(creature) ? CreationPreviousHeight : creature.LastPosZ;
+        }
+        // A body sinking into a Prison or Combat Pit floor slot, or rising from its rim, is drawn at its own height.
+        if (creature.Dk2StateId == CreatureDeathRules.DyingState || creature.BodySinkState != 0)
+        {
+            height = FloorZ + creature.PosZ;
+            previousHeight = FloorZ + creature.LastPosZ;
+        }
+        int previousX = mover.LastPosX, previousY = mover.LastPosY;
+        if (PortalExitIsRelocation(world, creature))
+        {
+            previousX = posX;
+            previousY = posY;
+            previousHeight = height;
+        }
+
+        return new CreaturePlace(height, previousX, previousY, previousHeight, flying);
+    }
+
     /// <summary>Every creature, in the simulation's own order (which is spawn order).</summary>
     public IEnumerable<CreatureView> Creatures(WorldState world)
     {
@@ -2227,53 +2282,11 @@ public sealed partial class WorldView
             _creatureMeshes.TryGetValue(creature.CreatureTypeId, out AssetRef mesh);
 
             int posX = creature.PosX, posY = creature.PosY;
-            // A carried body stands on its carrier and moves with it. Its own previous point is already this turn's when it
-            // updates after its carrier, so it is drawn between the carrier's points (our choice; DK2's look is not captured).
-            CreatureState mover = creature.CarriedByCreatureId >= 0 && world.CreatureById(creature.CarriedByCreatureId) is { } carrier
-                ? carrier : creature;
-            bool flying = WaterSpeedRules.IsFlying(_database.CreatureById(creature.CreatureTypeId), creature);
-            int height = flying ? FloorZ : CreatureGroundHeight(world,
-                new FpPosition3(new Fp32(posX), new Fp32(posY), new Fp32(FloorZ))).Raw;
-            int previousHeight = flying ? FloorZ : CreatureGroundHeight(world,
-                new FpPosition3(new Fp32(mover.LastPosX), new Fp32(mover.LastPosY), new Fp32(FloorZ))).Raw;
-            // State 75 raises the creature before insertion into the hand (0x0046EA60).
-            if (creature.Dk2StateId == HandRules.PreparationState)
-            {
-                height = previousHeight = 0x2000;
-            }
-
-            // A hand drop's fall (hand-drop-presentation.md section 3): released a tile above the ordinary floor,
-            // drawn down to the fall's height over the drop's turn and onto the ground over the landing's.
-            if (creature.LandingPending)
-            {
-                height = FloorZ + creature.PosZ;
-                previousHeight = FloorZ + creature.LastPosZ;
-            }
-            else if (IsLandingTurn(creature, world.CurrentTick))
-            {
-                previousHeight = FloorZ + creature.LastPosZ;
-            }
-
+            CreaturePlace place = PlaceOf(world, creature);
+            bool flying = place.Flying;
+            int height = place.Height, previousHeight = place.PreviousHeight, previousX = place.PreviousX, previousY = place.PreviousY;
             bool creationJump = IsCreationJump(creature, world.CurrentTick);
-            if (creature.Dk2StateId == ImpCreationRules.FallingState)
-            {
-                height += creature.PosZ;
-                previousHeight += IsWorker(creature) && IsCreationTurn(creature) ? CreationPreviousHeight : creature.LastPosZ;
-            }
             int yaw = (creature.Heading + 1024) & 2047, pitch = 0, roll = 0;
-            // A body sinking into a Prison or Combat Pit floor slot, or rising from its rim, is drawn at its own height.
-            if (creature.Dk2StateId == CreatureDeathRules.DyingState || creature.BodySinkState != 0)
-            {
-                height = FloorZ + creature.PosZ;
-                previousHeight = FloorZ + creature.LastPosZ;
-            }
-            int previousX = mover.LastPosX, previousY = mover.LastPosY;
-            if (PortalExitIsRelocation(world, creature))
-            {
-                previousX = posX;
-                previousY = posY;
-                previousHeight = height;
-            }
             bool meleeAnimation = IsMeleeAnimation(creature, world.CurrentTick);
             bool castAnimation = IsCastAnimation(creature, world.CurrentTick);
             bool trainingAnimation = IsTrainingAnimation(creature);

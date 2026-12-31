@@ -117,6 +117,10 @@ public sealed record CreatureDef
     /// state 193 adds (<c>0x00459C20</c>). Not <c>required</c>: zero leaves it where it was made.</summary>
     public int EntranceOffsetX { get; init; }
 
+    /// <summary>The light the creature carries, file 0xD94, definition <c>+0x597</c> (<c>0x00493D16</c>). Eight shipped
+    /// records have one; the others are all zero.</summary>
+    public KwdLight? Light { get; init; }
+
     /// <inheritdoc cref="EntranceOffsetX"/>
     public int EntranceOffsetY { get; init; }
 
