@@ -242,6 +242,7 @@ namespace DK2.Simulation
             CasinoGamblingFearless = other.CasinoGamblingFearless;
             FearlessUntilTick = other.FearlessUntilTick;
             TortureVoluntary = other.TortureVoluntary;
+            HasBeenConverted = other.HasBeenConverted;
             PortalEntranceTile = other.PortalEntranceTile;
             SeenOnExploredGround = other.SeenOnExploredGround;
             LastDustTile = other.LastDustTile;

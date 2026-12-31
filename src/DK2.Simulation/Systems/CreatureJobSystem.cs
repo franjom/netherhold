@@ -1168,7 +1168,14 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         int healed = CreatureHealthRules.Apply(
             database, definition, creature, JobRules.PrayingHeal(database), creature.OwnerPlayerId);
 
-        if (before.Equals(creature.Anger) && healed == 0)
+        // 0x0047BB73-0x0047BBA2: the mana, the whole of it in the green rate even at the ceiling, and its blue number.
+        int mana = JobRules.PrayingMana(database, definition, creature);
+        ref PlayerState keeper = ref world.Player(creature.OwnerPlayerId);
+        ManaRules.Add(database, ref keeper, new ManaAmount(mana));
+        keeper.OneShotManaGained += mana;
+        CostNumberRules.Show(context, SystemName, creature.OwnerPlayerId, CostNumberRules.PointOf(creature), mana, CostNumberKind.Mana);
+
+        if (mana == 0 && before.Equals(creature.Anger) && healed == 0)
         {
             return;
         }
@@ -1176,7 +1183,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         context.Emit(SystemName, "prayed",
             $"creature={creature.Id} type={definition.Name} " +
             $"player={creature.OwnerPlayerId} calm={JobRules.PrayingCalm(database).Lair} " +
-            $"health=+{healed} anger={creature.Anger.Max} [{creature.Anger}]");
+            $"mana=+{mana} health=+{healed} anger={creature.Anger.Max} [{creature.Anger}]");
     }
 
     /// <summary>One act of the Spectating hook, every fifth turn: its calm, which always

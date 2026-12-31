@@ -35,6 +35,10 @@ public enum CreatureStatId
     /// 100 % at every level shipped, so it scales nothing; applied anyway (eating.md).</summary>
     HungerFill = 9,
 
+    /// <summary>The mana one prayer earns: scales the record's <c>ManaGeneratedByPrayerPerSecond</c>
+    /// (<c>0x0047BAFC</c>).</summary>
+    ManaGeneratedByPrayer = 10,
+
     /// <summary>Experience needed for the next level: 130 % at level 2 rising to <b>1000 %</b> at
     /// 10, against the record's own <c>ExpForNextLevel</c> (3000 for all but the uniques' 2800).</summary>
     ExperienceForNextLevel = 13,

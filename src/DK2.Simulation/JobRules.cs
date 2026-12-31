@@ -244,6 +244,30 @@ public static class JobRules
         return database[VariableTypeId.ModifyCreatureHealthWhilePrayingPerSecond];
     }
 
+    /// <summary>The mana one prayer earns the keeper (<c>0x0047BACD</c>-<c>0x0047BB71</c>): the record's word by
+    /// level, held to a short, and for a creature that has changed owner as much again and
+    /// <see cref="VariableTypeId.PercentageOfManaGainedBySacrificing"/> per cent more. That variable, misnamed in the
+    /// editor, is 0 as shipped, so a converted creature earns double.</summary>
+    public static int PrayingMana(GameDatabase database, CreatureDef definition, CreatureState creature)
+    {
+        int mana = unchecked((short)definition.ManaGeneratedByPrayerPerSecond);
+        if (creature.Level != CreatureLevelRules.FirstLevel)
+        {
+            int percent = CreatureLevelRules.Percent(database, CreatureStatId.ManaGeneratedByPrayer, creature.Level);
+            mana = Math.Clamp(CreatureLevelRules.Scale(mana, percent), short.MinValue, MostPrayingMana);
+        }
+
+        if (creature.HasBeenConverted)
+        {
+            mana += mana * ((ushort)database[VariableTypeId.PercentageOfManaGainedBySacrificing] + 100) / 100;
+        }
+
+        return mana;
+    }
+
+    /// <summary>One below the short's top, as DK2 clamps it (<c>0x0047BB3D</c>).</summary>
+    private const int MostPrayingMana = short.MaxValue - 1;
+
     /// <summary>How long a creature waits between job selections that came to something:
     /// <b>five game seconds</b>, the same expression (<c>5 ×</c> variable 19) in all three
     /// choosers. The shipped <c>MinimumJobDurationSeconds</c> is <b>not</b> it — it reads 15 and a <c>.text</c> scan of its global finds only the loader stub writing it.</summary>

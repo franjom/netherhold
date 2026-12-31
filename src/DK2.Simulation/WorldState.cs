@@ -1623,6 +1623,7 @@ public sealed partial class WorldState
         }
 
         creature.OwnerPlayerId = playerId.Value;
+        creature.HasBeenConverted = true;
         _creaturesByOwnership.Remove(creature);
         _creaturesByOwnership.Insert(0, creature);
     }

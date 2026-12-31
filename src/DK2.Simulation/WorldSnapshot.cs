@@ -767,6 +767,7 @@ public static class WorldSnapshot
             w.Write(c.CasinoGamblingFearless);
             w.Write(c.FearlessUntilTick);
             w.Write(c.TortureVoluntary);
+            w.Write(c.HasBeenConverted);
             w.Write(c.PortalEntranceTile);
             w.Write(c.AttackAbnormalTargets);
             w.Write(c.AttackingId);
@@ -1883,6 +1884,7 @@ public static class WorldSnapshot
                 CasinoGamblingFearless = r.ReadBoolean(),
                 FearlessUntilTick = r.ReadInt64(),
                 TortureVoluntary = r.ReadBoolean(),
+                HasBeenConverted = r.ReadBoolean(),
                 PortalEntranceTile = r.ReadInt32(),
                 AttackAbnormalTargets = r.ReadBoolean(),
                 AttackingId = r.ReadInt32(),

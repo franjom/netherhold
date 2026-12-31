@@ -1253,6 +1253,10 @@ public sealed partial class CreatureState
     /// combat acquisition) do not read it here yet.</summary>
     public bool TortureVoluntary;
 
+    /// <summary><c>HasBeenConverted</c>, <c>+0x3EA</c> bit 4: set by every change of owner (<c>0x0048D1BA</c>) and
+    /// never cleared. Its one reader is the Temple's prayer, which earns such a creature's keeper double mana.</summary>
+    public bool HasBeenConverted;
+
     /// <summary><c>+0x4EB</c>: the portal this creature came out of, as the portal's centre tile,
     /// which holds its tally (<see cref="TileState.EntranceCreaturesGenerated"/>), or -1.
     /// <c>Portal_CreateArrival</c> (<c>0x004DC9A0</c>) stamps it on both arms and nothing else
@@ -1948,6 +1952,7 @@ public sealed partial class CreatureState
         hash.Add(CasinoGamblingFearless);
         hash.Add(FearlessUntilTick);
         hash.Add(TortureVoluntary);
+        hash.Add(HasBeenConverted);
         hash.Add(PortalEntranceTile);
         hash.Add(AttackAbnormalTargets);
         hash.Add(AttackingId);
