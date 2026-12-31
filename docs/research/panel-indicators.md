@@ -39,7 +39,8 @@ as the Heart ring does. At p = 0 and p = 100 it has no area.
 | Research, known item | the research target's slot, state 1 | research percent | catalogue 261 `gui\icons\Gold_Frame` | (1, 1, 1) | 0.4 | unchanged |
 
 Slot state is widget `+0x61`, written by the update callbacks: 0 hidden, 1 normal,
-2 for availability 2 or 4. Only availability 2 replaces the icon with the "tba" art (catalogue
+2 for availability 2, and for a spell, door or trap at 4 too (`0x00411563`, `0x00410ED4`); a room at 4 is in
+state 1 (`0x00410A08`). Only availability 2 replaces the icon with the "tba" art (catalogue
 118 `gui\rooms\tba`, 119 `gui\traps\w-tba`, 120 `gui\spells\s-tba`); availability 4 keeps
 the real icon. The research and manufacture wedges need a non-zero p. The recharge wedge needs
 p ≠ 100 and is drawn at p = 0 too (the branch is `angle != 3π || p == 0`), with no area. Colour triples are the float RGB block passed by pointer.
@@ -148,7 +149,7 @@ Drawn in the shared tail of 0x00412FC0 (0x00413E4F..0x00414079) for any slot kin
 | Flash | FlashButton names the slot | tint `0x323232` + 4 GSparkle | 7 / 1 | yes ([tab-alerts.md](tab-alerts.md)) |
 | Hover | state 1, widget `+0x49` ≠ 0 | 121 `gui\icons\hilight` with render flag 8, or 262 `gui\icons\hilight-2` without it for an upgraded spell | 4 | yes (not `hilight-2`) |
 | Selected | the slot is the current tool | widget art `+0x30` (+1 for a trap): 174 room, 175 spell, 176 door, 177 trap | 5 | yes |
-| Slash | room availability 4 | 235 `gui\icons\slash` | 3 | no |
+| Slash | room availability 4 | 235 `gui\icons\slash` | 3 | yes |
 
 Catalogue names are from the 69-byte catalogue records at 0x006A7DF0 (index × 69, name at `+4`;
 minimap-rendering.md). The runtime array at interface `+0x12B6` uses 27-byte entries, with the
@@ -180,8 +181,8 @@ owner-comparison item that page leaves.
 - **Presentation.** `BottomPanelProgress` (`src/DK2.Presentation/BottomPanelIndicators.cs`) holds
   the three percent functions in DK2's integer arithmetic. `BottomPanelView.Capture` sets
   `BottomPanelChoice.Indicators`, a `BottomPanelSlotIndicators` of three nullable percents and a
-  state-2 flag (availability 2 or 4; the wedge is cut from the slot's own icon). They are three fields, not one kind, because a spell can recharge while its upgrade
-  is the research target. State 1 is `Selectable`; state 2 is a visible slot at availability 2 or 4.
+  state-2 flag (the wedge is cut from the slot's own icon). They are three fields, not one kind, because a spell can recharge while its upgrade
+  is the research target. State 1 is `InStateOne`; state 2 any other visible slot.
   The recharge percent is set at p = 0 too, since the grey tint and the skipped flash apply there.
   Tests: `BottomPanelIndicatorsTests`.
 - **Panel.** `BottomPanelHud` (ADR-0805) emits the sector as a draw; `HudSector.Fan` builds the fan and

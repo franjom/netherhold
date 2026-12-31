@@ -371,7 +371,7 @@ creature (HYPOTHESIS: DK2's hand is a save-under software cursor, [0x005DC120](f
 height x 200 / 480 x the HUD factor, to follow our uniform hand (ART_DIRECTION section 13), where DK2's hand is
 width / 640 across and height / 480 down (`0x0040C710`), 200 mesh pixels per hand pixel across and about 267 down at
 16:9; ours matches the horizontal ratio only; triangles are sorted far to near by depth, the smaller nearer (HYPOTHESIS);
-the mesh is unlit; the object arm and the unique variant are not built; ours keeps the HoldThing sprite over a
+the mesh is unlit; ours keeps the HoldThing sprite over a
 pickup target, where the dangle is hidden (Q897). Seen in Godot captures only; not owner-confirmed.
 
 ## Refused drop feedback (STRONGLY INFERRED, binary 2026-10-29)

@@ -172,6 +172,7 @@ anchor value 4, [0x00528570](functions/00528570.md), so their top is 108 above m
 | 88 | 142 mt-exit | [0x00424790](functions/00424790.md) | dismiss (bit 4) and close menu40 |
 | 264 | 167 mt-tick | none | close menu40 (record `+0x12` close flag) |
 | 440 | 133 mt-goto | [0x00424720](functions/00424720.md) | camera to the message location |
+| 88, Query mode only | 167 mt-tick | [0x00424710](functions/00424710.md) | cancel the tool, which ends the query (`0x00691F68`) |
 
 The goto button shows only when [0x004C4BE0](functions/004C4BE0.md) gives the
 record a valid location ([0x00424660](functions/00424660.md)): per type, tile
