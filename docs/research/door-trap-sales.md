@@ -47,6 +47,36 @@ the command does not bypass ownership merely by supplying coordinates.
 
 ## Scope
 
-Q702's refund and drag-dispatch questions are answered by the binary.
-Door/trap sale commands remain unimplemented in the remake; this research
-does not claim a completed sale feature or native observation.
+Built at version 674: `ThingSaleRules`, `ThingSaleSystem`, the press in `PlayerInput`, the cursor in
+`PlacementCursor.Sell`. No native play observation.
+
+## The sale's steps
+
+The only refusal is "no door or trap of that owner on the tile": health, lock and construction are not asked.
+
+1. Door: for an unbuilt one, its order and blueprint go (below). Then the refund floats at the thing (`0x0050FB70`)
+   and is paid. A Secret Door loses its marker and its tile's navigation byte becomes floor at once
+   (`0x004C37E9`, `0x004C37F2`), while the door itself stays shut.
+2. Trap: sound `0xF4`, the refund, then the order and blueprint of an unbuilt one.
+3. Both: health becomes 0 (slot `+0x20`, `0x004B2AD0`), so the thing dies in its own update and goes that turn. A
+   built one asks its death effect, as a destroyed one does.
+
+An unbuilt thing's sale takes the FIRST order of its type off the ring (`0x005069E0`), not one tied to it. The
+manufacture points go only when that order was the one being made.
+
+The hover looks for the trap before the door (`0x0040B727`-`0x0040B77B`), the press for the door first. On
+a tile with both, the price shown would be the trap's and the thing sold the door; whether a tile can hold both was not checked.
+
+## Suspected DK2 defects, built as they are
+
+- Two presses in one turn pay twice: the sale does not ask whether the thing is already at health 0.
+- An Imp that arrives with the crate in the turn of the sale finishes the thing and uses the crate up; it then dies.
+- A full ring of 128 orders reads as empty to the removal, so the order stays.
+
+## A thing at health 0 is still struck
+
+Until the turn's removal pass, shots (`0x004B585C`), blows (`0x00498ED5`, a slot that always says yes) and boulders
+(`0x004A0ACE`) go on striking a built one that was sold or killed; a shot asks also that a door is shut. The blows are
+paid and counted nowhere. Two oddities follow, built as suspected DK2 defects: a boulder still sets off a trap already
+refunded, which takes its mana (`0x004A7D90`), and a thing struck below 0 gives the boulder strength back
+(`0x004A0C1D`, `0x004A0DDB`; the door's arm `0x004A0A30`).

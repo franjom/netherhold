@@ -67,7 +67,7 @@ thing's `+0xF7`, which is its definition pointer. Handles are `+0x2E` and `+0x32
 | door `0xEB` | the Magic Door's own shot, `0x004A642B`, in the category of the trap definition the door names | STRONGLY INFERRED site | built in `MagicDoorRules` (asked only when the category is nonempty; the shipped trap names none, so it is silent) |
 | trap `0xEB` | [0x004A80E0](functions/004A80E0.md) at `0x004A82C2`, `0x004A830E`: after the shot is made. Every shot but the Alarm's (id 13) asks it once; the Alarm's asks it for a creature target of the local player, and again when the trap is the local player's | STRONGLY INFERRED | `TrapRules.RequestFireSound` (the Alarm's two as `ViewerOnlyFor` the target's owner and the trap's) |
 | trap `0xF4` | [0x004A7B20](functions/004A7B20.md) at `0x004A7B48`: first, for every removed trap, built or not | STRONGLY INFERRED | `TrapRules.Remove` |
-| trap `0xF4`, `0xF5` of a sale | [0x004C3A20](functions/004C3A20.md) at `0x004C3A99`, `0x004C3B2A` | STRONGLY INFERRED sites | waits: ours has no trap sale; no trap category holds `0xF5` |
+| trap `0xF4`, `0xF5` of a sale | [0x004C3A20](functions/004C3A20.md) at `0x004C3A99`, `0x004C3B2A` | STRONGLY INFERRED sites | `0xF4` built (`ThingSaleRules.SellTrap`); no trap category holds `0xF5` |
 | trap `0xF2` | [0x004A7940](functions/004A7940.md) at `0x004A7AF1` | STRONGLY INFERRED site; silent | nothing |
 | `0xED`, `0xF3` | `0x004A8C1F`, `0x004C360D`, `0x004C39C9` | silent: no `SFX.map` holds either | nothing |
 

@@ -383,7 +383,7 @@ Unaffected: whether a room's *effect* needs more than capacity is not tested her
 - **Ordering:** `RoomSellSystem` runs **before** `RoomBuildSystem`, so a keeper can sell one room to afford another on the same tick. Within a command, tiles are sold one at a time and each refund is banked before the next tile goes, so a keeper selling their whole treasury runs out of somewhere to put the money at a point the run can name.
 **Consequences.**
 - **Gold on a sold treasury tile is CONFIRMED and was half implemented.** The owner: the gold **drops onto the claimed floor tile that replaces the store** and comes off the keeper's spendable total until somebody fetches it. Two of the three were reproduced — the tile reverts and the total falls by exactly that much, so the *economy* of a sale is right — and the pile waited for objects (Q31; ADR-0055). The run reports `gold_displaced`, and a refund with nowhere to go `refund_lost`.
-- Door/trap refund and hand dispatch are read in `door-trap-sales.md` (Q702); their sale commands remain unimplemented.
+- Door/trap refund and hand dispatch are read in `door-trap-sales.md` (Q702); built at version 674.
 - **Selling a bridge was known wrong, and the data was why** (Q64): a wooden bridge's destroyed type is Claimed Path like every other room terrain, so selling a bridge over water left walkable floor where there should be water. Reproduced as the data had it rather than special-cased, and the event named it; answered the same day by ADR-0031.
 - Selling is **instant**; in DK2 an imp walks over and dismantles the tile, the same missing worker job as building (Q24).
 - The harness gained a sell command, and `scenarios/rooms/sell_a_room_back.yaml` (`rooms-sell-a-room-back-001`) runs the whole thing, including a dungeon heart being refused in the middle of a selection.
@@ -13376,8 +13376,8 @@ whole-level `QueueBlueprints`.
 
 **Consequences.** A level that authors a crate after its door blueprints orders one crate more than
 before; no shipped level authors a player-3 crate beside its blueprints (Level6a's three blueprints
-queue three orders either way). Ours still has no door or trap sale, the only path that removes an
-order (Q668).
+queue three orders either way). The door and trap sale, the only path that removes an order (Q668), was
+built at version 674.
 
 Tests: `BlueprintPlacementTests.AnOrderLeftByADestroyedBlueprintIsNotCountedAsACrate`,
 `ManufactureTests.AnAuthoredDoorBlueprintCountsTheCratesLoadedBeforeIt`.
