@@ -10,10 +10,9 @@ namespace DK2.Simulation.Systems;
 /// <summary>A creature that steps into an enemy's Torture Chamber holding one of its allies
 /// frees it: the contact test <c>0x004E8660</c> and state 134 (ADR-0201, <see cref="RescueRules"/>).
 /// In a Prison it breaks the door open in 122 (ADR-0229, <see cref="JailBreakRules"/>).</summary>
-/// <remarks>Ours, stated: the contact test runs for an idle creature or one holding a state
-/// id, not for one still on our own activities (combat, leaving, fleeing), as the busy
-/// creature is refused elsewhere; the 134 walk goes onto the victim's tile. The freed victim
-/// is let go as a captive dropped off a device is: its own side's, idle.</remarks>
+/// <remarks>Ours, stated: a possessed creature is left out, and one already
+/// <see cref="CreatureActivity.Rescuing"/> is not asked again (Q1941); the 134 walk goes onto the
+/// victim's tile. The freed victim is let go as a captive dropped off a device is: its own side's, idle.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/state-category-hooks.md")]
 public sealed class RescueSystem : ISimulationSystem
 {
@@ -62,25 +61,25 @@ public sealed class RescueSystem : ISimulationSystem
             }
 
             creature.ContactTileIndex = here;
-            // 0x004E8660's Library arm: anyone not researching disturbs it (ADR-0397), behind the call's
-            // own gates at 0x0048A844: not dying and holding no place. The rescue arms above lack them.
-            if (!creature.HeldPlace.IsHeld && !CreatureDeathRules.IsDown(creature)
-                && RoomIndex.RoomAt(world, database, here) is { } room && room.Definition.TypeId == RoomTypeId.Library
+            // The call's own gate at 0x0048A844: a creature with a place in a room is not asked. One dying is left
+            // out above.
+            if (creature.HeldPlace.IsHeld)
+            {
+                continue;
+            }
+
+            // 0x004E8660's Library arm: anyone not researching disturbs it (ADR-0397).
+            if (RoomIndex.RoomAt(world, database, here) is { } room && room.Definition.TypeId == RoomTypeId.Library
                 && ResearchStep.ResolvedCategory(creature) != CreatureStateCategory.Research)
             {
                 ResearchStep.Disturb(context, SystemName, room, creature);
             }
 
-            if (MayStart(creature) && RescueRules.StateFor(world, database, creature, here) is int state)
+            if (RescueRules.StateFor(world, database, creature, here) is int state)
             {
                 Start(context, creature, state);
             }
         }
-    }
-
-    private static bool MayStart(CreatureState creature)
-    {
-        return creature.Activity is CreatureActivity.Idle or CreatureActivity.AtWork or CreatureActivity.GoingToJob;
     }
 
     private static void Start(SimulationContext context, CreatureState creature, int state)

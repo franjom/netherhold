@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -12,6 +13,7 @@ namespace DK2.Simulation.Tests;
 /// and the release <c>0x004E2E70</c> (ADR-0229, <c>jail-break.md</c>).</summary>
 public sealed class JailBreakTests
 {
+    private const int TravelToPoint = 6, Approaching = 8, Fleeing = 203;
     private const byte Keeper = 4;
     private const byte Hero = PlayerIds.Good;
     private const byte Rival = 5;
@@ -271,6 +273,34 @@ public sealed class JailBreakTests
         Assert.False(JailBreakRules.IsEscaping(visitor));
         Assert.False(prison.IsInterior(Index(world, visitor.Tile)));
         Assert.Equal(CreatureStateMachine.Idle, visitor.Dk2StateId);
+    }
+
+    /// <summary>Q1940: 0x004E8722-0x004E8754 refuses only a captive's states (14), a fight (22) and a creature already
+    /// at 122 or bound for it.</summary>
+    [Theory]
+    [InlineData(ThreatFleeRules.FledState, 0, true)]
+    [InlineData(TravelToPoint, ThreatFleeRules.FledState, true)]
+    [InlineData(TravelToPoint, 169, true)]
+    [InlineData(TravelToPoint, 92, true)]
+    [InlineData(TravelToPoint, 131, true)]    // a device's state is the other arm's
+    [InlineData(TravelToPoint, 116, false)]
+    [InlineData(Approaching, 200, false)]
+    [InlineData(Fleeing, 0, false)]
+    [InlineData(ThreatFleeRules.FledState, JailBreakRules.BreakingOutState, false)]   // the word is read whatever the state
+    public void ACreatureBreaksOffAllButCaptivityAndAFightToBreakIn(int state, int behind, bool breaksIn)
+    {
+        (GameDatabase db, WorldState world) = World();
+        Prisoner(db, world, Hero, Cell);
+        var sim = new GameSimulation(db, world, seed: 42, [new RescueSystem()]);
+        CreatureState hero = Rescuer(db, world);
+        sim.Tick();
+        hero.Dk2StateId = state;
+        hero.UtilityNewState = behind;
+
+        StepOnto(hero, Rim);
+        sim.Tick();
+
+        Assert.Equal(breaksIn ? JailBreakRules.BreakingOutState : state, hero.Dk2StateId);
     }
 
     [Fact]

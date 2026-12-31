@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -13,6 +14,7 @@ namespace DK2.Simulation.Tests;
 /// enemy's chamber that holds an ally on a device; 134 frees it.</summary>
 public class RescueTests
 {
+    private const int TravelToPoint = 6, Approaching = 8, Withdrawn = 202, Fleeing = 203;
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Hero = PlayerIds.Good;
     private const byte GoblinId = 7;
@@ -229,6 +231,54 @@ public class RescueTests
         hero.PosY = CreatureState.CentreOf(Inside.Y - 1);
         sim.Tick();
         Assert.Equal(CreatureActivity.Rescuing, hero.Activity);
+    }
+
+    /// <summary>Q1940: 0x004E880D-0x004E8821 refuses only a creature on a device (15) or fighting (22), the state behind
+    /// a walk counted; what else it was at, it breaks off.</summary>
+    [Theory]
+    [InlineData(ThreatFleeRules.FledState, 0, true)]
+    [InlineData(TravelToPoint, ThreatFleeRules.FledState, true)]
+    [InlineData(TravelToPoint, 169, true)]    // marching with its party
+    [InlineData(TravelToPoint, 92, true)]     // to its food
+    [InlineData(TravelToPoint, 116, true)]    // a Prison's state is the other arm's
+    [InlineData(TravelToPoint, 131, false)]
+    [InlineData(Approaching, 200, false)]
+    [InlineData(Fleeing, 0, false)]
+    [InlineData(TravelToPoint, Withdrawn, false)]
+    public void ACreatureBreaksOffAllButTortureAndAFightToRescue(int state, int behind, bool rescues)
+    {
+        GameDatabase db = Db;
+        (WorldState world, CreatureState _) = World(db);
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 42, [new RescueSystem()]);
+        sim.ObserveWith(sink);
+        CreatureState hero = Rescuer(db, world, Hero, RescueRules.FreesFriendsFlag);
+        sim.Tick();
+        hero.Dk2StateId = state;
+        hero.UtilityNewState = behind;
+
+        StepInside(world, hero);
+        sim.Tick();
+
+        Assert.Equal(rescues, sink.Events.Any(e => e.Kind == "rescue_started"));
+        Assert.Equal(rescues ? RescueRules.RescuingState : state, hero.Dk2StateId);
+    }
+
+    /// <summary>0x0048A844: a creature with a place in a room is not asked.</summary>
+    [Fact]
+    public void ACreatureHoldingAPlaceDoesNotRescue()
+    {
+        GameDatabase db = Db;
+        (WorldState world, CreatureState _) = World(db);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        CreatureState hero = Rescuer(db, world, Hero, RescueRules.FreesFriendsFlag);
+        sim.Tick();
+        hero.HeldPlace = new RoomPlace(Index(world, Door), 1);
+        StepInside(world, hero);
+        sim.Tick();
+
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "rescue_started");
     }
 
     [Fact]

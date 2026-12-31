@@ -103,8 +103,9 @@ public static class JailBreakRules
     }
 
     /// <summary><c>0x004E8660</c>'s Prison arm, for a creature already past the flag and worker tests:
-    /// an occupied Prison of a keeper it is not allied with (or the neutral player's), itself not a
-    /// captive, not already breaking out and not fighting, with an ally held there.</summary>
+    /// an occupied Prison of a keeper it is not allied with (or the neutral player's), itself not in a
+    /// captive's state, not already breaking out and not fighting, with an ally held there. Whatever else it
+    /// is at, it breaks off (<c>0x004E8722</c>-<c>0x004E8754</c>).</summary>
     public static bool StartsABreakOut(WorldState world, GameDatabase database, CreatureState rescuer, RoomInstance room)
     {
         if (room.Definition.TypeId != RoomTypeId.Prison)
@@ -117,17 +118,12 @@ public static class JailBreakRules
             return false;
         }
 
-        if (PrisonRules.HasKeeperBinding(rescuer))
+        if (NeedRules.ResolvedCategory(rescuer) is CreatureStateCategory.Prison or CreatureStateCategory.Combat)
         {
             return false;
         }
 
         if (rescuer.Dk2StateId == BreakingOutState || rescuer.UtilityNewState == BreakingOutState)
-        {
-            return false;
-        }
-
-        if (Combat.CombatRules.Preoccupied(rescuer))
         {
             return false;
         }

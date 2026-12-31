@@ -81,6 +81,12 @@ public static class RescueRules
             return null;
         }
 
+        // 0x004E880D-0x004E8821: a creature on a device or fighting does not; any other breaks off what it is at.
+        if (NeedRules.ResolvedCategory(creature) is CreatureStateCategory.Torture or CreatureStateCategory.Combat)
+        {
+            return null;
+        }
+
         return AlliedVictims(world, database, creature, room).Any() ? RescuingState : null;
     }
 
