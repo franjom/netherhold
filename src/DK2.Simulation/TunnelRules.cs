@@ -361,7 +361,7 @@ public static class TunnelRules
     /// that leaves its tile standing ends at the poll that strikes, so a tile takes a first cycle and then
     /// a strike a turn. True when the action has ended.</summary>
     /// <remarks>Ours strikes through the work queue, so the retest applies the strike to a copy of the
-    /// tile; another worker's strike queued on it this turn is not seen.</remarks>
+    /// tile, without the world's books (Q1432); another worker's strike queued on it this turn is not seen.</remarks>
     private static bool PollDig(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         ref TunnelRecord t = ref creature.Tunnel;
@@ -375,7 +375,7 @@ public static class TunnelRules
                 TileWorkStrike strike = work == TileWorkKind.Dig && creature.CreatureTypeId != Combat.CombatRules.ImpCreatureTypeId
                     ? TileWorkStrike.NonImpDig : TileWorkStrike.None;
                 context.World.QueueWork(new TileWorkOrder(index, work, creature.OwnerPlayerId, creature.Id, Strike: strike));
-                TileWorkRules.Apply(context.World, context.Database, ref tile, work, creature.OwnerPlayerId,
+                TileWorkRules.Apply(context.Database, ref tile, work, creature.OwnerPlayerId,
                     TileWorkSystem.EfficiencyOf(context, creature.Id), strike: strike);
                 standing = StrikeKind(context, creature, tile) is not null;
             }

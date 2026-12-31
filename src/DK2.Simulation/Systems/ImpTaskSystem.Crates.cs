@@ -485,10 +485,10 @@ public sealed partial class ImpTaskSystem
         return to == creature.Tile || Flooded(grid, creature).Reaches(to);
     }
 
-    /// <summary>The imp's pick-up <c>0x0048B4A0</c> refuses while it holds something.</summary>
+    /// <summary>The imp's pick-up <c>0x0048B4A0</c> refuses while it holds something; gold is not in that slot.</summary>
     private static bool CanTakeACrate(CreatureState creature)
     {
-        return creature.CarriedObjectId < 0 && creature.CarriedCreatureId < 0 && creature.GoldHeld <= 0;
+        return creature.CarriedObjectId < 0 && creature.CarriedCreatureId < 0;
     }
 
     /// <summary>For a crate going home: a random tile of the nearest Workshop with space that no

@@ -140,15 +140,18 @@ public class KeeperBridgeTests
         Assert.Equal([North(1)], again.Tiles);
     }
 
+    /// <summary>The wrapper <c>0x004C5B40</c> skips the money test and the debit when one tile's price exceeds the money (Q2615).</summary>
     [Fact]
-    public void ShortOfGoldOursWaits_WhereDK2WouldBuildTheSpanFree()
+    public void ShortOfGoldTheSpanIsLaidFree()
     {
         WorldState world = Corridor(KeeperWorld.Water, 1);
         world.Tile(KeeperWorld.HeartAt).GoldHeld = 199; // a Wooden Bridge tile costs 200
         KeeperAI keeper = Walking(North(1), North(6));
 
-        Assert.Empty(keeper.Think(Db, world));
-        Assert.Equal(North(1), keeper.State.DigRoomAtCurrent);
+        Sim(world).Tick(new InputFrame(keeper.Think(Db, world)));
+
+        Assert.NotEqual(KeeperWorld.Water, world.Tile(North(1)).TerrainId);
+        Assert.Equal(199, world.Tile(KeeperWorld.HeartAt).GoldHeld);
     }
 
     /// <summary>The whole crossing through the simulation: spans in tile order, each touching the

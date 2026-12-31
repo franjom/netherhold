@@ -8,9 +8,10 @@ using DK2.Data.Model;
 namespace DK2.Simulation.Commands;
 
 /// <summary>
-/// Selects immediate builder calls or the player's queued rectangle wave.
+/// Selects immediate builder calls, the player's queued rectangle wave, or the computer keeper's one-tile
+/// wrapper (<c>0x004C5B40</c>), which lays a tile its keeper cannot pay for free of charge (Q2615).
 /// </summary>
-public enum RoomBuildMode { Direct, PlayerWave }
+public enum RoomBuildMode { Direct, PlayerWave, ComputerKeeper }
 
 /// <summary>Builds paid room tiles directly, or queues a player's rectangle from raw press/release corners.</summary>
 public sealed record BuildRoomCommand(PlayerId PlayerId, RoomTypeId RoomId, IReadOnlyList<TilePos> Tiles)
@@ -19,7 +20,13 @@ public sealed record BuildRoomCommand(PlayerId PlayerId, RoomTypeId RoomId, IRea
     public RoomBuildMode Mode { get; init; }
     public TilePos Press { get; init; }
     public TilePos Release { get; init; }
-    /// <summary>Immediate tile-builder input for computer keepers and scenario setup.</summary>
+    /// <summary>One tile ordered by a computer keeper's task 3 or 7.</summary>
+    public static BuildRoomCommand ByComputerKeeper(PlayerId playerId, RoomTypeId roomId, TilePos tile)
+    {
+        return new BuildRoomCommand(playerId, roomId, [tile]) { Mode = RoomBuildMode.ComputerKeeper };
+    }
+
+    /// <summary>Immediate tile-builder input for scenario setup and log replays.</summary>
     public static BuildRoomCommand At(PlayerId playerId, RoomTypeId roomId, params TilePos[] tiles)
     {
         return new BuildRoomCommand(playerId, roomId, tiles);

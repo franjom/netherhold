@@ -250,7 +250,7 @@ public sealed partial class ImpTaskSystem
                 if (TileWorkRules.IsDiggableWall(context.Database.TerrainById(tile.TerrainId)))
                 {
                     world.QueueWork(new TileWorkOrder(creature.TargetTileIndex, TileWorkKind.Dig,
-                        creature.OwnerPlayerId, creature.Id, Strike: TileWorkStrike.DiggableWallGuard));
+                        creature.OwnerPlayerId, creature.Id, Strike: TileWorkStrike.DiggableWallGuard | TileWorkRules.DigStrikeOf(creature)));
                     creature.ActionHandlerDone = true;
                 }
                 else

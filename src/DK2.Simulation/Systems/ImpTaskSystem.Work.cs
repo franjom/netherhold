@@ -213,7 +213,8 @@ public sealed partial class ImpTaskSystem
         }
 
         context.World.QueueWork(new TileWorkOrder(
-            creature.TargetTileIndex, creature.TargetWork, creature.OwnerPlayerId, creature.Id));
+            creature.TargetTileIndex, creature.TargetWork, creature.OwnerPlayerId, creature.Id,
+            Strike: TileWorkRules.DigStrikeOf(creature)));
         // The dig and mining handlers return done after their strike (0x00496E00, 0x004971D0).
         creature.ActionHandlerDone = true;
         creature.TimerTicks = WorkCadence.AfterApplication(

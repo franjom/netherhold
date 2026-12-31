@@ -37,16 +37,17 @@ public sealed class ImpSecretDoorTests
 
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Rival = Keeper + 1;
+    private const byte Dwarf = 91;
     private static readonly TilePos DoorTile = new TilePos(4, 2);
 
-    private static (GameSimulation Sim, CreatureState Imp, DoorState Door, ListEventSink Events) Start(bool timed = false)
+    private static (GameSimulation Sim, CreatureState Imp, DoorState Door, ListEventSink Events) Start(bool timed = false, bool dwarf = false)
     {
-        GameDatabase fixture = Dk2TerrainFixture.Database();
+        GameDatabase fixture = Dk2TerrainFixture.Database(Dk2TerrainFixture.Imp() with { CreatureId = Dwarf, Name = "Dwarf" });
         var art = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
         art[5] = new CreatureAnimationTiming { ResourceType = 6, Flags = CreatureAnimationFlags.Present,
             FrameCount = 15, FramesPerSecond = 20 };
         var db = new GameDatabase(fixture.Terrain.Values, fixture.Rooms.Values,
-            fixture.Creatures.Values.Select(c => timed && c.CreatureId == Dk2TerrainFixture.ImpCreatureId
+            fixture.Creatures.Values.Select(c => timed && c.CreatureId is Dk2TerrainFixture.ImpCreatureId or Dwarf
                 ? c with { ArtSlots = art } : c), fixture.Variables, objects: fixture.Objects.Values,
             doors: [new DoorDef { DoorId = 5, Name = "test secret door", Flags = DoorFlags.Secret,
                 Health = 400, GoldCost = 0, ManufactureRequired = 0 }]);
@@ -58,7 +59,7 @@ public sealed class ImpSecretDoorTests
         {
             X = DoorTile.X, Y = DoorTile.Y, PlayerId = Rival, DoorId = 5, Unknown_0011 = new byte[3],
         }]);
-        CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(3, 2));
+        CreatureState imp = world.SpawnCreature(db, dwarf ? Dwarf : Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(3, 2));
         var sim = new GameSimulation(db, world, 99, [new TileTagSystem(), new CreatureMovementSystem(), new ImpTaskSystem()]);
         var events = new ListEventSink();
         sim.ObserveWith(events);
@@ -332,10 +333,13 @@ public sealed class ImpSecretDoorTests
         Assert.DoesNotContain(crate, sim.World.Objects);
     }
 
-    [Fact]
-    public void TheSingleDigActionStillStrikesWhenTheFlaggedTileIsADiggableWall()
+    /// <summary>An Imp strikes at the wall owner's rate, a keeper's Dwarf at any other digger's (<c>0x00496E5B</c>, Q1435).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSingleDigActionStillStrikesWhenTheFlaggedTileIsADiggableWall(bool dwarf)
     {
-        (GameSimulation? sim, CreatureState? imp, DoorState _, ListEventSink? events) = Start(timed: true);
+        (GameSimulation? sim, CreatureState? imp, DoorState _, ListEventSink? events) = Start(timed: true, dwarf);
         sim.World.Tile(DoorTile).TerrainId = Dk2TerrainFixture.Rock;
         sim.World.Tile(DoorTile).Health = 30000;
         sim.World.Tile(DoorTile).SecretDoorTasks = PlayerMask.None.With(Keeper);
@@ -350,7 +354,9 @@ public sealed class ImpSecretDoorTests
 
         sim.Tick();
         int afterStrike = sim.World.Tile(DoorTile).Health;
-        Assert.InRange(afterStrike, 1, 29999);
+        Assert.Equal(dwarf
+            ? TileWorkRules.NonImpDigPerApplication(sim.Database, EfficiencyRules.BaseModifier)
+            : TileWorkRules.PerApplication(sim.Database, TileWorkKind.DigEnemyWall), afterStrike - 30000);
         for (int i = 0; i < 20 && !events.Events.Any(e => e.Kind == "secret_door_revealed"); i++)
         {
             sim.Tick();

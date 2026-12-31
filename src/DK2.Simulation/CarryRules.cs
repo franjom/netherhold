@@ -32,9 +32,9 @@ public static class CarryRules
     }
 
     /// <summary>Whether <paramref name="worker"/> may carry <paramref name="body"/>. A carrier
-    /// carries one thing, DK2's imp having one carry slot: a worker already holding a body is not
-    /// offered another, and one with gold in its hands is running to a treasury (Q31,
-    /// ADR-0018).</summary>
+    /// carries one thing, DK2's imp having one carry slot (<c>+0x3C3</c>): a worker already holding a
+    /// body is not offered another. Gold is its purse and stops nothing: only the gold kinds 7 and 15 ask
+    /// about it (<c>0x00468610</c>, <c>0x0046874A</c>; Q1409).</summary>
     public static bool CanCarry(CreatureDef definition, CreatureState worker, CreatureState body)
     {
         if (!((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker))
@@ -48,11 +48,6 @@ public static class CarryRules
         }
 
         if (worker.CarriedCreatureId >= 0)
-        {
-            return false;
-        }
-
-        if (worker.GoldHeld > 0)
         {
             return false;
         }

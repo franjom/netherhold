@@ -177,9 +177,10 @@ public class KeeperRoomTaskTests
         Assert.Equal(expected.Sum(), new KeeperView(Db, world, Keeper).OwnRooms.Single(r => r.Definition.TypeId == RoomTypeId.Lair).TileIndices.Count);
     }
 
-    /// <summary>Ours: the tile the gold in hand does not cover is asked for and waited on.</summary>
+    /// <summary>Task 3 asks for no gold (<c>0x004FD56E</c>): a tile the money does not cover is laid free by the wrapper
+    /// <c>0x004C5B40</c>, and the cursor goes on (Q2615).</summary>
     [Fact]
-    public void ATileTheGoldDoesNotCoverHoldsTheCursor()
+    public void ATileTheGoldDoesNotCoverIsLaidFree()
     {
         WorldState world = World();
         foreach (TilePos t in new RoomSite(new TilePos(14, 9), 3, 3).Tiles())
@@ -191,8 +192,12 @@ public class KeeperRoomTaskTests
         world.Tile(KeeperWorld.HeartAt).GoldHeld = (2 * price) - 1;
         KeeperAI keeper = AtTask(KeeperTask.PlaceRoom, speed: 5);
 
-        Assert.Equal(2, keeper.Think(Db, world).OfType<BuildRoomCommand>().Count());
-        Assert.Equal(new TilePos(15, 11), keeper.State.DigRoomAtCurrent);
+        IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
+        Assert.Equal(3, commands.OfType<BuildRoomCommand>().Count());
+        new GameSimulation(Db, world, 1, [new RoomBuildSystem()]).Tick(new InputFrame(commands));
+
+        Assert.Equal(3, new KeeperView(Db, world, Keeper).OwnRooms.Single(r => r.Definition.TypeId == RoomTypeId.Lair).TileIndices.Count);
+        Assert.Equal(price - 1, world.Tile(KeeperWorld.HeartAt).GoldHeld);
     }
 
     /// <summary>Another player's creature on its feet stops a tile going down (<c>0x0044F800</c>) and the

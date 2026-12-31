@@ -429,7 +429,7 @@ public sealed partial class ImpTaskSystem
     {
         WorldState world = context.World;
 
-        if (creature.CarriedCreatureId >= 0 || creature.GoldHeld > 0)
+        if (creature.CarriedCreatureId >= 0)
         {
             return false;
         }

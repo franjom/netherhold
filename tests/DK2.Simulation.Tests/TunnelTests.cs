@@ -191,6 +191,27 @@ public class TunnelTests
         Assert.Equal([6L, 1L], strikes.Zip(strikes.Skip(1), (a, b) => b - a));
     }
 
+    /// <summary>DK2 changes a broken wall's terrain once (<c>0x004531EF</c>), so its keeper loses that wall's mana gain
+    /// once; the dig's own retest books nothing (Q1432).</summary>
+    [Fact]
+    public void ABrokenKeepersWallCostsItsManaGainOnce()
+    {
+        GameDatabase basis = Dk2TerrainFixture.Database();
+        var db = new GameDatabase(basis.Terrain.Values.Select(t => t.TerrainId == Dk2TerrainFixture.ReinforcedWall ? t with { ManaGain = 5 } : t),
+            basis.Rooms.Values, basis.Creatures.Values, basis.Variables, objects: basis.Objects.Values);
+        (_, WorldState world) = Walled(db);
+        world.Tile(4, 6).TerrainId = Dk2TerrainFixture.ReinforcedWall;
+        world.Tile(4, 6).OwnerPlayerId = Keeper;
+        world.Tile(4, 6).Health = 1;
+        world.Player(Keeper).TerrainManaGainPerSecond = 50;
+        Hero(db, world, Worker, new TilePos(3, 6));
+        (GameSimulation sim, _) = Simulation(db, world);
+
+        Assert.True(RunUntil(sim, () => world.Tile(4, 6).TerrainId != Dk2TerrainFixture.ReinforcedWall, 200));
+
+        Assert.Equal(45, world.Player(Keeper).TerrainManaGainPerSecond);
+    }
+
     private static GameDatabase WithDwarfDigArt()
     {
         GameDatabase basis = Dk2TerrainFixture.Database();

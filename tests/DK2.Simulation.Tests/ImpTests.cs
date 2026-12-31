@@ -584,6 +584,34 @@ public class ImpTests
         Assert.Equal(new long[] { 2, 6, 7, 8, 9 }, hits.Select(t => t - entered));
     }
 
+    /// <summary>A keeper's Dwarf is a worker too, but any digger other than an Imp strikes every wall at six times the
+    /// own-wall rate (<c>0x00496E5B</c>-<c>0x00496EEC</c>; Q1435).</summary>
+    [Theory]
+    [InlineData(Dk2TerrainFixture.Rock, 0)]
+    [InlineData(Dk2TerrainFixture.ReinforcedWall, 3)]
+    public void AKeepersDwarfDigsAtTheRateOfAnyDiggerButTheImp(byte terrain, byte owner)
+    {
+        const byte dwarf = 91;
+        GameDatabase database = Dk2TerrainFixture.Database(Dk2TerrainFixture.Imp() with { CreatureId = dwarf, Name = "Dwarf" });
+        var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        world.SpawnCreature(database, dwarf, Keeper, new TilePos(2, 2));
+        ref TileState wall = ref world.Tile(4, 2);
+        (wall.TerrainId, wall.OwnerPlayerId, wall.Health) = (terrain, owner, 60000);
+        var sim = new GameSimulation(database, world, 99, Dk2TerrainFixture.DefaultSystems());
+        sim.Tick(InputFrame.Of(TagTilesCommand.Tag(Keeper, new TilePos(4, 2))));
+
+        int strike = 0;
+        for (int tick = 0; tick < 200 && strike == 0; tick++)
+        {
+            int before = world.Tile(4, 2).Health;
+            sim.Tick();
+            strike = world.Tile(4, 2).Health - before;
+        }
+
+        Assert.Equal(TileWorkRules.NonImpDigPerApplication(database, EfficiencyRules.BaseModifier), strike);
+        Assert.NotEqual(TileWorkRules.PerApplication(database, owner == 0 ? TileWorkKind.Dig : TileWorkKind.DigOwnWall), strike);
+    }
+
     // ---- mining ----------------------------------------------------------
 
     [Fact]

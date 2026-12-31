@@ -923,22 +923,51 @@ public class CarryingTests
         }
     }
 
-    [Fact]
-    public void AnImpWithGoldInItsHandsIsGoingToATreasuryAndNotToABody()
+    /// <summary>Kinds 12 and 13 ask nothing about gold (<c>0x0046D3C0</c>, <c>0x0046D810</c>; Q1409): an Imp with a part
+    /// load or full hands still takes the fallen, and has its gold afterwards.</summary>
+    [Theory]
+    [InlineData(true, 100)]
+    [InlineData(false, 100)]
+    [InlineData(true, 5000)]
+    [InlineData(false, 5000)]
+    public void AnImpHoldingGoldStillFetchesTheFallenAndKeepsItsGold(bool corpse, int gold)
     {
-        // A worker holding gold is running to put the load down (Q31,
-        // ADR-0018), and is not offered a body at all.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Graveyard(db, world);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(1, 1));
+        if (corpse)
+        {
+            Graveyard(db, world);
+        }
+        else
+        {
+            Paint(db, world, RoomTypeId.Lair, new TilePos(1, 1));
+            Assert.True(LairRules.TryPlaceBedInAnyLair(world, db, goblin));
+        }
 
-        CreatureState corpse = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
-        CreatureDeathRules.BecomeCorpse(world, db, corpse);
+        goblin.PosX = CreatureState.CentreOf(3);
+        goblin.PosY = CreatureState.CentreOf(3);
+        if (corpse)
+        {
+            CreatureDeathRules.BecomeCorpse(world, db, goblin);
+        }
+        else
+        {
+            Down(new StateHookContext(world, db), goblin);
+        }
 
-        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(3, 3));
-        imp.GoldHeld = 100;
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(2, 3));
+        imp.GoldHeld = gold;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        string done = corpse ? "corpse_laid" : "creature_rescued";
+        for (int t = 0; t < 30 * Second && !sink.Events.Any(e => e.Kind == done); t++)
+        {
+            sim.Tick();
+        }
 
-        Assert.False(CarryRules.CanCarry(db.CreatureById(ImpId), imp, corpse));
+        Assert.Contains(sink.Events, e => e.Kind == done);
+        Assert.Equal(gold, imp.GoldHeld);
     }
 
     /// <summary>Q164: a body's clocks stand still while it is carried. The corpse lifetime counts

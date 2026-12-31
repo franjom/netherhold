@@ -102,6 +102,45 @@ public sealed class GoldWithdrawalTests
             (RoomIndex.RoomAt(world, Db, world.Width + 2) is not null, GoldStore.Total(world, Keeper)));
     }
 
+    /// <summary>A Heart whose ruin bit is set gives nothing (<c>0x004BA6A6</c>): the Treasury pays alone.</summary>
+    [Fact]
+    public void ARuinedHeartPaysNothing()
+    {
+        WorldState world = World();
+        Store(world, RoomTypeId.Treasury, 2, 2, 100);
+        Store(world, RoomTypeId.DungeonHeart, 6, 6, 100);
+        RoomInstance heart = RoomIndex.RoomAt(world, Db, (6 * world.Width) + 6)!;
+        RoomRules.Ruin(world, heart);
+
+        Assert.Equal(100, GoldStore.Spend(world, Db, Keeper, 150));
+
+        Assert.Equal((0, 100), (world.Tile(2, 2).GoldHeld, world.Tile(6, 6).GoldHeld));
+    }
+
+    /// <summary>The computer keeper's wrapper (<c>0x004C5B40</c>) lays a tile priced above its money without the money
+    /// test, the debit or the spent-gold count; a tile it can pay for costs what anyone pays (Q2615).</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void AComputerKeepersTileIsFreeWhenItCannotPayForIt(int missing)
+    {
+        WorldState world = World();
+        world.Tile(2, 1).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        world.Tile(2, 1).OwnerPlayerId = Keeper;
+        int cost = RoomRules.CostPerTile(Db.Room(RoomTypeId.Treasury));
+        Store(world, RoomTypeId.DungeonHeart, 6, 6, cost - missing);
+        var sim = new GameSimulation(Db, world, 1, [new RoomBuildSystem()]);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Tick(InputFrame.Of(BuildRoomCommand.ByComputerKeeper(Keeper, RoomTypeId.Treasury, new TilePos(2, 1))));
+
+        Assert.NotNull(RoomIndex.RoomAt(world, Db, world.Width + 2));
+        Assert.Equal((missing == 0 ? 0 : cost - 1, missing == 0 ? cost : 0),
+            (GoldStore.Total(world, Keeper), (int)world.Player(Keeper).Statistics.MoneySpent));
+        Assert.Contains($" tiles=1 cost={(missing == 0 ? cost : 0)} ", Assert.Single(sink.Events, e => e.Kind == "built").Detail);
+    }
+
     /// <summary>The number of shares is a byte (<c>0x004BA65F</c>): 255 Treasuries wrap it to 0 and the spend takes nothing.</summary>
     [Theory]
     [InlineData(254, 100)]

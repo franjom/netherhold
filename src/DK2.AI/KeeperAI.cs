@@ -603,16 +603,13 @@ public sealed partial class KeeperAI
     /// not yet this keeper's, holds the cursor, is tagged when taggable and untagged, and eats the
     /// allowance; any other tile (built, or refused for another reason) advances it. The room is
     /// therefore laid tile by tile in walking order, each waiting until it is dug and claimed.</summary>
-    /// <remarks>Our build lands next tick, so the walk takes the tile it has just asked for as built,
-    /// while the gold in the view pays for it; the tile it cannot pay for holds the cursor. Solid
-    /// stands in for navigation's solidity, as in task 7.</remarks>
+    /// <remarks>Our build lands next tick, so the walk takes the tile it has just asked for as built. No gold
+    /// is asked for: the wrapper lays a tile the keeper cannot pay for free (<c>0x004C5B40</c>, Q2615).
+    /// Solid stands in for navigation's solidity, as in task 7.</remarks>
     private void PlaceRoom(KeeperView view, List<PlayerCommand> commands, ref int budget)
     {
         // 0x004FD2B0 builds the type without the expansion bit.
         RoomDef def = view.Database.RoomById((byte)(State.CurrentRoomToBuild & ~KeeperRoomRequests.ExpandBit));
-        int price = RoomRules.CostPerTile(def);
-        // A wage taken into the hand this turn is not off the view's gold: ask, and wait to see the tile laid.
-        int gold = commands.Exists(static c => c is MintWageCommand) ? 0 : view.Gold;
         TilePos? built = null;
         while (budget > 0)
         {
@@ -622,14 +619,7 @@ public sealed partial class KeeperAI
             {
                 if (view.CanBuild(at, def) == RoomPlacement.Allowed)
                 {
-                    commands.Add(new BuildRoomCommand(PlayerId, (RoomTypeId)def.RoomId, [at]));
-                    if (gold < price)
-                    {
-                        budget = 0;
-                        return;
-                    }
-
-                    gold -= price;
+                    commands.Add(BuildRoomCommand.ByComputerKeeper(PlayerId, (RoomTypeId)def.RoomId, at));
                     built = at;
                     continue;
                 }
@@ -966,11 +956,10 @@ public sealed partial class KeeperAI
             EndPath();
             return;
         }
-        // DK2's wrapper (0x004C5B40) builds the tile free when one tile's price exceeds the money;
-        // the command charges, so ours waits for the gold instead (ADR-0304).
-        if (view.CanBuild(at, bridge) == RoomPlacement.Allowed && view.Gold >= RoomRules.CostPerTile(bridge))
+        // No gold is asked for: the wrapper lays the span free when the keeper is short (Q2615).
+        if (view.CanBuild(at, bridge) == RoomPlacement.Allowed)
         {
-            commands.Add(new BuildRoomCommand(PlayerId, (RoomTypeId)bridge.RoomId, [at]));
+            commands.Add(BuildRoomCommand.ByComputerKeeper(PlayerId, (RoomTypeId)bridge.RoomId, at));
             State.BridgeRequestedAt = at;
         }
         budget = 0;

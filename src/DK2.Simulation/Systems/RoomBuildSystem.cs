@@ -187,12 +187,15 @@ public sealed class RoomBuildSystem : ISimulationSystem
 
     /// <summary>One paid tile. <paramref name="announce"/> is the builder's own test for its sound (<c>0x004C5D1B</c>): the
     /// game turn is not the turn the caller passed, which is the turn a drag was queued on and 0 for the
-    /// computer keeper's wrapper.</summary>
+    /// computer keeper's wrapper. <paramref name="freeWhenShort"/> is that wrapper's bypass
+    /// (<c>0x004C5B8A</c>, <c>0x004C5B9F</c>): a tile priced above the money is laid without the debit, the
+    /// spent-gold count and the sound (<c>0x004C5CEA</c>).</summary>
     private static bool PlacePaidTile(SimulationContext context, PlayerId playerId, TilePos pos, RoomDef room,
-        bool announce)
+        bool announce, bool freeWhenShort = false)
     {
         int cost = RoomRules.CostPerTile(room);
-        if (GoldStore.Total(context.World, playerId) < cost)
+        bool isShort = GoldStore.Total(context.World, playerId) < cost;
+        if (isShort && !freeWhenShort)
         {
             return false;
         }
@@ -201,6 +204,11 @@ public sealed class RoomBuildSystem : ISimulationSystem
         byte terrainBefore = tile.TerrainId, ownerBefore = tile.OwnerPlayerId;
         RoomRules.Place(context.World, context.Database, ref tile, room, playerId);
         SlabChain.Changed(context.World, context.Database, pos.Y * context.World.Width + pos.X, terrainBefore, ownerBefore, context.Rng, context);
+        if (isShort)
+        {
+            return true;
+        }
+
         // Paid once it is laid (0x004C5CC5, then 0x004C5CFD): a Treasury tile already counts among the stores that share the cost.
         GoldStore.Spend(context.World, context.Database, playerId, cost);
         context.World.Player(playerId).Statistics.MoneySpent += cost; // 0x004C5D0A
@@ -261,7 +269,8 @@ public sealed class RoomBuildSystem : ISimulationSystem
             }
         }
 
-        if (placeable > 0 && cost * placeable > GoldStore.Total(world, command.PlayerId))
+        bool byComputer = command.Mode == RoomBuildMode.ComputerKeeper; // its wrapper asks no drag pre-check
+        if (!byComputer && placeable > 0 && cost * placeable > GoldStore.Total(world, command.PlayerId))
         {
             context.Emit(SystemName, "built",
                 $"player={command.PlayerId} room={room.Name} tiles=0 cost=0 " +
@@ -287,7 +296,8 @@ public sealed class RoomBuildSystem : ISimulationSystem
                 continue;
             }
 
-            if (!PlacePaidTile(context, command.PlayerId, pos, room, announce: true))   // the wrapper's turn 0 never equals DK2's game turn, our tick + 1
+            bool free = byComputer && GoldStore.Total(world, command.PlayerId) < cost;
+            if (!PlacePaidTile(context, command.PlayerId, pos, room, announce: true, freeWhenShort: byComputer))   // the wrapper's turn 0 never equals DK2's game turn, our tick + 1
             {
                 Count(refusals, RoomPlacement.NotEnoughGold);
                 continue;
@@ -300,7 +310,7 @@ public sealed class RoomBuildSystem : ISimulationSystem
                 first = pos;
             }
 
-            spent += cost;
+            spent += free ? 0 : cost;
         }
 
         context.Emit(SystemName, "built",

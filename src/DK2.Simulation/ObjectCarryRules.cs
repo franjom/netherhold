@@ -79,8 +79,7 @@ public static class ObjectCarryRules
 
     /// <summary>Whether <paramref name="worker"/> may pick <paramref name="thing"/> up. The same
     /// shape and the same one-slot rule as <see cref="CarryRules.CanCarry"/>: a worker already
-    /// carrying an object is not offered another, and one carrying gold or a body is doing
-    /// something else.</summary>
+    /// carrying an object or a body is not offered another; gold in its purse stops nothing (Q1409).</summary>
     public static bool CanCarry(
         GameDatabase database, CreatureDef definition, CreatureState worker, ObjectState thing)
     {
@@ -95,11 +94,6 @@ public static class ObjectCarryRules
         }
 
         if (worker.CarriedCreatureId >= 0)
-        {
-            return false;
-        }
-
-        if (worker.GoldHeld > 0)
         {
             return false;
         }

@@ -351,6 +351,13 @@ public static class TileWorkRules
 
     public const int NonImpDigFactor = 6;
 
+    /// <summary>The rate a digger strikes at (<c>0x00496E5B</c>): an Imp's goes by the wall's owner, any other
+    /// creature's is <see cref="NonImpDigPerApplication"/>. It changes digging only.</summary>
+    public static TileWorkStrike DigStrikeOf(CreatureState digger)
+    {
+        return digger.CreatureTypeId == Combat.CombatRules.ImpCreatureTypeId ? TileWorkStrike.None : TileWorkStrike.NonImpDig;
+    }
+
     /// <summary>What a creature of the Good player applies in action 11's first arm: the cached
     /// <c>AttackRoomHealth</c> (the tabled value over variable 19, a truncating divide) times
     /// <see cref="HeroAttackRoomMultiplier"/>, with no rate: −1500 / 4 × 10 = −3750.</summary>

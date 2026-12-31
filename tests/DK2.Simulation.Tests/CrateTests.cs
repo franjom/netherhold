@@ -472,8 +472,10 @@ public class CrateTests
 
     // ---- the imp ------------------------------------------------------------------
 
-    [Fact]
-    public void AnImpTakesTheWorkshopsCrateToTheListedDoor_AndBuildsIt()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(500)] // kinds 9 and 10 ask nothing about gold either (0x0046BD70; Q1409)
+    public void AnImpTakesTheWorkshopsCrateToTheListedDoor_AndBuildsIt(int gold)
     {
         GameDatabase db = Db();
         WorldState world = World(db);
@@ -481,7 +483,7 @@ public class CrateTests
         world.Player(Keeper).ManufactureQueue.Clear();
         ObjectState crate = Crate(db, world, DoorCrate, new TilePos(2, 2));
         Assert.True(CrateRules.List(new StateHookContext(world, db), Workshop(db, world), crate));
-        world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        world.SpawnCreature(db, ImpId, Keeper, ImpAt).GoldHeld = gold;
         var sink = new ListEventSink();
 
         Simulation(db, world, sink).Run(Second * 20);
