@@ -24,6 +24,7 @@ public sealed class WaterRippleField
 
     private readonly GameDatabase _database;
     private readonly short[] _heights = new short[Size * Size], _motion = new short[Size * Size];
+    private readonly int[] _slopeX = new int[Size * Size], _slopeY = new int[Size * Size];
     private readonly bool[] _closed = new bool[Size * Size];
     private int _centreX, _centreY;
     private long _mark, _steppedAt;
@@ -44,11 +45,12 @@ public sealed class WaterRippleField
     }
 
     /// <summary>The height above the rest and the ground-plane slope at a sample as the draw takes them
-    /// (<c>0x005A298E</c>-<c>0x005A29F9</c>): the normal is (X, Y, 2 up) before it is normalised.</summary>
+    /// (<c>0x005A297E</c>-<c>0x005A29F9</c>): the normal is (X, Y, 2 up) before it is normalised. The slope is the last
+    /// step's: a push lowers the height at once and tilts the water with the next step.</summary>
     public Vector3 Sample(int sampleX, int sampleY)
     {
-        return new Vector3((HeightAt(sampleX - 1, sampleY) - HeightAt(sampleX + 1, sampleY)) * 4 / 65536f,
-            (HeightAt(sampleX, sampleY - 1) - HeightAt(sampleX, sampleY + 1)) * 4 / 65536f, HeightAt(sampleX, sampleY) / 131072f);
+        int index = Index(sampleX, sampleY);
+        return new Vector3(_slopeX[index] / 65536f, _slopeY[index] / 65536f, _heights[index] / 131072f);
     }
 
     /// <summary>Recentres the field when a 50 ms mark has been passed (<c>0x0043BF42</c>-<c>0x0043BFB7</c>) and then steps
@@ -131,7 +133,7 @@ public sealed class WaterRippleField
 
     /// <summary>One step (<c>0x00448DB2</c>-<c>0x00448FCB</c>), from the last sample to the first: a sample whose four
     /// cells are all water takes the mean of its neighbours less its height into its motion, another lies still; then
-    /// each height takes its motion and loses a thousandth.</summary>
+    /// each height takes its motion and loses a thousandth, and the slopes are taken (<c>0x00448FD8</c>-<c>0x0044909C</c>).</summary>
     internal void Step()
     {
         bool moved = false;
@@ -159,6 +161,19 @@ public sealed class WaterRippleField
             short height = (short)((int)(sum * Damping) / 65536);
             moved |= height != _heights[i];
             _heights[i] = height;
+        }
+
+        for (int y = 0; y < Size; y++)
+        {
+            int row = y * Size, below = ((y + 1) & Mask) * Size, above = ((y - 1) & Mask) * Size;
+            for (int x = 0; x < Size; x++)
+            {
+                int slopeX = (_heights[row + ((x - 1) & Mask)] - _heights[row + ((x + 1) & Mask)]) * 4;
+                int slopeY = (_heights[above + x] - _heights[below + x]) * 4;
+                moved |= slopeX != _slopeX[row + x] || slopeY != _slopeY[row + x];
+                _slopeX[row + x] = slopeX;
+                _slopeY[row + x] = slopeY;
+            }
         }
 
         if (moved)

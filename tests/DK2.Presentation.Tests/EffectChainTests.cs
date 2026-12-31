@@ -197,6 +197,24 @@ public class EffectChainTests
         Assert.Single(lights, light => light.Light == database.Effects[298].Light);
     }
 
+    /// <summary>Every Next id is made, whatever its kind (<c>0x004403F4</c>-<c>0x00440401</c>): a link ours cannot draw yet
+    /// does not end the chain.</summary>
+    [Fact]
+    public void ALinkThatIsNotDrawnDoesNotEndTheChain()
+    {
+        const ushort undrawnId = 900;
+        GameDatabase plain = Database(0);
+        EffectDef first = plain.Effects[First] with { NextEffectId = undrawnId };
+        EffectDef undrawn = plain.Effects[Next] with { EffectId = undrawnId, GenerationType = 5, NextEffectId = Next };
+        var database = new GameDatabase([], [], [], new GlobalVariables(), effects: [first, undrawn, plain.Effects[Next]],
+            effectElements: [.. plain.EffectElements.Values]);
+        var model = new RoomConstructionParticles(database, 7, () => new EffectTime(0), floorHeight: _ => new Fp32(0));
+        model.Request(new ViewEffectRequest(new EffectId(First), PlayerIds.FirstKeeper, Point(8192)));
+        model.AdvanceTo(new EffectTime(51));
+        Assert.Contains(model.Particles, particle => particle.Definition.EffectElementId == Sparkle);
+        Assert.Contains(model.Particles, particle => particle.Definition.EffectElementId == Flake);
+    }
+
     private static RoomConstructionParticles Chained(GameDatabase database, ushort effect)
     {
         var model = new RoomConstructionParticles(database, 7, () => new EffectTime(0), floorHeight: _ => new Fp32(0));

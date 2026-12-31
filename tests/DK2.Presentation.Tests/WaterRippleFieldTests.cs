@@ -155,21 +155,26 @@ public sealed class WaterRippleFieldTests
         Assert.Equal([false, false, true, true, false, false, true], stepped);
     }
 
-    /// <summary>z = -0.9 - h/131072 and the normal (west - east, north - south, up 2) with 1/16384 a height unit.</summary>
+    /// <summary>z = -0.9 - h/131072 and the normal (west - east, north - south, up 2) with 1/16384 a height unit. A push
+    /// lowers the height at once; the normals are those of the last step (<c>0x00449023</c>-<c>0x0044907D</c>). One step after
+    /// a push of 0x2000 the sample is at -4091 and its neighbours at trunc(-2048 x 0.999) = -2045.</summary>
     [Fact]
-    public void AVertexTakesItsHeightAndNormalFromTheField()
+    public void AVertexTakesItsHeightAndItsNormalOfTheLastStep()
     {
         (WorldState _, WaterRippleField field) = Open();
         field.Push(Focus, 0x2000);
         (Vector3 low, Vector3 flat) = LiquidSurfaceWave.RippleVertex(field, new LiquidGridPoint(Focus, 1, 1));
         Assert.Equal(new Vector3(20.5f, 0.9f - 0.0625f, -20.5f), low);
         Assert.Equal(Vector3.UnitY, flat);
+        (_, Vector3 still) = LiquidSurfaceWave.RippleVertex(field, new LiquidGridPoint(Focus, 0, 1));
+        Assert.Equal(Vector3.UnitY, still);
 
+        field.Step();
         (Vector3 west, Vector3 slope) = LiquidSurfaceWave.RippleVertex(field, new LiquidGridPoint(Focus, 0, 1));
-        Assert.Equal(0.9f, west.Y);
-        Assert.Equal(Vector3.Normalize(new Vector3(0.5f, 2f, 0f)), slope);
+        Assert.Equal(0.9f - (2045 / 131072f), west.Y);
+        Assert.Equal(Vector3.Normalize(new Vector3(4091 / 16384f, 2f, 0f)), slope);
         (_, Vector3 north) = LiquidSurfaceWave.RippleVertex(field, new LiquidGridPoint(Focus, 1, 0));
-        Assert.Equal(Vector3.Normalize(new Vector3(0f, 2f, -0.5f)), north);
+        Assert.Equal(Vector3.Normalize(new Vector3(0f, 2f, -4091 / 16384f)), north);
     }
 
     [Fact]
