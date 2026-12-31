@@ -60,7 +60,7 @@ public class LairAcquisitionTests
         GameDatabase db, WorldState world, ListEventSink? sink = null, ulong seed = 42)
     {
         var sim = new GameSimulation(db, world, seed, [
-            new CreatureMovementSystem(), new CreatureSleepSystem(), new RequestedLairAttempt(),
+            new CreatureStatusSystem(), new CreatureMovementSystem(), new CreatureSleepSystem(), new RequestedLairAttempt(),
         ]);
         if (sink is not null)
         {

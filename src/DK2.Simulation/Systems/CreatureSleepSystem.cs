@@ -79,24 +79,6 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             return;
         }
 
-        // A bed on a tile that has stopped being this keeper's lair is not a
-        // bed. Sold, dug out or taken by a rival while its owner was away.
-        int bedIndex = LairRules.BedTileIndex(world, database, creature);
-        if (bedIndex >= 0 && !LairRules.BedStillValid(world, database, creature))
-        {
-            context.Emit(SystemName, "bed_lost",
-                $"creature={creature.Id} type={definition.Name} " +
-                $"player={creature.OwnerPlayerId} tile={bedIndex}");
-
-            LairRules.ReleaseBed(world, database, creature);
-            bedIndex = -1;
-            if (creature.Activity is CreatureActivity.Sleeping
-                or CreatureActivity.GoingToSleep)
-            {
-                Wake(context, creature);
-            }
-        }
-
         // A creature in the keeper's hand is out of the dungeon: it does
         // not act until it is put down (HandRules.IsHeld, ADR-0062).
         if (HandRules.IsHeld(creature))
@@ -114,10 +96,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             return;
         }
         // A collapsed creature does nothing at all (ADR-0051), and where this
-        // line sits is the rule. After the bed-validity check above, because
-        // a tile that stopped being a lair stopped existing whatever its
-        // owner is doing and a leftover bed object would make BedTaken lie;
-        // before an autonomous attempt. A rescued state-83 sleeper at zero
+        // line sits is the rule: before an autonomous attempt. A rescued state-83 sleeper at zero
         // health still runs its sleep hook and handler while waiting for healing.
         if (CreatureDeathRules.IsDown(creature) && creature.Dk2StateId != LairRules.SleepingState)
         {
@@ -174,6 +153,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
                     break;
                 }
 
+                int bedIndex = LairRules.BedTileIndex(world, database, creature);
                 bool tired = LairRules.WantsToSleep(database, definition, creature);
                 bool wounded = CreatureHealthRules.ShouldSleepFromWounds(database, definition, creature);
                 // Job_Sleep routes a bedded creature only with debt; its bedless arm can also
@@ -236,10 +216,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             StateShadow.ToIdle(context, SystemName, creature);
             return;
         }
-        if (LairRules.BedOf(world, database, creature) is not null)
-        {
-            LairRules.ReleaseBed(world, database, creature);
-        }
+        LairRules.ReleaseBed(context.Hooks, creature);
 
         int angle = context.Rng.NextInt(2048);
         var target = new TilePos(found % world.Width, found / world.Width);

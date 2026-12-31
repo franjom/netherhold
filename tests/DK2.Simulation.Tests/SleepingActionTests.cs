@@ -210,7 +210,7 @@ public sealed class SleepingActionTests
         creature.SleepDebtTicks = 100;
         StatePlacement.Place(creature, LairRules.SleepingState);
         creature.StateEnteredTick = 0;
-        var sim = new GameSimulation(database, world, 42, [new CreatureSleepSystem()]);
+        var sim = new GameSimulation(database, world, 42, [new CreatureStatusSystem(), new CreatureSleepSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
         return (sim, creature, sink);

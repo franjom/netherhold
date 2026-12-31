@@ -340,7 +340,7 @@ public class PrisonRescueMessageTests
         LairRules.PlaceBed(world, Db, body, world.TileIndex(new TilePos(1, 1)));
         world.SpawnCreature(Db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(2, 3));
         var sim = new GameSimulation(Db, world, 42,
-            [new CreatureMovementSystem(), new ImpTaskSystem(), new CreatureSleepSystem(), new CreatureHealthSystem()]);
+            [new CreatureStatusSystem(), new CreatureMovementSystem(), new ImpTaskSystem(), new CreatureSleepSystem(), new CreatureHealthSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
         for (int i = 0; i < 50 && !sink.Events.Any(e => e.Kind == "body_picked_up"); i++)

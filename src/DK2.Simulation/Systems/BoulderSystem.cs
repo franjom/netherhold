@@ -66,6 +66,12 @@ public sealed class BoulderSystem : ISimulationSystem
         }
         foreach (ObjectState gone in _destroyed)
         {
+            if (LairRules.IsBed(context.Database, gone))
+            {
+                LairRules.DestroyBed(context.Hooks, gone); // 0x0049B720
+                continue;
+            }
+
             world.RemoveObject(gone.Id);
         }
     }

@@ -391,7 +391,7 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         // Not on collapse — the rescue path carries it back to that bed. A
         // creature that goes on to be a corpse releases it here too, so a body
         // lying on the floor is not still holding a lair tile.
-        LairRules.ReleaseBed(context.World, context.Database, state);
+        LairRules.ReleaseBed(context.Hooks, state);
 
         // The body is delivered by an imp task (ADR-0063). A corpse is not an
         // object (objects.md section 4); DK2 makes it a CDeadBody thing, ours

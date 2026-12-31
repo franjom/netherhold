@@ -1475,7 +1475,7 @@ public class CreatureNeedsTests
         goblin.Health = 500;
 
         var sim = new GameSimulation(db, world, 42, [
-            new CreatureSleepSystem(), new CreatureHealthSystem(),
+            new CreatureStatusSystem(), new CreatureSleepSystem(), new CreatureHealthSystem(),
         ]);
         sim.ObserveWith(events);
 

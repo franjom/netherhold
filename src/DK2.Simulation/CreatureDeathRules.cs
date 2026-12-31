@@ -437,7 +437,7 @@ public static class CreatureDeathRules
         }
 
         context.Rng.NextInt(0x800);
-        LairRules.ReleaseBed(world, database, creature);
+        LairRules.ReleaseBed(context.Hooks, creature);
         LairRules.PlaceBed(context, creature, new TilePos(tile % world.Width, tile / world.Width));
         CreatureAngerRules.Forget(world, definition, creature, AngerBucket.Lair);
         creature.PosX = CreatureState.CentreOf(tile % world.Width);

@@ -415,7 +415,7 @@ public static class LairRules
     /// <see cref="Systems.CreatureSleepSystem"/> once its creature stands on the tile
     /// it found, a level file whose objects arrive already placed (DK2 marks them
     /// <c>AutoPlaced</c>), and a test. Unchecked on purpose: a bed placed on rock
-    /// cannot be told from one a level ships, and <see cref="BedStillValid"/> drops it
+    /// cannot be told from one a level ships, and <see cref="CheckBed"/> drops it
     /// on the next tick anyway.</summary>
     public static ObjectState PlaceBed(
         WorldState world, GameDatabase database, CreatureState creature, int tileIndex)
@@ -445,29 +445,96 @@ public static class LairRules
     public static bool ReleaseBed(
         WorldState world, GameDatabase database, CreatureState creature)
     {
-        ObjectState? bed = BedOf(world, database, creature);
-        if (bed is null)
-        {
-            return false;
-        }
-
-        return world.RemoveObject(bed.Id);
+        return ReleaseBed(new StateHookContext(world, database), creature);
     }
 
-    /// <summary>Whether this creature's bed is still on a lair tile its keeper owns. A
-    /// bed is not a promise: the lair can be sold, dug out or claimed by a rival while
-    /// its owner is away, and a creature holding a bed on a tile that is no longer a
-    /// lair would heal on rock. Checked every time, and the bed is dropped when it
-    /// fails.</summary>
-    public static bool BedStillValid(
-        WorldState world, GameDatabase database, CreatureState creature)
+    /// <summary><see cref="ReleaseBed(WorldState, GameDatabase, CreatureState)"/> with the effect a destroyed
+    /// bed shows; the caller has the creature's next state in hand.</summary>
+    internal static bool ReleaseBed(in StateHookContext hooks, CreatureState creature)
     {
-        ObjectState? bed = BedOf(world, database, creature);
+        ObjectState? bed = BedOf(hooks.World, hooks.Database, creature);
         if (bed is null)
         {
             return false;
         }
 
+        RemoveBed(in hooks, bed);
+        return true;
+    }
+
+    /// <summary><c>0x0049CC20</c>: a bed is destroyed under its owner, who goes to state 1 whatever it was
+    /// doing, unless it is dead, somebody's captive (<c>0x0049CCDF</c>-<c>0x0049CCF3</c>) or in the hand, where
+    /// <c>SetState</c> refuses every change. Ours, stated: a creature lying unconscious only loses the bed
+    /// (Q2615).</summary>
+    internal static void DestroyBed(in StateHookContext hooks, ObjectState bed)
+    {
+        RemoveBed(in hooks, bed);
+        if (hooks.World.CreatureById(bed.CreatureId) is not { } owner || CreatureDeathRules.IsDown(owner)
+            || PrisonRules.HasKeeperBinding(owner) || HandRules.IsHeld(owner))
+        {
+            return;
+        }
+
+        owner.SleepTicks = 0;
+        if (CreatureStateMachine.TrySetState(in hooks, owner, CreatureStateMachine.Idle, hooks.World.CurrentTick.Value))
+        {
+            owner.StopMoving(); // a route goes with the state it was for (0x0048A23B)
+        }
+    }
+
+    /// <summary>The creature update's bed check (<c>0x00488E51</c>-<c>0x00488EB0</c>), for every creature in any
+    /// state: a bed no Lair room holds any more, its tile sold or lost, is destroyed.</summary>
+    internal static void CheckBed(SimulationContext context, CreatureDef definition, CreatureState creature)
+    {
+        if (definition.LairObjectId == 0 || BedOf(context.World, context.Database, creature) is not { } bed
+            || BedStillValid(context.World, context.Database, creature, bed))
+        {
+            return;
+        }
+
+        context.Emit("CreatureSleep", "bed_lost",
+            $"creature={creature.Id} type={definition.Name} player={creature.OwnerPlayerId} tile={bed.TileIndex}");
+        DestroyBed(context.Hooks, bed);
+    }
+
+    /// <summary>The Lair's slot <c>+0x0D</c> (<c>0x004E00D0</c>), inside a change of owner: every bed in the
+    /// room is destroyed (Q1864).</summary>
+    internal static void DestroyBeds(in StateHookContext hooks, RoomInstance lair)
+    {
+        EntityList<ObjectState> objects = hooks.World.Objects;
+        for (int i = objects.Count - 1; i >= 0; i--)
+        {
+            if (IsBed(hooks.Database, objects[i]) && lair.Contains(objects[i].TileIndex))
+            {
+                DestroyBed(in hooks, objects[i]);
+            }
+        }
+    }
+
+    /// <summary>Takes a bed out of the world with the Lair room's effect <c>+0x423</c> at it, its owner's and at
+    /// its heading (<c>0x0049CC4D</c>-<c>0x0049CC7D</c>).</summary>
+    private static void RemoveBed(in StateHookContext hooks, ObjectState bed)
+    {
+        ushort effect = hooks.Database.Room(RoomTypeId.Lair).CreatedObjectEffectId;
+        if (effect != 0)
+        {
+            TilePos at = hooks.World.TilePosition(bed.TileIndex);
+            bool placed = bed.PosX != 0 || bed.PosY != 0;
+            hooks.RequestEffect("CreatureSleep", new ViewEffectRequest(new EffectId(effect), bed.OwnerPlayerId,
+                new FpPosition3(new Fp32(placed ? bed.PosX : CreatureState.CentreOf(at.X)),
+                    new Fp32(placed ? bed.PosY : CreatureState.CentreOf(at.Y)), new Fp32(bed.PosZ)),
+                new Dk2Angle((ushort)bed.Heading)));
+        }
+
+        hooks.World.RemoveObject(bed.Id);
+    }
+
+    /// <summary>Whether a creature's bed is still on a lair tile its keeper owns. The lair can be
+    /// sold, dug out or claimed by a rival while its owner is away, and a creature holding a bed on
+    /// a tile that is no longer a lair would heal on rock.</summary>
+    private static bool BedStillValid(
+        WorldState world, GameDatabase database, CreatureState creature, ObjectState bed)
+    {
         int index = bed.TileIndex;
         if (index < 0 || index >= world.TileCount)
         {
@@ -527,7 +594,7 @@ public static class LairRules
     /// <remarks>The health half is what makes a bed a hospital rather than a timer, and it
     /// only became visible once combat could wound anything (ADR-0163). A creature that
     /// cannot heal to full would sleep for ever; so would DK2's, and losing the bed is the
-    /// way out either way (<see cref="BedStillValid"/>).</remarks>
+    /// way out either way (<see cref="CheckBed"/>).</remarks>
     public static bool HasSleptEnough(
         GameDatabase database, CreatureDef definition, CreatureState creature)
     {

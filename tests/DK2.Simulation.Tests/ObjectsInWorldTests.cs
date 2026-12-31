@@ -268,7 +268,7 @@ public class ObjectsInWorldTests
 
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, at);
         LairRules.PlaceBed(world, db, goblin, world.TileIndex(at));
-        var sim = new GameSimulation(db, world, 42, [new CreatureSleepSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new CreatureStatusSystem(), new CreatureSleepSystem()]);
 
         // The supplied bed remains valid until its lair tile is sold.
         sim.Run(2);
