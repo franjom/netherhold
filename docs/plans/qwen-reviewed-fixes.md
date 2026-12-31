@@ -25,7 +25,7 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## Current coordination
-- Qwen088/hash/save683 is merged and its owned checkout/branch/admin/ref/log removed; count44/100. Final approval and cleanup are recorded in [088](#088-rat-prison-build-chain-choice). Next is Q1340 (Concord `41263719`); no new Qwen job has started yet.
+- Qwen088/hash/save683 is merged and cleaned; count44/100. Final approval and cleanup are recorded in [088](#088-rat-prison-build-chain-choice). Qwen089 now targets Q1340 full-Workshop crate delivery with compiler-first review and explicit post-baseline freeze (Concord `41263719`); next version requested only after core review.
 - Compiler preflight merged `fd85b00de` atop682 after b47 APPROVE `49a24daa`; owned cleanup is complete. Canonical verification: `%TEMP%\qwen-compiler-preflight-proof\merge-cleanup-receipt.json`.
 - Tool contract: [compiler preflight](../../tools/qwen/README.md#compiler-preflight). Source-review evidence and 88 passing adapter tests (62.061s): `%TEMP%\qwen-compiler-preflight-proof\source-review-receipt.json`; that folder also owns `counterfactual-receipt.json` (three red/restored probes) and `live-compiler-receipt.json` (compiler exits 1 then 0, no test commands). Tooling changes no gameplay hash or accepted count.
 
@@ -464,7 +464,7 @@
 |086|--|Q1940 rescue start|rejected stalled; fixer merged 682; [state](#086-rescue-start)|
 |087|--|Q1522 held gold|rejected tests-only; fixer merged 682; [state](#087-held-gold)|
 |088|683|Q1885; [004BA0D0](../research/functions/004BA0D0.md)|merged `c4f9db5c6`; count44; owned cleanup complete; [state](#088-rat-prison-build-chain-choice); prior Q1923 remains unselected|
-|089|slice-24|Q1304; [004F2370](../research/functions/004F2370.md)|candidate|
+|089|--|Q1340; [00466DF0](../research/functions/00466DF0.md)|selected; late-full-Workshop regression and caller-only capacity precheck; prior Q1304 remains unselected|
 |090|slice-03|Q455; [00453AC0](../research/functions/00453AC0.md)|candidate|
 |091|slice-18|Q1308; [0048F410](../research/functions/0048F410.md)|candidate|
 |092|slice-23|Q1307; [004A13F0](../research/functions/004A13F0.md)|candidate|
