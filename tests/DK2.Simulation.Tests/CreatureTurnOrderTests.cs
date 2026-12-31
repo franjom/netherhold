@@ -15,6 +15,10 @@ public sealed class CreatureTurnOrderTests
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte MoodyId = 61;
     private const int ResearchState = 53;
+    private const int WalkState = 6;
+    private const int WalkToRoomState = 7;
+    private const int FightState = 199;
+    private const int ChickenState = 96;
     private static readonly TilePos Spot = new TilePos(2, 2);
 
     [Fact]
@@ -190,12 +194,7 @@ public sealed class CreatureTurnOrderTests
     public void AMealFoundEndsTheRoutineBeforeTheSleepClock()
     {
         (GameDatabase db, WorldState world, CreatureState moody) = Start();
-        for (int i = 0; i < 9; i++)
-        {
-            RoomRules.Place(db, ref world.Tile(5 + (i % 3), 1 + (i / 3)), db.Room(RoomTypeId.Hatchery), Keeper);
-        }
-
-        world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, (2 * world.Width) + 6);
+        PaintHatchery(db, world);
         moody.Hungry(1);
         moody.LastFoodAttemptTick = -100;
         moody.LastSleptTick = new GameTick(-1_000_000);
@@ -231,6 +230,162 @@ public sealed class CreatureTurnOrderTests
         Assert.False(NeedRules.IsBusy(world, moody, 0));
         moody.RebelActive = true;
         Assert.True(NeedRules.IsBusy(world, moody, 0));
+    }
+
+    // ---- the needs routine's and the choosers' own tests -------------------------
+
+    [Fact]
+    public void ABusyCreatureSpendsItsFoodTry()
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        PaintHatchery(db, world);
+        moody.Hungry(1);
+        moody.LastFoodAttemptTick = -100;
+        moody.FollowLeaderId = 99;
+        Sim(db, world, null, new CreatureNeedsSystem(new CreatureEatSystem())).Tick();
+
+        Assert.Equal((CreatureActivity.Idle, 0L), (moody.Activity, moody.LastFoodAttemptTick));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AWoundSendsNoOneToBedFromAStateThatRefusesSleep(bool refused)
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        PaintLair(db, world);
+        moody.Health = 1;
+        if (refused)
+        {
+            StatePlacement.Place(moody, ChickenState);
+            Assert.False(NeedRules.Admits(moody, CreatureStateCategory.Sleeping));
+            Assert.False(NeedRules.IsBusy(world, moody, 0));
+            Assert.False(NeedRules.InNeedGroup(moody));
+        }
+
+        Sim(db, world, null, new CreatureNeedsSystem(sleep: new CreatureSleepSystem())).Tick();
+
+        Assert.Equal(!refused, moody.Activity == CreatureActivity.SeekingLair);
+    }
+
+    [Theory]
+    [InlineData("possessed")]
+    [InlineData("horny")]
+    public void ThePossessedAndTheHornyTakeNoAngerAndDrawNoJob(string reason)
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start(horny: reason == "horny");
+        SetMood(db, moody, CreatureMood.Angry);
+        moody.Possessed = reason == "possessed";
+        moody.NextPayTryTick = reason == "possessed" ? 0 : 1000;
+        int lair = moody.Anger.Lair;
+        var sink = new ListEventSink();
+        Sim(db, world, sink, new CreatureAngerSystem(), new PaydaySystem(), new CreatureJobSystem()).Tick();
+
+        Assert.Equal((lair, reason == "possessed" ? 0L : 1000L), (moody.Anger.Lair, moody.NextPayTryTick));
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "creature_angry");
+    }
+
+    [Theory]
+    [InlineData(ResearchState, 0, true)]
+    [InlineData(FightState, 0, false)]
+    [InlineData(WalkState, ResearchState, true)]
+    [InlineData(WalkState, FightState, false)]
+    public void AFighterDoesNotMindItsNeedsNorOnItsWayBackToTheFight(int state, int resume, bool minds)
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        StatePlacement.Place(moody, state);
+        moody.UtilityNewState = resume;
+        Assert.Equal(minds, NeedRules.MindsItsNeeds(world, db.CreatureById(MoodyId), moody));
+    }
+
+    [Fact]
+    public void ACreatureWalkingToItsPayStillTriesAndPassesTheChoosers()
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        SetMood(db, moody, CreatureMood.Angry);
+        StatePlacement.Place(moody, WalkState);
+        moody.UtilityNewState = PaydayRules.ArrivingState;
+        moody.NextPayTryTick = 0;
+        var sink = new ListEventSink();
+        Sim(db, world, sink, new CreatureNeedsSystem(pay: new PaydaySystem(), jobs: new CreatureJobSystem())).Tick();
+
+        Assert.Equal(NeedRules.RetryTurns, moody.NextPayTryTick);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "creature_angry");
+    }
+
+    /// <summary>Ours (Q2617): neither chooser asks a creature in the hand.</summary>
+    [Theory]
+    [InlineData(CreatureMood.Angry)]
+    [InlineData(CreatureMood.Unhappy)]
+    public void ACreatureInTheHandDrawsNoJob(CreatureMood mood)
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        SetMood(db, moody, mood);
+        moody.InHand = true;
+        Sim(db, world, null, new CreatureNeedsSystem(jobs: new CreatureJobSystem())).Tick();
+
+        Assert.Equal((0L, 0L), (moody.LastAngryChoiceTick, moody.LastUnhappyChoiceTick));
+    }
+
+    [Fact]
+    public void ATorturerCalledAwayGivesUpItsVictimsTile()
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        SetMood(db, moody, CreatureMood.Angry);
+        moody.TortureTargetTile = 5;
+        Sim(db, world, null, new CreatureNeedsSystem(jobs: new CreatureJobSystem())).Tick();
+
+        Assert.Equal((JobType.Leave, -1), (moody.CurrentJob, moody.TortureTargetTile));
+    }
+
+    /// <summary>The routine drops the bedless attempt's success (<c>0x0046F472</c>), so the creature that just set out
+    /// for a Lair goes on to its chooser. Its due pay try is refused by the mask, read anew (<c>0x00477F22</c>).</summary>
+    [Fact]
+    public void AnAttemptForALairDoesNotKeepTheChoosersOut()
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        PaintLair(db, world);
+        SetMood(db, moody, CreatureMood.Angry);
+        moody.SleepDebtTicks = 100;
+        moody.NextSleepTryTick = new GameTick(0);
+        moody.NextPayTryTick = 0;
+        Sim(db, world, null, new CreatureNeedsSystem(null, new CreatureSleepSystem(), new PaydaySystem(), null, new CreatureJobSystem())).Tick();
+
+        Assert.Equal((4L, 0L, 1L), (moody.NextSleepTryTick.Value, moody.NextPayTryTick, moody.LastAngryChoiceTick));
+    }
+
+    /// <summary>A hungry creature still holding its old route: 91's handler replaces it in the turn the need is served.</summary>
+    [Fact]
+    public void AMealFoundReplacesTheOldRouteInTheSameTurn()
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        PaintHatchery(db, world);
+        moody.Hungry(1);
+        moody.LastFoodAttemptTick = -100;
+        moody.Body.PathTotalCount = 1;
+        moody.Body.PathTotalDist = 4096;
+        moody.Body.PathFinished = false;
+        Assert.True(moody.HasRoute);
+        Sim(db, world, null, new CreatureEatSystem()).Tick();
+
+        Assert.Equal((WalkToRoomState, EatingRules.InHatcheryState), (moody.Dk2StateId, moody.UtilityNewState));
+    }
+
+    [Theory]
+    [InlineData(ResearchState, true)]
+    [InlineData(PortalRules.JoiningState, false)]
+    public void ACreatureStillJoiningDoesNotGoForItsPay(int state, bool goes)
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        ref TileState vault = ref world.Tile(6, 2);
+        vault.TerrainId = Dk2TerrainFixture.TreasuryTerrain;
+        vault.GoldHeld = 2000;
+        StatePlacement.Place(moody, state);
+        moody.WageOwed = 100;
+        moody.NextPayTryTick = 0;
+        Sim(db, world, null, new CreatureNeedsSystem(pay: new PaydaySystem())).Tick();
+
+        Assert.Equal(goes, moody.Activity == CreatureActivity.SeekingWages);
     }
 
     // ---- job 22's hold (0x00486CC0, wait-hold.md) -------------------------------
@@ -331,13 +486,24 @@ public sealed class CreatureTurnOrderTests
         }
     }
 
+    private static void PaintHatchery(GameDatabase db, WorldState world)
+    {
+        for (int i = 0; i < 9; i++)
+        {
+            RoomRules.Place(db, ref world.Tile(5 + (i % 3), 1 + (i / 3)), db.Room(RoomTypeId.Hatchery), Keeper);
+        }
+
+        world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, (2 * world.Width) + 6);
+    }
+
     /// <summary>A creature whose every mood table is a job that is always taken, on claimed floor, with no need due.</summary>
-    private static (GameDatabase, WorldState, CreatureState) Start(byte owner = Keeper)
+    private static (GameDatabase, WorldState, CreatureState) Start(byte owner = Keeper, bool horny = false)
     {
         CreatureJobPreference[] table = [new CreatureJobPreference(JobType.Leave, 0, 0, 100)];
         GameDatabase db = Dk2TerrainFixture.Database(Dk2TerrainFixture.Goblin() with
         {
             CreatureId = MoodyId, Name = "Moody", UnhappyJobs = table, AngryJobs = table,
+            Flags = Dk2TerrainFixture.Goblin().Flags | (horny ? CreatureFlags.IsHorny : 0),
         });
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper]);
         for (int y = 1; y <= 3; y++)
