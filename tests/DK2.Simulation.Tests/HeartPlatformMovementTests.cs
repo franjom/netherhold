@@ -236,16 +236,17 @@ public sealed class HeartPlatformMovementTests
         Assert.Equal(pushes, obstacles.Count);
         Assert.All(obstacles, o => Assert.Equal((Point(0, 0), 3 << 15), (o.Pos, o.Size)));
 
-        // Its middle, where the Heart's gold lies, can be walked to.
-        Assert.True(steering.TryRoute(goblin, new TilePos(6, 6), MoveOptions.Loose));
+        // The eight tiles round the centre can be walked to; on a level the centre keeps the builder's lava byte
+        // (0x004DBB65, HeartCentreRouteOnRealDataTests), which this map lacks.
+        Assert.True(steering.TryRoute(goblin, new TilePos(5, 6), MoveOptions.Loose));
         (goblin.Dk2StateId, goblin.UtilityNewState) = (6, 1); // walking (6), resuming idle
         var sim = new GameSimulation(db, world, 5, [new CreatureMovementSystem()]);
-        for (int tick = 0; tick < 400 && goblin.Tile != new TilePos(6, 6); tick++)
+        for (int tick = 0; tick < 400 && goblin.Tile != new TilePos(5, 6); tick++)
         {
             sim.Tick(InputFrame.Empty);
         }
 
-        Assert.Equal(new TilePos(6, 6), goblin.Tile);
+        Assert.Equal(new TilePos(5, 6), goblin.Tile);
     }
 
     private static (GameDatabase, WorldState, WorldSteering, CreatureState) Setup(TilePos from)

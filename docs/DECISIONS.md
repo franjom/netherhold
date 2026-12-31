@@ -19836,7 +19836,8 @@ Imp, which DK2 does not push, goes down on the centre only. The person's hand st
 may walk there.
 
 **Note (2026-12-31).** A Heart that fell still has no keep-out. It has DK2's own soft push, object 100 as a slide
-contact, which its fall puts there (Q1856); its middle can be walked to.
+contact, which its fall puts there (Q1856). The eight tiles round its centre can be walked to; the centre keeps the
+builder's lava byte (`0x004DBB65`).
 
 ## ADR-0831 - draw the hand drop's fall and give the slap its knock-back, effect and cry
 **Date:** 2026-12-09 | **Status:** accepted | **Systems:** keeper-spells, creatures, presentation-godot, simulation-core
