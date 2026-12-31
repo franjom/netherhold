@@ -233,4 +233,51 @@ public class DoorNavigationTests
         Assert.Equal(0, door.LockPickTicks);
         Assert.False(door.Open);
     }
+
+    /// <summary>A pickup takes the creature off the per-tile chain the open decision walks
+    /// (0x004BC687 into 0x004B4F60, 0x004A55F0), so a held creature's kept tile must not
+    /// open the door (Q1814): held beside, held on, grounded while held elsewhere.</summary>
+    [Fact]
+    public void AHeldAllyBesideTheDoorDoesNotOpenIt()
+    {
+        (WorldState world, GameDatabase db, DoorState door) = Build(Keeper, 0);
+        CreatureState held = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(4, 2));
+        held.Dk2StateId = HandRules.HeldState;
+        held.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(held));
+        var sim = new GameSimulation(db, world, 7, Dk2TerrainFixture.DefaultSystems());
+        sim.Tick(InputFrame.Empty);
+        Assert.False(door.Open);
+    }
+
+    /// <summary>The door tile itself is one of the three the open decision walks, so a held
+    /// creature standing on it is no more eligible than one beside it (Q1814).</summary>
+    [Fact]
+    public void AHeldAllyOnTheDoorTileDoesNotOpenIt()
+    {
+        (WorldState world, GameDatabase db, DoorState door) = Build(Keeper, 0);
+        CreatureState held = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(5, 2));
+        held.Dk2StateId = HandRules.HeldState;
+        held.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(held));
+        var sim = new GameSimulation(db, world, 7, Dk2TerrainFixture.DefaultSystems());
+        sim.Tick(InputFrame.Empty);
+        Assert.False(door.Open);
+    }
+
+    /// <summary>The held test must not over-skip: a grounded eligible ally beside the door
+    /// still opens it while a second creature is held (Q1814).</summary>
+    [Fact]
+    public void AGroundedAllyOpensTheDoorWhileAnotherIsHeld()
+    {
+        (WorldState world, GameDatabase db, DoorState door) = Build(Keeper, 0);
+        CreatureState held = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(4, 2));
+        held.Dk2StateId = HandRules.HeldState;
+        held.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(held));
+        world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(6, 2));
+        var sim = new GameSimulation(db, world, 7, Dk2TerrainFixture.DefaultSystems());
+        sim.Tick(InputFrame.Empty);
+        Assert.True(door.Open);
+    }
 }

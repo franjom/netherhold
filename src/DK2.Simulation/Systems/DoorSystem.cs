@@ -202,11 +202,20 @@ public sealed class DoorSystem : ISimulationSystem
         }
     }
 
+    /// <summary>The open decision's walk of the three tiles (<c>0x004A5E8C</c> and its two
+    /// copies). The original walks each tile's chain of things, and a pickup unlinks its
+    /// creature from that chain (<c>0x004BC687</c> into <c>0x004B4F60</c>); ours keeps the
+    /// creature in the world list with its tile, so only this loop skips <c>InHand</c> (Q1814).</summary>
     private static bool AnyEligibleAtHand(SimulationContext context, DoorState door)
     {
         WorldState world = context.World;
         foreach (CreatureState creature in world.Creatures)
         {
+            if (creature.InHand)
+            {
+                continue;
+            }
+
             TilePos at = creature.Tile;
             int dx = at.X - door.X, dy = at.Y - door.Y;
             bool onDoor = dx == 0 && dy == 0;
