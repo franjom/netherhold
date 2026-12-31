@@ -17,7 +17,7 @@ public readonly record struct TrailCell(Vector3 A, Vector3 B, Vector3 OlderB, Ve
 /// 1000-1999, cyan): the trail arm of <c>Render_MeshEffectPoints</c> (<c>0x005A3AA0</c>, 0x005A42A4-0x005A4662) and
 /// <c>0x005A14E0</c>. Every run of points with consecutive ids keeps where it was over its last six drawn frames, and each
 /// draws as a grid of those rows, at tint x age / 2, added to the picture. The bits are read as a clip is installed.
-/// DK2 steps the rows once a drawn frame; ours step at <see cref="ClassicCameraControls.NativeFramePeriod"/> (ADR-0828), the
+/// DK2 steps the rows once a drawn frame; ours step at <see cref="ClassicCameraControls.NativeFramePeriod"/> (ADR-0828, amended), the
 /// newest row always where the points are now. DK2's gate on its graphics detail (above 3) is taken as passed.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/005A14E0.md")]
 public sealed class PointTrails
@@ -78,11 +78,7 @@ public sealed class PointTrails
     {
         if (!_trails.TryGetValue(creature, out Trail? trail))
         {
-            if (marks == TrailMarks.None)
-            {
-                return false;
-            }
-
+            // Kept for an unmarked creature too: a mark that comes later waits for its next clip.
             _trails.Add(creature, trail = new Trail());
         }
 

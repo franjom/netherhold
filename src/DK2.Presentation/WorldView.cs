@@ -2796,7 +2796,14 @@ public sealed partial class WorldView
     private static bool UsesRawActionAnimation(CreatureState creature)
     {
         return creature.IdleAction is IdleActionId.Alarm or IdleActionId.CryptRest || CasinoActionRules.IsCasinoAction(creature.IdleAction)
-            || CombatPitSystem.IsSpectatorCheer(creature.CombatPitAction);
+            || CombatPitSystem.IsSpectatorCheer(creature.CombatPitAction) || SwingsAtTile(creature);
+    }
+
+    // A tunneller's dig (actions 1 and 2) and a hero's blow at a room (action 11) play art 5, the melee swing.
+    private static bool SwingsAtTile(CreatureState creature)
+    {
+        return creature.Activity == CreatureActivity.AtWork && creature.ActionArtSlot != 0
+            && (creature.Tunnel.Digging || creature.ClaimAction.Kind == ClaimActionKind.AttackRoom);
     }
 
     private static bool UsesDownedPose(CreatureState creature)

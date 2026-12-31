@@ -19782,6 +19782,11 @@ to each host frame, so a tap shorter than a period turns less than `0x40`. The o
 scrolling, not for this: about 1,455 heading units a second against 2,048 for the Rotate keys. A measured
 DK2 pass rate replaces it here too (Q890).
 
+**Amendment (2026-12-31, Q2419).** The ribbons behind swings (`PointTrails`) keep a row of points a drawn
+frame in DK2 (`0x005A42A4`-`0x005A4662`), so their length follows its frame rate. Ours adds a row on the
+same 44 ms period and moves the newest with the points: about 220 ms of the swing. The owner has not tuned
+this use; a measured DK2 frame rate replaces it too.
+
 ## ADR-0829 - frame the finale's Reaper paths on the Reaper, clear of rock
 **Date:** 2026-12-06 | **Status:** accepted | **Systems:** camera-lighting, presentation-godot
 

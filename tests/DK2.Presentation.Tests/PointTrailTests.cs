@@ -5,6 +5,7 @@
 using System.Numerics;
 using DK2.Art;
 using DK2.Art.Textures;
+using DK2.Assets;
 using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
@@ -95,6 +96,14 @@ public class PointTrailTests
         Assert.True(trails.Wants(Id, 1, TrailMarks.None));
         trails.BeginFrame(4 * Period);
         Assert.False(trails.Wants(Id, 2, TrailMarks.None));
+
+        // Nor does a creature drawn without marks take one before its next clip.
+        Assert.False(trails.Wants(Id, 2, TrailMarks.SpeedBlur));
+        Assert.True(trails.Wants(Id, 3, TrailMarks.SpeedBlur));
+        var other = new CreatureId(8);
+        Assert.False(trails.Wants(other, 1, TrailMarks.None));
+        Assert.False(trails.Wants(other, 1, TrailMarks.SpeedBlur));
+        Assert.True(trails.Wants(other, 2, TrailMarks.SpeedBlur));
     }
 
     [Fact]
@@ -194,6 +203,28 @@ public class PointTrailTests
         wizard.SwingInProgress = true;
         wizard.SwingKind = SpellRules.SpellCast;
         Assert.Equal(TrailMarks.Attack, MarksOf(database, world, wizard));
+    }
+
+    [InstallTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATunnellerAndAHeroAtARoomSwingWithRibbons(bool tunnels)
+    {
+        (GameDatabase database, WorldState world, CreatureState dwarf) = Spawn("Dwarf");
+        dwarf.Dk2StateId = tunnels ? TunnelRules.TunnellingState : RoomAttackRules.AttackingRoomState;
+        dwarf.ActionArtSlot = 5;
+        dwarf.ActionAnimationPhase = 1024;
+        var view = new WorldView(database);
+        CreatureView standing = view.Creatures(world).Single(c => c.Id == dwarf.Id);
+        Assert.Equal(TrailMarks.None, standing.Trails & TrailMarks.Attack);
+
+        dwarf.Tunnel.Digging = tunnels;
+        dwarf.ClaimAction = tunnels ? default : new ClaimActionState { Kind = ClaimActionKind.AttackRoom, OwnsClip = true };
+        CreatureView swinging = view.Creatures(world).Single(c => c.Id == dwarf.Id);
+        Assert.Equal(TrailMarks.Attack, swinging.Trails & TrailMarks.Attack);
+        Assert.Equal(AssetRef.ForCreature("Dwarf", AssetKind.Animation, AssetCatalogue.CreaturePreviewAnimation(5)), swinging.Animation);
+        Assert.Equal(1024, swinging.AnimationPose!.Value.Phase);
+        Assert.False(swinging.AnimationLoops);
     }
 
     [InstallFact]
