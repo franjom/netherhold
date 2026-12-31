@@ -226,6 +226,13 @@ public sealed partial class WorldView
         return _lightObjects;
     }
 
+    /// <summary>Whether an object's definition lets it cast the torch shadows (RenderInfo <c>+0x4C</c> bit 0, set by
+    /// <c>0x0049B470</c>); every creature does.</summary>
+    public bool CastsShadow(byte objectTypeId)
+    {
+        return _database.ObjectById(objectTypeId) is { } definition && (definition.Flags & ObjectFlags.CastShadows) != 0;
+    }
+
     private static bool HasLight(KwdLight? light)
     {
         return light is { Radius: not 0 }

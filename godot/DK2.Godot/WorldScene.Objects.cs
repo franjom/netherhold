@@ -362,7 +362,7 @@ public partial class WorldScene
         AdvanceEffects();
         PrepareLighting();
         PrepareShadows();
-        DrawCreatureShadows();
+        DrawModelShadows();
         DrawBlended();
         DrawPreviewTerrain();
         _phaseStart = GC.GetAllocatedBytesForCurrentThread();

@@ -17,12 +17,12 @@ namespace DK2.GodotAdapter;
 public partial class WorldScene
 {
     private readonly ClassicShadowSourceSelector _creatureShadowSources = new ClassicShadowSourceSelector();
-    private readonly List<CreatureShadowReceiver> _creatureShadowReceivers = new List<CreatureShadowReceiver>();
+    // Apart, so that a creature coming or going does not move the objects' shadows to other receivers, which would redraw them.
+    private readonly ShadowReceivers _creatureShadowReceivers = new ShadowReceivers(), _objectShadowReceivers = new ShadowReceivers();
     private NVector2[] _shadowVertices = [];
     private Shader? _creatureShadowShader;
     private QuadMesh? _creatureShadowQuad;
     private bool _creatureShadows;
-    private int _shownCreatureShadows;
 
     internal void SetCreatureShadows(bool enabled)
     {
@@ -34,11 +34,14 @@ public partial class WorldScene
         _creatureShadows = enabled;
         if (!enabled)
         {
-            HideUnusedCreatureShadows(0);
+            HideUnusedShadows(_creatureShadowReceivers, 0);
+            HideUnusedShadows(_objectShadowReceivers, 0);
         }
     }
 
-    private void DrawCreatureShadows()
+    /// <summary>The torch shadows of the creatures and of the objects defined to cast them (beds, the Call To Arms:
+    /// <see cref="WorldView.CastsShadow"/>), the same quad for both (<c>0x00583CA0</c>, <c>0x00582180</c>).</summary>
+    private void DrawModelShadows()
     {
         if (!_creatureShadows || _lightWorld == null || _lightView == null || View == null)
         {
@@ -50,23 +53,6 @@ public partial class WorldScene
         {
             ModelSlot slot = creature.Slot;
             if (!slot.Node.Visible)
-            {
-                continue;
-            }
-
-            IReadOnlyList<NVector3> vertices = slot.ShadowPositions(out PickBox bounds);
-            if (PlacedFrustum.Excludes(bounds))
-            {
-                continue;
-            }
-
-            _creatureShadowSources.Begin(bounds.Centre);
-            foreach ((int key, NVector3 position) in _shadowTorches)
-            {
-                _creatureShadowSources.Offer(key, position);
-            }
-
-            if (_creatureShadowSources.Count == 0)
             {
                 continue;
             }
@@ -85,23 +71,64 @@ public partial class WorldScene
             {
                 continue;
             }
-            float ground = _lightView.GroundHeightAt(_lightWorld, point).Raw / (float)Fp32.One;
-            var caster = new ClassicShadowCaster(bounds.Centre, bounds.Extents.Length(), ground);
-            for (int i = 0; i < _creatureShadowSources.Count; i++)
-            {
-                var source = new ClassicShadowSource(_creatureShadowSources.Source(i), _creatureShadowSources.FadeDistance);
-                if (!ClassicMeshShadow.TryProject(caster, source, out ClassicShadowProjection projection))
-                {
-                    continue;
-                }
 
-                CreatureShadowReceiver receiver = CreatureShadowAt(count++);
-                RasterizeCreatureShadow(receiver.Samples, slot, vertices, caster, projection);
-                receiver.Show(projection);
+            CastShadows(slot, point, _creatureShadowReceivers, ref count);
+        }
+
+        HideUnusedShadows(_creatureShadowReceivers, count);
+        count = 0;
+        foreach (ModelSlot slot in _objects.Values)
+        {
+            if (slot.Node.Visible && _lightView.CastsShadow(slot.Pose.ObjectTypeId))
+            {
+                CastShadows(slot, new FpPosition3(new Fp32(slot.Pose.PosX), new Fp32(slot.Pose.PosY), default),
+                    _objectShadowReceivers, ref count);
             }
         }
 
-        HideUnusedCreatureShadows(count);
+        HideUnusedShadows(_objectShadowReceivers, count);
+    }
+
+    private void CastShadows(ModelSlot slot, FpPosition3 point, ShadowReceivers receivers, ref int count)
+    {
+        IReadOnlyList<NVector3> vertices = slot.ShadowPositions(out PickBox bounds);
+        if (PlacedFrustum.Excludes(bounds))
+        {
+            return;
+        }
+
+        _creatureShadowSources.Begin(bounds.Centre);
+        foreach ((int key, NVector3 position) in _shadowTorches)
+        {
+            _creatureShadowSources.Offer(key, position);
+        }
+
+        if (_creatureShadowSources.Count == 0)
+        {
+            return;
+        }
+
+        float ground = _lightView!.GroundHeightAt(_lightWorld!, point).Raw / (float)Fp32.One;
+        var caster = new ClassicShadowCaster(bounds.Centre, bounds.Extents.Length(), ground);
+        for (int i = 0; i < _creatureShadowSources.Count; i++)
+        {
+            var source = new ClassicShadowSource(_creatureShadowSources.Source(i), _creatureShadowSources.FadeDistance);
+            if (!ClassicMeshShadow.TryProject(caster, source, out ClassicShadowProjection projection))
+            {
+                continue;
+            }
+
+            CreatureShadowReceiver receiver = ShadowReceiverAt(receivers, count++);
+            // A still model's silhouette from a still torch is the one already in the texture.
+            bool still = slot.Animation == null && !slot.Moving;
+            if (!still || !receiver.Holds(slot, caster, projection))
+            {
+                RasterizeCreatureShadow(receiver.Samples, slot, vertices, caster, projection);
+                receiver.Upload(still ? slot : null, caster, projection);
+            }
+
+            receiver.Show(projection);
+        }
     }
 
     private void RasterizeCreatureShadow(Span<byte> coverage, ModelSlot slot, IReadOnlyList<NVector3> vertices,
@@ -142,41 +169,54 @@ public partial class WorldScene
         ClassicShadowCoverage.Resolve(coverage);
     }
 
-    private CreatureShadowReceiver CreatureShadowAt(int index)
+    private CreatureShadowReceiver ShadowReceiverAt(ShadowReceivers receivers, int index)
     {
-        if (index < _creatureShadowReceivers.Count)
+        if (index < receivers.All.Count)
         {
-            return _creatureShadowReceivers[index];
+            return receivers.All[index];
         }
 
         _creatureShadowShader ??= GD.Load<Shader>("res://Shaders/CreatureShadow.gdshader");
         _creatureShadowQuad ??= new QuadMesh { Size = Vector2.One };
         var receiver = new CreatureShadowReceiver(_creatureShadowShader, _creatureShadowQuad);
-        _creatureShadowReceivers.Add(receiver);
+        receivers.All.Add(receiver);
         AddChild(receiver.Node);
         return receiver;
     }
 
-    private void HideUnusedCreatureShadows(int count)
+    private static void HideUnusedShadows(ShadowReceivers receivers, int count)
     {
-        for (int i = count; i < _shownCreatureShadows; i++)
+        for (int i = count; i < receivers.Shown; i++)
         {
-            _creatureShadowReceivers[i].Node.Hide();
+            receivers.All[i].Node.Hide();
         }
 
-        _shownCreatureShadows = count;
+        receivers.Shown = count;
     }
 
     private void FreeCreatureShadows()
     {
-        foreach (CreatureShadowReceiver receiver in _creatureShadowReceivers)
-        {
-            receiver.Dispose();
-        }
-
-        _creatureShadowReceivers.Clear();
+        _creatureShadowReceivers.Free();
+        _objectShadowReceivers.Free();
         _creatureShadowQuad?.Dispose();
         _creatureShadowShader?.Dispose();
+    }
+
+    private sealed class ShadowReceivers
+    {
+        public readonly List<CreatureShadowReceiver> All = new List<CreatureShadowReceiver>();
+        public int Shown;
+
+        public void Free()
+        {
+            foreach (CreatureShadowReceiver receiver in All)
+            {
+                receiver.Dispose();
+            }
+
+            All.Clear();
+            Shown = 0;
+        }
     }
 
     private sealed class CreatureShadowReceiver : IDisposable
@@ -202,10 +242,27 @@ public partial class WorldScene
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         }
 
-        public void Show(in ClassicShadowProjection projection)
+        private ModelSlot? _slot;
+        private ClassicShadowCaster _caster;
+        private ClassicShadowProjection _projection;
+
+        public bool Holds(ModelSlot slot, in ClassicShadowCaster caster, in ClassicShadowProjection projection)
         {
+            return ReferenceEquals(_slot, slot) && _caster == caster && _projection == projection;
+        }
+
+        /// <summary>Takes the samples just drawn; <paramref name="slot"/> null when the next frame must draw them again.</summary>
+        public void Upload(ModelSlot? slot, in ClassicShadowCaster caster, in ClassicShadowProjection projection)
+        {
+            _slot = slot;
+            _caster = caster;
+            _projection = projection;
             _image.SetData(Size, Size, false, Image.Format.R8, Samples);
             _texture.Update(_image);
+        }
+
+        public void Show(in ClassicShadowProjection projection)
+        {
             Vector3 x = ToGodot(RightHandedFrame.Point(projection.CrossAxis * (2 * projection.HalfWidth)));
             Vector3 y = ToGodot(RightHandedFrame.Point(projection.AlongAxis * (2 * projection.HalfLength)));
             Node.Transform = new Transform3D(new Basis(x, y, Vector3.Up), ToGodot(RightHandedFrame.Point(projection.Centre)) + Vector3.Up * GroundBias);
