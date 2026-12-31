@@ -142,5 +142,5 @@ Samples: `0x2EA` is a single item in `terrain_water`, `terrain_lava` and their `
 
 The possessed footsteps are asked by the first-person view (`PossessionFootsteps`), beside the creature's ordinary ones, which no read shows DK2 silencing (possession-client.md section 6, HYPOTHESIS). What else needs the possessed view still waits: lava and the flyers' beds.
 
-Marked deviations: the two-category limit's ordering is inferred; the emitter's point is the mean of its cells' centres, DK2's a weighted point; the listener is the screen's centre tile, DK2's a camera field; the Temple's waterless and the first-person categories are not asked;
+Marked deviations: the two-category limit's ordering is inferred; the emitter's point is the mean of its cells' centres, DK2's a weighted point; the listener is the screen's centre tile, DK2's a camera field; the Temple's waterless and the first-person categories are asked (Q2331, 2026-12-31);
 a bed ends with its sample and the next frame asks again, DK2's next grid build; a category that leaves the grid is stopped at once, not with the `0x46` command; the beds in linked groups (Library, Portal, Temple, Prison, Hero Gate) are silent until a linked picker plays them.

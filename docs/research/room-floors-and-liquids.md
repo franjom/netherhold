@@ -277,13 +277,13 @@ up = −z, so −0.9 is 0.1 tile below the floor (DK2 z 0xE66) (STRONGLY INFERRE
 | Lava | −0.85 + 0.04·(sin b_row + sin b_col) | b = ((j·32 − tile·64 + t) & 0x7F)·π/64 | 2 tiles, 128 frames |
 | Temple pool | −0.85 + 0.04·(…) | c = ((j·8 − tile·16 + t) & 0x1F)·π/16 | 2 tiles, 32 frames |
 
-The vertex normal is normalize(cos col, cos row, −3), up to 18° of tilt an axis (`0x005A2750`, `0x005A2D61`). The remake does not use it: `LiquidSurfaceWave` sets each normal to the normalised sum of the unit normals of the triangles sharing the vertex (0.02° against area weighting, but not close to DK2's analytic normal; Godot's upload is deferred to the lighting step). Ripple water with bump support (renderer
+The vertex normal is normalize(cos col, cos row, −3), up to 18° of tilt an axis (`0x005A2750`, `0x005A2D61`). `LiquidSurfaceWave` uses the same (Q2347). Ripple water with bump support (renderer
 flag `0x00764BB8` bit 0x10) uses renderer `+0x72` (BumpWater) at alpha 1.0 instead; lava with it
 adds flag 0x8000. The ripple field (`0x00448C20`, `0x00449140`, `0x00448D80`) is 64 × 64 cells
 centred on the camera, blocked where the terrain lacks Water; at most every 50 ms each open cell's
-second buffer gains (mean of its four neighbours − its height), clamped to ±4096, and the heights
-are then rebuilt through a float step (constant unread). It runs
-only with Sine Wave Water off (`0x0043BF7B`); what disturbs it is UNKNOWN. The options are the
+second buffer gains (mean of its four neighbours − its height), clamped to ±4096, and each height
+then gains its motion and loses a thousandth (`0x0066D188`). It runs only with Sine Wave Water off
+(`0x0043BF7B`); a creature that leaves a Water tile disturbs it (`0x0048A5D2`). **BUILT 2026-12-31** (Q2348, `WaterRippleField`). The options are the
 settings object `0x00759A78`: `+0x60` Translucent Water (`0x00759AD8`, setter `0x005664A0`) and
 `+0x68` Sine Wave Water (`0x00759AE0`, setter `0x005668F0`); their defaults follow a machine-speed
 tier (`0x00563FB0`): at a speed of 340 or more Translucent Water is on and Sine Wave Water off (`0x00564A18`, `0x00564A3F`), from 240 both are on, below that only Sine Wave Water. How the command blends (beyond the 0.7 argument) remains UNKNOWN.

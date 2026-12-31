@@ -293,7 +293,7 @@ ranges from rand(0x4000), then per point rand(b + 1)·2⁻¹⁷ in z and
 the 3×3 Tremor blocks (identity from `0x0058EF80` where no Tremor) into a table at
 entry `+0x44` (`+0x58` is its centre). **STRONGLY INFERRED** for the build. The draw binds that
 table when flag `0x80` is set (`0x00572D42..0x00572D75`), and `0x00576010` frees the blocks after
-every frame, so the shape changes each frame (Q2281). This is the only non-deterministic deformation, and it is transient.
+every frame, so the shape changes each frame. **BUILT 2026-12-31** (Q2281): `TremorField`, laid on in the shader. This is the only non-deterministic deformation, and it is transient.
 
 ## 9. Q72: deterministic, a pure function of the map
 

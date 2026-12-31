@@ -36,7 +36,7 @@ on the GPU (audit item 9): each liquid is one static mesh, rebuilt only when its
 whose vertices carry their grid point (`LiquidSurfaceWave.Points`, CUSTOM1); `Shaders/WorldLiquid.gdshader` (the world
 shader with `DK2_LIQUID`) computes each position and normal from it and DK2's frame, the one uniform set per frame, with
 `LiquidSurfaceWave`'s integer phase masks, sine table, rest height and amplitude (`LiquidSurfaceWave.Vertex` is the CPU
-mirror, pinned to the CPU wave bit for bit). Nothing is uploaded per frame. Water swaps its texture eight times a second;
+mirror, pinned to the CPU wave bit for bit). With Sine Wave Water off, the default, water takes its heights from `WaterRippleField`, a small texture sent only when it changes (`WorldScene.Ripples.cs`). Water swaps its texture eight times a second;
 with the Water Translucency option it draws through `Shaders/WorldLiquidBlend.gdshader`, before the other blended things. Lit materials draw texture x colour x the vertex's light,
 which is the lighting step's (below); the tag, red and tint light are added before DK2's clamp. Blended
 terrain (alpha, additive and sight fog) is drawn back to front by the shared `BlendedTerrainStream` and keyed
@@ -235,7 +235,7 @@ The modern-rendering audit (ADR-0813, finished 2026-11-24; its measurements are 
 ### Creature shadows
 
 The Graphics page's Shadows slider switches projected creature shadows live. Level 0 turns them off and levels 1 through 3
-enable the same renderer. Godot projects the creature's posed opaque mesh using the shared torch selector and projector.
+enable the same renderer. Beds and the Call to Arms cast too. Godot projects the creature's posed opaque mesh using the shared torch selector and projector.
 It computes 2x2 subpixel coverage on the CPU and reuses pooled 32x32 receivers.
 The `--light-shadows` probe controls the separate per-pixel torch distance maps.
 
@@ -572,6 +572,7 @@ it stored. Restart uses the imported grid or the resumed checkpoint's terrain an
 | `DK2.Godot/WorldScene.PostEffects.cs`, `WorldOcclusionHost.cs`, `WorldOcclusionEffect.cs` | `--light-post`: attaches camera-owned C# AO compute passes after opaque drawing and before transparency; main/full-map preview resources follow camera tree entry/exit ([pipeline](#torch-light-and-ao-probes)) |
 | `DK2.Godot/WorldScene.RenderQuality.cs` | the settings' MSAA, SMAA and render scale on the main view and the preview ([anti-aliasing](#anti-aliasing-and-render-scale)) |
 | `DK2.Godot/WorldScene.CreatureShadows.cs`, `Shaders/CreatureShadow.gdshader` | the live creature-shadow setting's posed silhouette projection, coverage and floor receivers |
+| `DK2.Godot/WorldScene.Tremor.cs`, `Shaders/Tremor.gdshaderinc` | the shaking of the walls, floor, models and flames inside a Tremor (`TremorField`) |
 | `DK2.Godot/WorldScene.Shadows.cs` | `--light-shadows` (step 2 of the lighting direction): the two torches nearest the focus (`ClassicTorchShadowSlots`) each render a distance map from a downward 150-degree `SubViewport` camera that sees only the casters' layers (terrain chunks, creatures, objects, structures); a wall's shadow multiplies only that torch's DK2 term, a creature's or object's darkens the whole per-pixel light by DK2's strength (1 - coverage x strength), with the caster fade from `ClassicShadowSourceSelector` (DK2's three nearest torches within 2.5 tiles, fading from the fourth); a torch holding a map counts 1.5 tiles nearer, so the maps do not swap back and forth |
 | `DK2.Godot/WorldScene.Creatures.cs` | the creatures (`WorldScene`, partial, the `ISceneFrameHost` of `SceneFrame`): a `ModelSlot` per creature on the shared model meshes, clips through `CreatureAnimationPlayer` with in-place vertex upload, clip sets cached per entry, the drawn place and head point through `RightHandedFrame`, removal on death or exit; crackle goes through `WorldScene.Lightning.cs` (3l); footsteps go to the sound driver (step 4); the gem sparkle is `WorldScene.Effects.cs`'s |
 | `DK2.Godot/WorldScene.Possession.cs` | the possession's drawn world (`WorldScene`, partial, step 3m): the camera's possession pose and near plane, the lattice latch and the hidden possessed model before the present, and the roof (`TerrainCeilingScheduler` into one `MeshInstance3D` per chunk, shown during entry, first person and return by the shared possession-camera hold rule); `BuildHeldDangle` and `BuildPossessionForeground` hand the scene's art to the screen-mesh builders |

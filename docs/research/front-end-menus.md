@@ -306,7 +306,7 @@ does change gameplay: the Casino alcove's action 56 plays art 37, which now
 has real timing or falls back to art 1 (hash 555); existing managed mappings for other special slots remain unchanged
 ([loader record](functions/00492320.md)). The native resource at creature+0x374,
 generic action refusal/queue identity and full native cleanup remain outside
-this adapter's scope; no lighting meaning is assigned to that resource.
+this adapter's scope; that resource is the creature's light (Q2077).
 
 Clone verification exercised Main → Single Player → MPD → briefing → mpd1 →
 actual results return: zero preview actors on startup, one on return, one

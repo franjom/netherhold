@@ -239,10 +239,13 @@ Each unique creature still has its own animation fields and `LairObjectId`.
 The base-id byte is not a license to substitute the base record's art.
 Our `Dk2ArtCatalogue` and `ArtSourceMap` select those fields by the unique
 record's own id, but `InstallArtProvider` loads the KMF's ordinary material
-names: the variant selector is unimplemented. The separate file `+0x14F1`
+names; `UniqueCreatureSkin` names the variant row (Q681, BUILT 2026-12-31). The separate file `+0x14F1`
 resource and its unresolved slot-50 requester remain in kwd-creatures.md.
 
-**Unique bed selection is UNDETERMINED.** `0x004E03F0`/`0x0048AD50` create
+`0x0048E0D0` also sets the selector: at a Hero Portal's arrival (`0x004DCC5B`) and for party
+and placed records with flag bit 3, which no shipped record has.
+
+**No bed uses the variant (STRONGLY INFERRED).** `0x004E03F0`/`0x0048AD50` create
 the record's ordinary bed type and link it to the creature; neither copies
 the unique selector there. Whole-section direct stores to thing `+0xF0`
 and RenderInfo `+0xAC`, with creature initialization as the positive control,

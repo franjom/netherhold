@@ -76,7 +76,7 @@ Secret attachments are conservatively omitted. Modes 1/2 have creature-dependent
 marker requests in the update but no reachable lock writer (see
 [doors-and-traps.md](doors-and-traps.md#door-runtime-behavior)); they remain unpresented.
 
-Remaining: door transition/death clips, trap firing clips, secret-door disguises,
+Trap firing clips are built (Q1041, `TrapFiringClip`). Remaining: door transition/death clips, secret-door disguises,
 other linked door objects, and the blueprint's kind-1 branch (section 5).
 The classic Unity view freezes door clips at the settled endpoint; the converted
 GLB retains the clip and a future renderer must select that endpoint itself.

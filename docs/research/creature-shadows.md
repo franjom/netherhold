@@ -94,6 +94,10 @@ Thus engine flag `0x4000`, not engine flag `0x10`, determines eligibility for
 this shadow-source selector. Wall torch engine flags are established in
 [wall-torches.md section 1](wall-torches.md#1-the-rule-for-one-wall-tile).
 
+## Objects
+BUILT 2026-12-31 (Q2328): objects with definition flag 0x04000000 cast through the same silhouette
+and receiver, up to three each (`0x0049B470`, `0x0059CED8`, `0x0058193D`-`0x00581B5E`).
+
 ## Remaining boundaries
 
 The creature-specific RenderInfo enable-bit producer and the alternative
