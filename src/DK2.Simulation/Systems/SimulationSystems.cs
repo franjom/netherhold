@@ -50,6 +50,7 @@ public static class SimulationSystems
         // room can pay for another on one tick; build after tag, so both land as room.
         new TileTagSystem(),
         new RoomSellSystem(),
+        new ThingSaleSystem(), // the hand's press on a door or trap in sell mode
         new RoomBuildSystem(),
         new BlueprintSystem(),
         // Room-owned objects are rebuilt after the room shape changes and before

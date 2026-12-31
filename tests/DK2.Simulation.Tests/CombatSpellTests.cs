@@ -5,6 +5,7 @@
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation.Combat;
+using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -324,6 +325,38 @@ public class CombatSpellTests
         Assert.Null(ShotRules.FindHit(world, db, shot, fireball));
         CreatureState enemy = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 6, 10);
         Assert.Same(enemy, ShotRules.FindHit(world, db, shot, fireball));
+    }
+
+    /// <summary>Q1005: neither predicate takes a thing off the map (<c>0x004B580C</c>, <c>0x004B58E9</c>). A creature in the hand keeps
+    /// the point it was lifted from; a casualty in an Imp's grip stays on the map (Q924).</summary>
+    [Theory]
+    [InlineData(Rival, false)]
+    [InlineData(Keeper, true)]
+    public void AShotFliesThroughWhereAHeldCreatureWasLifted(byte owner, bool friends)
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState warlock = Spawn(db, world, Dk2TerrainFixture.WarlockCreatureId, Keeper, 5, 10);
+        CreatureState lifted = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, owner, 6, 10);
+        ShotDef definition = db.Shots[Dk2TerrainFixture.FireballShotId];
+        if (friends)
+        {
+            definition = definition with { CollideType = 1 };
+        }
+
+        ShotState shot = ShotRules.Spawn(world, definition, Keeper, lifted.PosX, lifted.PosY, 300, 0,
+            warlock.Id, FightTargetKind.None, 0, 0, -1, CreatureState.CentreOf(9), CreatureState.CentreOf(10));
+        Assert.Same(lifted, ShotRules.FindHit(world, db, shot, definition));
+
+        world.Tile(6, 10).OwnerPlayerId = owner;
+        var hand = new GameSimulation(db, world, 1, [new HandSystem()]);
+        hand.Tick(InputFrame.Of(new PickUpCreatureCommand(owner, lifted.Id)));
+        hand.Run(2);
+        Assert.True(lifted.InHand);
+        Assert.Null(ShotRules.FindHit(world, db, shot, definition));
+
+        lifted.InHand = false;
+        lifted.CarriedByCreatureId = warlock.Id;
+        Assert.Same(lifted, ShotRules.FindHit(world, db, shot, definition));
     }
 
     // 0x00451570 walks only the tiles within the shot's Radius of it, row by row, and takes the first

@@ -420,6 +420,11 @@ public sealed class HoverCursorResolverTests
         Hold(rig.World, goblin);
         Assert.Equal(onTheWheel, rig.Resolve(TileHit(Rack)).DeviceTint);
         Assert.Equal(onTheWheel, rig.Resolve(onTheWheel).DeviceTint);
+        // The wheel takes the hover id, so nothing blended is tinted, even from a Fear Trap under the pointer.
+        ThingProjection.Place(rig.World, rig.Database,
+            [new TrapThing(new byte[16]) { X = Rack.X, Y = Rack.Y, PlayerId = Keeper.Value, TrapId = HoverTint.FlashMode1Type, NumberOfShots = 1 }]);
+        HoverFeedback overTrap = rig.Resolve(new WorldHoverHit(WorldHoverKind.Trap, Rack, rig.World.Traps[^1].Id));
+        Assert.Equal((onTheWheel, false), (overTrap.DeviceTint, overTrap.TintBlended));
         // Only the hovered tile's device (0x0040B0D9), and only in a Torture Chamber.
         Assert.Null(rig.Resolve(TileHit(BareChamber)).DeviceTint);
         Assert.Null(rig.Resolve(TileHit(Floor22)).DeviceTint);
@@ -538,6 +543,48 @@ public sealed class HoverCursorResolverTests
                     new CreatureQueryTarget(goblin.Id), expected, true),
                 (armed.Cursor, armed.HoveredCreature, armed.HoverSound, armed.Tinted));
         }
+    }
+
+    /// <summary>Q702: Sell over the viewer's trap or door shows its own refund and tints it in place of the pick, whatever stands on it
+    /// (0x0040B727-0x0040B78A); another keeper's is nothing to sell, and a running room drag asks the rooms only.</summary>
+    [InstallTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SellPricesAndTintsTheOwnDoorOrTrapUnderWhateverStandsThere(bool door)
+    {
+        (Rig rig, CreatureState goblin) = Goblin();
+        TilePos at = goblin.Tile;
+        byte type = door ? (byte)1 : HoverTint.FlashMode1Type;
+        int cost = door ? rig.Database.Doors[type].GoldCost : rig.Database.Traps[type].GoldCost;
+        ThingProjection.Place(rig.World, rig.Database, [door
+            ? new DoorThing(new byte[20]) { X = at.X, Y = at.Y, PlayerId = Keeper.Value, DoorId = type, Unknown_0011 = new byte[3] }
+            : new TrapThing(new byte[16]) { X = at.X, Y = at.Y, PlayerId = Keeper.Value, TrapId = type, NumberOfShots = 1 }]);
+        int id = door ? rig.World.Doors[^1].Id : rig.World.Traps[^1].Id;
+        var hit = new WorldHoverHit(WorldHoverKind.Creature, at, goblin.Id);
+        Assert.Null(rig.Resolve(hit).DeviceTint);
+
+        rig.Tools.StartWith(DungeonToolMode.SellRoom, RoomTypeId.Treasury);
+        HoverFeedback feedback = rig.Resolve(hit);
+        Assert.Equal((true, false, cost / 2), (feedback.Placement.Valid, feedback.Placement.NoGo, feedback.Placement.Price));
+        Assert.Equal(new WorldHoverHit(door ? WorldHoverKind.Door : WorldHoverKind.Trap, at, id), feedback.DeviceTint);
+        // The Fear Trap is type 8, which tints its blended parts too.
+        Assert.Equal(!door, feedback.TintBlended);
+
+        var mine = PlayerInputSnapshot.Capture(rig.View, rig.World, Keeper, rig.Database, at);
+        Assert.Equal(new SaleTarget(at, door), mine.Sale);
+        Assert.Null(PlayerInputSnapshot.Capture(rig.View, rig.World, PlayerIds.Good, rig.Database, at).Sale);
+        Assert.Null(PlacementCursor.SaleThing(rig.World, at, PlayerIds.Good));
+        // Worth nothing, it is refused (0x0040B7B4).
+        var free = new GameDatabase(rig.Database.Terrain.Values, rig.Database.Rooms.Values, rig.Database.Creatures.Values, rig.Database.Variables,
+            objects: rig.Database.Objects.Values, doors: rig.Database.Doors.Values.Select(d => d with { GoldCost = 1 }),
+            traps: rig.Database.Traps.Values.Select(t => t with { GoldCost = 1 }));
+        PlacementFeedback worthless = PlacementCursor.Sell(rig.World, free, Keeper, at, null);
+        Assert.Equal((false, true, 0), (worthless.Valid, worthless.NoGo, worthless.Price));
+
+        rig.Input.Translate(new PlayerIntent(Keeper, PlayerToolMode.SellRoom, at, PointerButtonTransition.Pressed), new PlayerInputSnapshot(false));
+        HoverFeedback dragged = rig.Resolve(hit);
+        Assert.Null(dragged.DeviceTint);
+        Assert.NotEqual(cost / 2, dragged.Placement.Price);
     }
 
     /// <summary>A door or trap armed (0x0040B3FB, 0x0040B52B) and Query (0x0040BB8C) ask the point every frame, whatever is hovered

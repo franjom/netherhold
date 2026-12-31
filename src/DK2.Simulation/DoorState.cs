@@ -65,12 +65,17 @@ public sealed partial class DoorState
     /// for that byte, which ours derives instead of storing.</summary>
     public bool SeenWhileOpen { get; set; }
 
+    /// <summary>A Secret Door sold this turn: the sale writes its tile's navigation byte as floor (<c>0x004A66F0(0)</c> at
+    /// <c>0x004C37F2</c>) and leaves <see cref="Open"/> alone. The door goes the same turn, so no turn ends with this set and
+    /// neither the hash nor the save carries it.</summary>
+    public bool SoldAsFloor { get; set; }
+
     /// <summary>Whether the navigation bytes show this door's tile as plain floor.</summary>
     public bool ReadsAsFloor
     {
         get
         {
-            return Open && !SeenWhileOpen;
+            return SoldAsFloor || (Open && !SeenWhileOpen);
         }
     }
 

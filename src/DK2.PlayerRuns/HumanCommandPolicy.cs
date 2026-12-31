@@ -76,6 +76,9 @@ public static class HumanCommandPolicy
         [typeof(GuiButtonCommand)] = HumanCommandClass.Play,
         // The Hand's press on a door, Hand_Click's hover-kind-5 arm (action 93).
         [typeof(LockDoorCommand)] = HumanCommandClass.Play,
+        // The Hand's press on a door or trap in sell mode (actions 0x33 and 0x35).
+        [typeof(SellDoorCommand)] = HumanCommandClass.Play,
+        [typeof(SellTrapCommand)] = HumanCommandClass.Play,
         // The Battle tab's Call to Arms cancel, a left click (0x004268A0, action 0x81; version 2).
         [typeof(RemoveCallToArmsCommand)] = HumanCommandClass.Play,
         [typeof(SkipCameraPathCommand)] = HumanCommandClass.OutsidePlay,

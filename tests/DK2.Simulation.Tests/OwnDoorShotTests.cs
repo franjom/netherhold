@@ -15,9 +15,14 @@ public sealed class OwnDoorShotTests
     private const byte ShotType = 200, WoodenDoor = 1, Keeper = PlayerIds.FirstKeeper, Rival = 4;
 
     [Theory]
-    [InlineData(Keeper, 0)]
-    [InlineData(Rival, 60)]
-    public void OnlyAnotherPlayersDoorIsHurt(byte owner, int hurt)
+    [InlineData(Keeper, 0, 500, false, false)]
+    [InlineData(Rival, 60, 500, false, false)]
+    // One killed or sold earlier in the turn still stops the shot (0x004B585C asks no health).
+    [InlineData(Rival, 60, 0, false, false)]
+    // An open or unbuilt one lets it by (0x004B586B, 0x004B5875).
+    [InlineData(Rival, 0, 500, true, false)]
+    [InlineData(Rival, 0, 0, false, true)]
+    public void OnlyAnotherPlayersDoorIsHurt(byte owner, int hurt, int health, bool open, bool unbuilt)
     {
         GameDatabase basis = Dk2TerrainFixture.Database();
         var definition = new ShotDef(new byte[239])
@@ -32,13 +37,15 @@ public sealed class OwnDoorShotTests
         ThingProjection.Place(world, database, [new DoorThing(new byte[20])
             { X = 4, Y = 4, PlayerId = owner, DoorId = WoodenDoor, Unknown_0011 = new byte[3] }]);
         DoorState door = Assert.Single(world.Doors);
-        door.Health = 500;
+        door.Health = health;
+        door.Open = open;
+        door.UnderConstruction = unbuilt;
         int x = CreatureState.CentreOf(4), y = CreatureState.CentreOf(4);
         ShotRules.Spawn(world, definition, Keeper, x, y, 60, 0, 0, FightTargetKind.Door, door.Id, new PlayerId(owner), -1, x, y);
 
         new GameSimulation(database, world, 1, [new ShotSystem()]).Tick();
 
-        Assert.Equal(500 - hurt, door.Health);
-        Assert.Empty(world.Shots);
+        Assert.Equal(health - hurt, door.Health);
+        Assert.Equal(open || unbuilt ? 1 : 0, world.Shots.Count);
     }
 }

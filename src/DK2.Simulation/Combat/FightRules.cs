@@ -319,7 +319,7 @@ public static class FightRules
             // which is the creature arm's alone, applied flat through the health routine. The two
             // player modifiers (+0x1090, +0x1091) apply in DK2; ours passes 0, as the creature arm does.
             DoorState? door = world.DoorById(me.SwingTargetId);
-            if (door is null || door.Health <= 0)
+            if (door is null) // no health test: the slot asked (+0x34, 0x00628BC0) always says yes for a door and a trap
             {
                 return false;
             }
@@ -342,7 +342,7 @@ public static class FightRules
             // definition (+0xBF, presentation), then the blow flat through the health routine, which
             // adds it to a trap with no refusal. The trap goes when the world next removes the dead.
             TrapState? trap = world.TrapById(me.SwingTargetId);
-            if (trap is null || trap.Health <= 0)
+            if (trap is null)
             {
                 return false;
             }

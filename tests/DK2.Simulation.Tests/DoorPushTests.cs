@@ -72,6 +72,18 @@ public class DoorPushTests
         return -1;
     }
 
+    /// <summary>The level loader locks through the lock itself (<c>0x00521130</c> to <c>0x004A6800</c>), which refuses an unbuilt door
+    /// (<c>0x004A680B</c>).</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 3)]
+    [InlineData(2, 0)]
+    [InlineData(3, 0)]
+    public void ALevelLocksOnlyABuiltDoor(byte flags, byte lockMode)
+    {
+        Assert.Equal(lockMode, Walled(WoodenDoor, flags).door.LockMode);
+    }
+
     /// <summary>The owner's report: Imps standing on a barricade when it is completed stayed in it. The
     /// barricade is closed for good and reaches the push before its early return.</summary>
     [Theory]

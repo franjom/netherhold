@@ -252,7 +252,9 @@ public static partial class ShotRules
         for (int i = 0; i < creatures.Count; i++)
         {
             CreatureState candidate = creatures[i];
-            if ((candidate.Id == shot.CasterId) != selfTarget || CreatureDeathRules.IsCorpse(candidate))
+            // 0x004B580C, 0x004B58E9: one off the map (layer +0x16 = 2) is never hit. The hand takes a creature off it; an Imp's
+            // drag of a casualty does not (0x0048B4A0, Q924).
+            if ((candidate.Id == shot.CasterId) != selfTarget || CreatureDeathRules.IsCorpse(candidate) || candidate.InHand)
             {
                 continue;
             }
@@ -521,7 +523,9 @@ public static partial class ShotRules
     public static bool HitsDoor(WorldState world, ShotState shot, ShotDef definition, out DoorState? door)
     {
         door = shot.TargetKind == FightTargetKind.Door ? world.DoorById(shot.TargetId) : null;
-        if (door is null || door.Health <= 0)
+        // Built and shut is all the predicates ask (0x004B586B, 0x004B5875; 0x004B55AE, 0x004B55BC): no health test, so a door killed or
+        // sold this turn is still struck. They refuse a barricade too, which ours does not yet (Q1006).
+        if (door is null || door.UnderConstruction || door.Open)
         {
             return false;
         }

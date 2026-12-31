@@ -83,6 +83,8 @@ public static class CommandCodec
             case PlaceDoorCommand c: Head(w, 14, c); Tile(w, c.Tile); w.Write(c.DoorId); break;
             case PlaceTrapCommand c: Head(w, 15, c); Tile(w, c.Tile); w.Write(c.TrapId); break;
             case LockDoorCommand c: Head(w, 16, c); Tile(w, c.Tile); break;
+            case SellDoorCommand c: Head(w, 55, c); Tile(w, c.Tile); break;
+            case SellTrapCommand c: Head(w, 56, c); Tile(w, c.Tile); break;
             case PullCasinoLeverCommand c: Head(w, 17, c); Tile(w, c.Tile); break;
             case TogglePrisonCommand c: Head(w, 42, c); Tile(w, c.Tile); break;
             case GrantCreatureLevelCommand c: Head(w, 18, c); w.Write(c.CreatureId); break;
@@ -177,6 +179,8 @@ public static class CommandCodec
             14 => new PlaceDoorCommand(player, ReadTile(r), r.ReadByte()),
             15 => new PlaceTrapCommand(player, ReadTile(r), r.ReadByte()),
             16 => new LockDoorCommand(player, ReadTile(r)),
+            55 => new SellDoorCommand(player, ReadTile(r)),
+            56 => new SellTrapCommand(player, ReadTile(r)),
             17 => new PullCasinoLeverCommand(player, ReadTile(r)),
             42 => new TogglePrisonCommand(player, ReadTile(r)),
             18 => new GrantCreatureLevelCommand(player, r.ReadInt32()),

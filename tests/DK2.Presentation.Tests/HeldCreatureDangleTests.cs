@@ -160,6 +160,37 @@ public sealed class HeldCreatureDangleTests
         Assert.Equal(["Call To Arms", "Chicken"], hung.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>A creature and an object of the same id hang from one HUD in turn, each in its own art.</summary>
+    [InstallTheory]
+    [InlineData("Chicken")]
+    [InlineData("Call To Arms")]
+    public void ACreatureTypeAndAnObjectWithOneIdKeepTheirOwnArt(string name)
+    {
+        (GameDatabase db, WorldState world, CreatureState _) = PressFixture.Goblin();
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, db);
+        ObjectDef held = db.Objects.Values.Single(o => o.Name == name);
+        CreatureDef twin = db.CreatureById(held.ObjectId);
+        CreatureState creature = world.SpawnCreature(db, twin.CreatureId, Keeper, new TilePos(1, 1));
+        string?[] Images(HeldCreatureDangle dangle)
+        {
+            return [.. Dangle(dangle, art, world, db, 0).Draws.ToArray().Select(d => d.Image.Path)];
+        }
+
+        world.Player(Keeper).Hand.Clear();
+        Hold(world, db, held);
+        string?[] alone = Images(new HeldCreatureDangle());
+        Assert.NotEmpty(alone);
+
+        var both = new HeldCreatureDangle();
+        world.Player(Keeper).Hand.Clear();
+        Hold(world, creature);
+        string?[] body = Images(both);
+        Assert.NotEmpty(body);
+        Assert.NotEqual(alone, body);
+        Hold(world, db, held);
+        Assert.Equal(alone, Images(both));
+    }
+
     /// <summary>Only a creature writes the texture row of the hand's RenderInfo (0x0040D7EB-0x0040D7F5), so a Chicken keeps the
     /// one the last creature left.</summary>
     [InstallFact]

@@ -1163,8 +1163,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         long tintBefore = GC.GetAllocatedBytesForCurrentThread();
         if (feedback.DeviceTint is WorldHoverHit device)
         {
-            // One hover id: the device a held creature would be strapped to replaces the pick's tint.
-            _world!.DrawHoverOverlay(device);
+            // One hover id: the device a held creature would be strapped to, or the thing Sell would sell, replaces the pick's tint.
+            _world!.DrawHoverOverlay(device, feedback.TintBlended);
         }
         else if (feedback.Tinted && target.Pick is WorldHoverHit tinted)
         {

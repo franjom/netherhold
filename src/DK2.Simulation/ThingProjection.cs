@@ -400,7 +400,8 @@ public static class ThingProjection
             PlayerId = thing.PlayerId,
             Flags = thing.Flags,
             UnderConstruction = (thing.Flags & 0x02) != 0,
-            LockMode = (byte)((thing.Flags & 0x01) != 0 ? 3 : 0),
+            // 0x00521130 locks through 0x004A6800, which refuses a door still under construction. No shipped door has both bits.
+            LockMode = (byte)((thing.Flags & 0x03) == 0x01 ? 3 : 0),
             Orientation = BlueprintPlacementRules.Orientation(world, database, new TilePos(thing.X, thing.Y),
                 database.Doors.GetValueOrDefault(thing.DoorId)),
             Health = database.Doors.GetValueOrDefault(thing.DoorId)?.Health ?? 0,

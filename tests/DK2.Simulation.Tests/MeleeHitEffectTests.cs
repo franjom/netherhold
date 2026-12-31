@@ -186,6 +186,97 @@ public sealed class MeleeHitEffectTests
         Assert.Equal(new FpPosition3(new Fp32(me.PosX), new Fp32(me.PosY), new Fp32(expectedHeightRaw)), events.Events[sound].ThingSound!.Value.Position);
     }
 
+    /// <summary>The swing asks no health of a door or trap, only a slot that always says yes (<c>0x00498ED5</c>), so one killed or
+    /// sold earlier in the turn is struck all the same.</summary>
+    [Theory]
+    [InlineData(FightTargetKind.Door)]
+    [InlineData(FightTargetKind.Trap)]
+    public void ASwingStrikesADoorOrTrapThatDiedThisTurn(FightTargetKind kind)
+    {
+        (GameDatabase db, WorldState world) = Open(AttackType.MeleeScythe, 4, structureImpact: 4);
+        world.Tile(10, 10).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        world.Tile(10, 10).OwnerPlayerId = Rival;
+        ThingProjection.Place(world, db, [kind == FightTargetKind.Door
+            ? new DoorThing(new byte[20]) { X = 10, Y = 10, PlayerId = Rival, DoorId = 1, Unknown_0011 = new byte[3] }
+            : new TrapThing(new byte[16]) { X = 10, Y = 10, TrapId = Dk2TerrainFixture.AlarmTrapId, PlayerId = Rival, NumberOfShots = 1 }]);
+        CreatureState me = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(8, 10));
+        int id;
+        if (kind == FightTargetKind.Door)
+        {
+            world.Doors[0].Health = 0;
+            id = world.Doors[0].Id;
+        }
+        else
+        {
+            world.Traps[0].Health = 0;
+            id = world.Traps[0].Id;
+        }
+
+        ListEventSink events = Swing(db, world, me, kind, id);
+
+        Assert.Equal([Strike, Slash], Asked(events).Select(r => r.EffectId.Value));
+        Assert.Contains(events.Events, e => e.Kind == (kind == FightTargetKind.Door ? "door_hit" : "trap_hit"));
+    }
+
+    /// <summary>A second blow in the turn a door or trap dies changes nothing that lasts: the whole state (gold, counts, the random
+    /// stream) ends as after one, and it dies and goes once.</summary>
+    [Theory]
+    [InlineData(FightTargetKind.Door)]
+    [InlineData(FightTargetKind.Trap)]
+    public void BlowsOnTheAlreadyDeadLeaveNothingBehind(FightTargetKind kind)
+    {
+        (ulong once, ListEventSink first) = Turn(1);
+        (ulong thrice, ListEventSink more) = Turn(3);
+
+        Assert.Equal(once, thrice);
+        foreach ((ListEventSink events, int blows) in new[] { (first, 1), (more, 3) })
+        {
+            Assert.Equal(blows, events.Events.Count(e => e.Kind == (kind == FightTargetKind.Door ? "door_hit" : "trap_hit")));
+            Assert.Single(events.Events, e => e.EffectRequest?.EffectId.Value == 901);
+            Assert.Single(events.Events, e => e.Kind == (kind == FightTargetKind.Door ? "door_destroyed" : "trap_removed"));
+        }
+
+        (ulong Hash, ListEventSink Events) Turn(int blows)
+        {
+            (GameDatabase source, WorldState world) = Open(AttackType.MeleeScythe, 4, structureImpact: 4);
+            var db = new GameDatabase(source.Terrain.Values, source.Rooms.Values, source.Creatures.Values, source.Variables,
+                objects: source.Objects.Values, doors: source.Doors.Values.Select(d => d with { DeathEffectId = 901 }),
+                traps: source.Traps.Values.Select(t => t with { DeathEffectId = 901 }), shots: source.Shots.Values);
+            world.Tile(10, 10).TerrainId = Dk2TerrainFixture.ClaimedPath;
+            world.Tile(10, 10).OwnerPlayerId = Rival;
+            ThingProjection.Place(world, db, [kind == FightTargetKind.Door
+                ? new DoorThing(new byte[20]) { X = 10, Y = 10, PlayerId = Rival, DoorId = 6, Unknown_0011 = new byte[3] }
+                : new TrapThing(new byte[16]) { X = 10, Y = 10, TrapId = Dk2TerrainFixture.AlarmTrapId, PlayerId = Rival, NumberOfShots = 1 }]);
+            CreatureState me = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(8, 10));
+            foreach (DoorState door in world.Doors)
+            {
+                door.Health = 1;
+            }
+
+            foreach (TrapState trap in world.Traps)
+            {
+                trap.Health = 1;
+            }
+
+            int id = kind == FightTargetKind.Door ? world.Doors[0].Id : world.Traps[0].Id;
+            var sim = new GameSimulation(db, world, 1, [new Once(context =>
+            {
+                for (int i = 0; i < blows; i++)
+                {
+                    me.SwingInProgress = true;
+                    me.SwingKind = SpellRules.MeleeSwing;
+                    me.SwingTargetKind = kind;
+                    me.SwingTargetId = id;
+                    FightRules.LandBlow(context, me, context.Database.CreatureById(me.CreatureTypeId));
+                }
+            }), new TrapSystem(), new DoorHealthSystem(), new TrapRemovalSystem(), new DoorRemovalSystem()]);
+            var events = new ListEventSink();
+            sim.ObserveWith(events);
+            sim.Tick();
+            return (sim.StateHash(), events);
+        }
+    }
+
     [Fact]
     public void ASwingAtADoorStandsTheEffectsAtTheDoorsTileWhenThereIsNoStrikePoint()
     {

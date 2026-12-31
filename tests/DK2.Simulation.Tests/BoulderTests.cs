@@ -445,6 +445,43 @@ public class BoulderTests
         Assert.Contains("damage=1000 health=3000", Assert.Single(sink.Events, e => e.Kind == "boulder_struck_trap").Detail);
     }
 
+    /// <summary>The boulder asks only that a trap is built (<c>0x004A0ACE</c>): one killed or sold earlier in the turn goes off all the
+    /// same. What it takes is the trap's health as it stands, so one struck below 0 gives the boulder strength back (<c>0x004A0C1D</c>,
+    /// <c>0x004A0DDB</c>; suspected DK2 defect, built).</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-30)]
+    public void ATrapThatDiedThisTurnStillGoesOffUnderIt(int health)
+    {
+        int turns = 0;
+        (GameSimulation living, _, ListEventSink struck) = Towards();
+        while (!struck.Events.Any(e => e.Kind == "boulder_struck_trap"))
+        {
+            living.Run(1);
+            Assert.InRange(++turns, 1, 10);
+        }
+
+        (GameSimulation sim, TrapState spike, ListEventSink sink) = Towards();
+        sim.Run(turns - 1);
+        spike.Health = health;
+        sim.Run(1);
+
+        Assert.Contains(sink.Events, e => e.Kind == "trap_fired" && e.Detail.StartsWith($"trap={spike.Id} "));
+        Assert.Contains($"damage={health} health=0", Assert.Single(sink.Events, e => e.Kind == "boulder_struck_trap").Detail);
+
+        static (GameSimulation Sim, TrapState Spike, ListEventSink Events) Towards()
+        {
+            (GameDatabase db, WorldState world) = Open();
+            ref TileState trapTile = ref world.Tile(8, Row);
+            trapTile.TerrainId = Dk2TerrainFixture.ClaimedPath;
+            trapTile.OwnerPlayerId = Rival;
+            ThingProjection.Place(world, db, [new TrapThing(new byte[16]) { X = 8, Y = Row, TrapId = Dk2TerrainFixture.SpikeTrapId, PlayerId = Rival, NumberOfShots = 1 }]);
+            Rolling(db, world, 5, Row);
+            var events = new ListEventSink();
+            return (Sim(db, world, events), world.Traps[0], events);
+        }
+    }
+
     [Fact]
     public void ItFrightensAnEnemyWithinItsFearRange_BoulderFearAmountScaledByHealthOverTheDefinitions()
     {

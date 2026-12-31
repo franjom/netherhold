@@ -536,6 +536,7 @@ namespace DK2.Simulation
             LockPickTicks = other.LockPickTicks;
             Open = other.Open;
             SeenWhileOpen = other.SeenWhileOpen;
+            SoldAsFloor = other.SoldAsFloor;
             Health = other.Health;
             RecoveryDeadline = other.RecoveryDeadline;
             ShotReadyTurn = other.ShotReadyTurn;

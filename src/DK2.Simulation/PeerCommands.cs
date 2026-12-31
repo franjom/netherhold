@@ -119,6 +119,8 @@ public static class PeerCommands
         or PlaceDoorCommand
         or PlaceTrapCommand
         or LockDoorCommand
+        or SellDoorCommand
+        or SellTrapCommand
         or PullCasinoLeverCommand
         or TogglePrisonCommand
         or SkipCameraPathCommand

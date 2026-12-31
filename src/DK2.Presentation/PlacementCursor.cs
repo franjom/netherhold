@@ -222,9 +222,19 @@ public static class PlacementCursor
         return new PlacementFeedback(anchor is null ? null : area, valid, -cost, PlacementIcon.PlaceRoom, !valid, affordable);
     }
 
+    /// <summary>The thing sell mode publishes as the hover target over a tile, whatever stands there: the player's trap, or
+    /// else door (<c>0x0040B78A</c>). The press looks for the door first.</summary>
+    public static WorldHoverHit? SaleThing(WorldState world, TilePos tile, PlayerId player)
+    {
+        return ThingSaleRules.TrapOf(world, tile, player) is { } trap ? new WorldHoverHit(WorldHoverKind.Trap, tile, trap.Id)
+            : ThingSaleRules.DoorOf(world, tile, player) is { } door ? new WorldHoverHit(WorldHoverKind.Door, tile, door.Id)
+            : null;
+    }
+
     /// <summary>Sell (<c>0x0040B600</c>): the clamped rectangle while dragging, else the hovered
     /// tile; the refund of each room tile <paramref name="player"/> may sell, valid when above
-    /// zero. Not mirrored: the hovered door or trap's refund (<c>0x004AABB0</c>/<c>0x004A77E0</c>).</summary>
+    /// zero. With no drag, <paramref name="player"/>'s trap or else door on the tile is priced in its
+    /// place (<c>0x0040B727</c>-<c>0x0040B77B</c>).</summary>
     public static PlacementFeedback Sell(WorldState world, GameDatabase database, PlayerId player,
         TilePos hovered, TilePos? anchor)
     {
@@ -242,6 +252,14 @@ public static class PlacementCursor
             ? DragRectangle(from, hovered, RubberBandLimit(database))
             : new TileRectangle(hovered.X, hovered.Y, hovered.X + 1, hovered.Y + 1);
         int refund = 0;
+        if (anchor is null && SaleThing(world, hovered, player) is WorldHoverHit thing)
+        {
+            refund = thing.Kind == WorldHoverKind.Trap
+                ? ThingSaleRules.Refund(database, database.Traps[world.TrapById(thing.EntityId)!.TrapId].GoldCost)
+                : ThingSaleRules.Refund(database, database.Doors[world.DoorById(thing.EntityId)!.DoorId].GoldCost);
+            return new PlacementFeedback(null, refund > 0, refund, PlacementIcon.Sell, refund <= 0, true);
+        }
+
         for (int y = area.Y0; y < area.Y1; y++)
         {
             for (int x = area.X0; x < area.X1; x++)

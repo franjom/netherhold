@@ -173,6 +173,14 @@ public sealed class PacketLog
                     // Sell a dragged rectangle (0x005128f0, game-actions.md): its two corners.
                     commands.Add(SellRoomCommand.Rect(player, first.X, first.Y, second.X, second.Y));
                     break;
+                case 51:
+                    // Sell the player's door on a tile, packed as 50 packs it (0x00513240).
+                    commands.Add(new SellDoorCommand(player, new TilePos((int)(a.First & 0xffff), (int)(a.First >> 16))));
+                    break;
+                case 53:
+                    // Sell the player's trap (0x005132a0).
+                    commands.Add(new SellTrapCommand(player, new TilePos((int)(a.First & 0xffff), (int)(a.First >> 16))));
+                    break;
                 case 50:
                 case 52:
                     // Place a door (50, 0x00513210 to 0x004C33B0) or a trap (52, 0x00513270 to 0x004C3860)

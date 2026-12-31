@@ -47,6 +47,10 @@ public readonly record struct PlayerIntent(
 
 public readonly record struct ExcavationTarget(TilePos Tile, bool IsTagged);
 
+/// <summary>The viewer's own door, or else trap, on the pointed tile, which a press in sell mode sells whatever stands on it
+/// (<c>0x004082D9</c>, <c>0x00408346</c>).</summary>
+public readonly record struct SaleTarget(TilePos Tile, bool IsDoor);
+
 public enum PlayerInputTargetKind : byte
 {
     Creature,
@@ -108,8 +112,9 @@ public sealed class PlayerInputSnapshot
     private static readonly PlayerInputTarget[] NoTargets = [];
 
     public PlayerInputSnapshot(bool isHolding, IReadOnlyList<PlayerInputTarget>? targets = null,
-        ExcavationTarget? excavation = null)
+        ExcavationTarget? excavation = null, SaleTarget? sale = null)
     {
+        Sale = sale;
         IsHolding = isHolding;
         Targets = targets ?? NoTargets;
         Excavation = excavation;
@@ -119,13 +124,14 @@ public sealed class PlayerInputSnapshot
     public bool IsHolding { get; }
     public IReadOnlyList<PlayerInputTarget> Targets { get; }
     public ExcavationTarget? Excavation { get; }
+    public SaleTarget? Sale { get; }
 
     public PlayerInputSnapshot ForHover(WorldHoverHit hit)
     {
         // Doors are not captured targets: the pick names the door, and the press acts on it.
         if (hit.Kind == WorldHoverKind.Door)
         {
-            return new PlayerInputSnapshot(IsHolding, [new PlayerInputTarget(PlayerInputTargetKind.Door, hit.EntityId, hit.Tile)], Excavation);
+            return new PlayerInputSnapshot(IsHolding, [new PlayerInputTarget(PlayerInputTargetKind.Door, hit.EntityId, hit.Tile)], Excavation, Sale);
         }
 
         PlayerInputTargetKind? kind = hit.Kind switch
@@ -142,11 +148,11 @@ public sealed class PlayerInputSnapshot
                         or PlayerInputTargetKind.PrisonSwitch or PlayerInputTargetKind.CasinoLever)
                 && target.Id == hit.EntityId)
             {
-                return new PlayerInputSnapshot(IsHolding, [target with { Tile = hit.Tile }], Excavation);
+                return new PlayerInputSnapshot(IsHolding, [target with { Tile = hit.Tile }], Excavation, Sale);
             }
         }
 
-        return new PlayerInputSnapshot(IsHolding, NoTargets, Excavation);
+        return new PlayerInputSnapshot(IsHolding, NoTargets, Excavation, Sale);
     }
 
     private static bool HoldsCaptive(WorldState world, PlayerId player, IReadOnlyList<PlayerCommand>? pending)
@@ -298,7 +304,15 @@ public sealed class PlayerInputSnapshot
                 excavation = new ExcavationTarget(at, tagged);
             }
         }
-        return new PlayerInputSnapshot(isHolding, targets, excavation);
+
+        SaleTarget? sale = null;
+        if (pointerTile is TilePos sold)
+        {
+            bool door = ThingSaleRules.DoorOf(world, sold, playerId) is not null;
+            sale = door || ThingSaleRules.TrapOf(world, sold, playerId) is not null ? new SaleTarget(sold, door) : null;
+        }
+
+        return new PlayerInputSnapshot(isHolding, targets, excavation, sale);
     }
 }
 
@@ -446,6 +460,12 @@ public sealed class PlayerInputTranslator
                 // With a room chosen the hand still tags what can be dug (0x00408031-0x00408135), and the room stays chosen
                 // after the release (0x00407F53-0x00407F72).
                 _drag = new DragStart(intent.PlayerId, PlayerToolMode.Hand, rock.Tile, intent.RoomId, !rock.IsTagged, intent.Tool);
+            }
+            else if (intent.Tool == PlayerToolMode.SellRoom && snapshot.Sale is SaleTarget sale && intent.PointerTile == sale.Tile)
+            {
+                // 0x004082D9-0x00408390: the press sells the door, else the trap; no room drag starts.
+                _drag = null;
+                command = sale.IsDoor ? new SellDoorCommand(intent.PlayerId, sale.Tile) : new SellTrapCommand(intent.PlayerId, sale.Tile);
             }
             else if (IsDragTool(intent.Tool) && intent.PointerTile is TilePos start)
             {

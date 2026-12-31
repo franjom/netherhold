@@ -20,6 +20,7 @@ public class SimulationSystemsOrderTests
             "SpecialSystem",
             "TileTagSystem",
             "RoomSellSystem",
+            "ThingSaleSystem",
             "RoomBuildSystem",
             "BlueprintSystem",
             "AutoFurnitureSystem",

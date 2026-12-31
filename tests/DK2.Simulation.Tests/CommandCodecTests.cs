@@ -61,6 +61,8 @@ public class CommandCodecTests
         new PlaceDoorCommand(P, T, 4),
         new PlaceTrapCommand(P, T, 5),
         new LockDoorCommand(P, T),
+        new SellDoorCommand(P, T),
+        new SellTrapCommand(P, T),
         new TogglePrisonCommand(P, T),
         new PullCasinoLeverCommand(P, T),
         new GrantCreatureLevelCommand(P, 47),

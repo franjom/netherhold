@@ -843,7 +843,7 @@ public sealed class TriggerExecutor
             return EvaluateCreatureCondition(record, run.Creature!, _world, _database!);
         }
 
-        if (record.Type is 45 or 64 && _world is not null)
+        if (record.Type is 44 or 45 or 64 && _world is not null)
         {
             return EvaluatePartyCondition(_world, record);
         }
@@ -1098,7 +1098,8 @@ public sealed class TriggerExecutor
         return count;
     }
 
-    /// <summary>Both conditions subtract members from one roster across all spawns.
+    /// <summary>The three conditions subtract members from one roster across all spawns.
+    /// Lost (44, 0x005185EB) counts every owner's members, dying ones too.
     /// Captured (45, 0x00518690) counts Good's members even while dying.
     /// Missing (64, 0x005187AD) counts non-dying members of every owner.</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00518270.md")]
@@ -1130,7 +1131,6 @@ public sealed class TriggerExecutor
             break;
         }
 
-        bool captured = record.Type == 45;
         int present = 0;
         foreach (CreatureState creature in world.Creatures)
         {
@@ -1139,7 +1139,12 @@ public sealed class TriggerExecutor
                 continue;
             }
 
-            if (captured ? creature.OwnerPlayerId == PlayerIds.Good : !CreatureDeathRules.IsDying(creature))
+            if (record.Type switch
+                {
+                    44 => true,
+                    45 => creature.OwnerPlayerId == PlayerIds.Good,
+                    _ => !CreatureDeathRules.IsDying(creature),
+                })
             {
                 present++;
             }

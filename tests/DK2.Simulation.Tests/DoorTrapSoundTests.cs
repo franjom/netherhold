@@ -120,6 +120,8 @@ public sealed class DoorTrapSoundTests
         (GameDatabase _, WorldState _, DoorState _, GameSimulation? sim2, ListEventSink? events2) = DoorSetup(underConstruction: true);
         sim2.Tick(InputFrame.Of(new LockDoorCommand(Keeper, new TilePos(5, 2))));
         Assert.Empty(Sounds(events2));
+        // Nor does it take the lock (0x004A680D): its crate finishes it unlocked (Q1821).
+        Assert.Equal(0, sim2.World.Doors[0].LockMode);
     }
 
     [Fact]
@@ -170,6 +172,24 @@ public sealed class DoorTrapSoundTests
         events = new ListEventSink();
         sim.ObserveWith(events);
         return sim;
+    }
+
+    /// <summary>A sale asks 0xF4 and the trap's own cleanup asks it again (<c>0x004C3A99</c>, <c>0x004A7B48</c>).</summary>
+    [Fact]
+    public void ASoldTrapAsksItsDestructionTwice()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        TrapState alarm = Place(db, world, Dk2TerrainFixture.AlarmTrapId, 5, 5);
+        var sim = new GameSimulation(db, world, 1, [new ThingSaleSystem(), new TrapRemovalSystem()]);
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
+
+        sim.Tick(InputFrame.Of(new SellTrapCommand(Keeper, new TilePos(5, 5))));
+
+        Assert.Empty(world.Traps);
+        // The rest are the refund's gold, with no store to take it.
+        ThingSoundRequest[] asked = [.. Sounds(events).Where(s => s.Source == new SoundSourceId(SoundSourceKind.Trap, alarm.Id))];
+        Assert.Equal([ThingSoundEvent.TrapDestroyed, ThingSoundEvent.TrapDestroyed], asked.Select(s => s.Event));
     }
 
     private static FpPosition3 TrapAt(WorldState world, TrapState trap)

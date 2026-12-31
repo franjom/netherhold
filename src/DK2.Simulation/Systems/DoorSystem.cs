@@ -43,7 +43,8 @@ public sealed class DoorSystem : ISimulationSystem
                 door.LockPickTicks--;
             }
 
-            if (door.UnderConstruction)
+            // 0x004A55F0 leaves before the open decision for a blueprint and for a dead door; only a sale kills one before this system.
+            if (door.UnderConstruction || DoorRules.IsDead(door))
             {
                 continue;
             }
@@ -192,12 +193,14 @@ public sealed class DoorSystem : ISimulationSystem
                     continue;
                 }
 
-                door.LockMode = door.LockMode == 0 ? (byte)3 : (byte)0;
-                // 0x004A6844, only for a completed door: the lock, or the unlock.
-                if (!door.UnderConstruction)
+                // 0x004A680D: a door still waiting for its crate takes no lock, and asks no sound.
+                if (door.UnderConstruction)
                 {
-                    ThingSoundRules.Request(context, SystemName, door, door.LockMode == 0 ? ThingSoundEvent.DoorUnlocked : ThingSoundEvent.DoorLocked);
+                    continue;
                 }
+
+                door.LockMode = door.LockMode == 0 ? (byte)3 : (byte)0;
+                ThingSoundRules.Request(context, SystemName, door, door.LockMode == 0 ? ThingSoundEvent.DoorUnlocked : ThingSoundEvent.DoorLocked);
             }
         }
     }

@@ -481,6 +481,25 @@ public sealed class PacketLogTests
         finally { File.Delete(path); }
     }
 
+    /// <summary>Actions 51 and 53 sell the door and the trap on a packed tile (0x00513240, 0x005132A0).</summary>
+    [Fact]
+    public void ASaleNamesTheDoorsOrTrapsTile()
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 10, (9 | 26 << 16, 0, 0, 51));
+        Turn(bytes, 11, (9 | 26 << 16, 0, 0, 53));
+        Turn(bytes, 12);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            var packet = PacketLog.Read(path, 2, 69);
+            Assert.Equal(new SellDoorCommand(new PlayerId(3), new TilePos(9, 26)), Assert.Single(packet.At(1, new PacketEntityMap()).All));
+            Assert.Equal(new SellTrapCommand(new PlayerId(3), new TilePos(9, 26)), Assert.Single(packet.At(2, new PacketEntityMap()).All));
+        }
+        finally { File.Delete(path); }
+    }
+
     /// <summary>The owner's Level 5 door lock (<c>l5live.sav</c>, turns 4013 and 4071): action 93 names
     /// door slot 1982, at (9,26) in the capture, with 1 then 0 in the second field. The handler
     /// <c>0x00513800</c> reads only the slot word (+0x0) and the player (+0x10), then toggles.</summary>

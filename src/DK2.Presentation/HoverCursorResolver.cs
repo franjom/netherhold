@@ -25,8 +25,8 @@ public readonly record struct HoverCursorInput(WorldHoverHit? Hit, bool Allowed,
 
 /// <summary>What the pointer shows this frame: the hand's cursor, the placement cursor (cage, tool icon, price), the creature the
 /// status flowers stamp as hovered, the hovered creature's sound, and whether the hit takes the Hand's red tint (and the 0x400
-/// blend). <see cref="DeviceTint"/> is the Torture Chamber device a held creature tints in place of the hit
-/// (<see cref="HeldCreatureDeviceTint"/>). <see cref="Dangle"/> says the hand's top thing hangs from the pointer
+/// blend). <see cref="DeviceTint"/> is what is tinted in place of the hit: the Torture Chamber device a held
+/// creature would go to (<see cref="HeldCreatureDeviceTint"/>), or the thing Sell would sell (<see cref="PlacementCursor.SaleThing"/>). <see cref="Dangle"/> says the hand's top thing hangs from the pointer
 /// (<see cref="HeldCreatureDangle"/>). <see cref="Clip"/> numbers the request the cursor plays
 /// (<see cref="HandCursorFeedback.ClipOf"/>). The adapter draws the overlay of <see cref="Placement"/> only while input is allowed.</summary>
 public readonly record struct HoverFeedback(HandCursorKind Cursor, PlacementFeedback Placement, CreatureQueryTarget HoveredCreature,
@@ -253,7 +253,7 @@ public sealed class HoverCursorResolver
             }
             // The hover id is tinted: own pickable creatures, own pickable or slappable objects and loose gold on own
             // land, own doors and traps. 0x0040C290 sets it in every tool mode (0x0040C076). The room, door and trap arms
-            // leave it; Sell puts a door or trap on the tile in its place (0x0040B78A, not built, Q702).
+            // leave it; Sell, below, puts a door or trap on the tile in its place.
             if (HoverTint.Applies(world, database, hit, _viewer))
             {
                 tinted = true;
@@ -284,6 +284,13 @@ public sealed class HoverCursorResolver
             if (plainHand && !tagging && !digs)
             {
                 device = HeldCreatureDeviceTint.For(world, database, _viewer, tile);
+                blended &= device is null;
+            }
+            else if (active == PlayerToolMode.SellRoom && _input.DragFrom(PlayerToolMode.SellRoom) is null
+                && PlacementCursor.SaleThing(world, tile, _viewer) is WorldHoverHit sold)
+            {
+                device = sold;
+                blended = HoverTint.CoversBlended(world, sold);
             }
         }
         else if (frame.Allowed && !frame.OverHud && _input.Targeting is SpecialTargeting waiting)

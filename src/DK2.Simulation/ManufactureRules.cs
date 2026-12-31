@@ -183,6 +183,51 @@ public static class ManufactureRules
         keeper.ManufactureQueue.Add(order);
     }
 
+    /// <summary><c>0x005069E0</c>: takes the first order of a kind and type out of the ring. True only when that was the
+    /// head. The last order's removal empties the ring, slot 0's cost included. One from the middle moves each later entry
+    /// down a slot, so slot 0 takes the cost of the entry that lands on it. A full ring's head and tail are the same slot,
+    /// which DK2's search reads as empty: nothing is removed.</summary>
+    public static bool RemoveFirstOfType(ref PlayerState keeper, byte kind, byte typeId)
+    {
+        List<ManufactureOrder> queue = keeper.ManufactureQueue;
+        int count = queue.Count;
+        int found = -1;
+        for (int i = 0; count < QueueCapacity && i < count && found < 0; i++)
+        {
+            if (queue[i].Kind == kind && queue[i].TypeId == typeId)
+            {
+                found = i;
+            }
+        }
+
+        if (found < 0)
+        {
+            return false;
+        }
+
+        int head = (keeper.ManufactureRingTail - count + QueueCapacity) % QueueCapacity;
+        queue.RemoveAt(found);
+        if (count == 1)
+        {
+            keeper.ManufactureRingTail = 0;
+            keeper.ManufactureSlotZeroCost = 0;
+        }
+        else if (found != 0)
+        {
+            for (int i = found; i < queue.Count; i++)
+            {
+                if ((head + i) % QueueCapacity == 0)
+                {
+                    keeper.ManufactureSlotZeroCost = queue[i].Cost & 0xFFFF;
+                }
+            }
+
+            keeper.ManufactureRingTail = (byte)((keeper.ManufactureRingTail + QueueCapacity - 1) % QueueCapacity);
+        }
+
+        return found == 0;
+    }
+
     /// <summary>The adder: credit, and the crate of the head order once the points reach the cost
     /// word in ring slot 0 (<c>0x00506B50</c> compares with <c>[ring+0]</c>; the pop <c>0x00506970</c>
     /// only moves the head, so after the first crate that word is the first order's until an

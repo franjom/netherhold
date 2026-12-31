@@ -199,9 +199,9 @@ public static class BoulderRules
 
             foreach (TrapState trap in world.Traps)
             {
-                if (trap.X != x || trap.Y != y || trap.UnderConstruction || TrapRules.IsDead(trap))
+                if (trap.X != x || trap.Y != y || trap.UnderConstruction)
                 {
-                    continue; // DK2 destroyed it already
+                    continue; // built is all DK2 asks (0x004A0ACE): one killed or sold this turn still goes off
                 }
 
                 if (!database.Traps.TryGetValue(trap.TrapId, out TrapDef? trapDef))

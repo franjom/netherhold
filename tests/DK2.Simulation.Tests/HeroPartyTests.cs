@@ -233,8 +233,11 @@ public class HeroPartyTests
         Assert.Equal(1, world.Triggers.Read(10));
     }
 
-    [Fact]
-    public void Condition45CountsADyingLeaderUntilItLeavesTheOwnerList()
+    /// <summary>44 (<c>0x005185EB</c>) has no dying test either: the party has lost the leader only once it is a body (Q1988).</summary>
+    [Theory]
+    [InlineData(44)]
+    [InlineData(45)]
+    public void Conditions44And45CountADyingLeaderUntilItLeavesTheList(byte condition)
     {
         (WorldState world, GameDatabase database) = World();
         Place(world, database, partyId: 3, members:
@@ -244,7 +247,7 @@ public class HeroPartyTests
         CreatureState leader = Assert.Single(world.Creatures);
         leader.Health = 0;
         var sim = new GameSimulation(database, world, 7, [new Systems.CreatureHealthSystem()],
-            PartyCountTree(45, partyId: 3, value: 1));
+            PartyCountTree(condition, partyId: 3, value: 1));
         sim.Run(SimulationTiming.TicksPerSecond * 2);
         Assert.True(CreatureDeathRules.IsDying(leader));
         Assert.Equal(0, world.Triggers.Read(10));
@@ -281,9 +284,10 @@ public class HeroPartyTests
     }
 
     [Theory]
+    [InlineData(44, 0)]
     [InlineData(45, 1)]
     [InlineData(64, 0)]
-    public void OnlyCondition64CountsAMatchingKeeperCreatureAsPresent(byte condition, int expectedFlag)
+    public void Conditions44And64CountAMatchingKeeperCreatureAsPresent(byte condition, int expectedFlag)
     {
         (WorldState world, GameDatabase database) = World();
         Place(world, database, partyId: 0, members: [Member(Goblin, level: 1, gold: 0, health: 100, flags: 0x0B)]);
@@ -297,6 +301,7 @@ public class HeroPartyTests
     }
 
     [Theory]
+    [InlineData(44)]
     [InlineData(45)]
     [InlineData(64)]
     public void TheMembershipCountWrapsAt256BeforeSubtraction(byte condition)

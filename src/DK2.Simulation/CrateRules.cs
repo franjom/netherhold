@@ -187,6 +187,7 @@ public static class CrateRules
             if (world.DoorById(blueprint.Id) is { } door)
             {
                 door.UnderConstruction = false;
+                door.SoldAsFloor = false; // 0x004A66C0 writes the shut door's navigation byte, over a sale's floor of this turn too
                 if (((database.Doors.GetValueOrDefault(door.DoorId)?.Flags & DoorFlags.Secret) == DoorFlags.Secret) == true)
                 {
                     world.Tile(door.X, door.Y).SecretDoor = true;

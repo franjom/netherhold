@@ -67,6 +67,36 @@ public class PlayerInputTests
         Assert.Equal([new TilePos(6, 6), new TilePos(5, 6)], command.Tiles);
     }
 
+    /// <summary>Q702: a sell press on the own door, or else trap, sells that thing alone (0x004082D9-0x00408390), whatever stands on
+    /// it; no room drag starts, so the release posts nothing. Off that tile the drag starts as before.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASellPressOnAnOwnDoorOrTrapSellsItAndStartsNoDrag(bool door)
+    {
+        var tile = new TilePos(5, 6);
+        PlayerInputSnapshot snapshot = new PlayerInputSnapshot(false, [], sale: new SaleTarget(tile, door))
+            .ForHover(new WorldHoverHit(WorldHoverKind.Creature, tile, 9));
+        var input = new PlayerInputTranslator();
+
+        PlayerCommand sold = Assert.Single(input.Translate(new PlayerIntent(3, PlayerToolMode.SellRoom, tile, PointerButtonTransition.Pressed), snapshot).All);
+        Assert.Equal(door ? new SellDoorCommand(3, tile) : new SellTrapCommand(3, tile), sold);
+        Assert.False(input.Dragging(PlayerToolMode.SellRoom));
+        Assert.Empty(input.Translate(new PlayerIntent(3, PlayerToolMode.SellRoom, new TilePos(6, 6), PointerButtonTransition.Released), snapshot).All);
+
+        Assert.Empty(input.Translate(new PlayerIntent(3, PlayerToolMode.SellRoom, new TilePos(6, 6), PointerButtonTransition.Pressed), snapshot).All);
+        Assert.True(input.Dragging(PlayerToolMode.SellRoom));
+        // Dragged onto the door it stays a room sale.
+        Assert.IsType<SellRoomCommand>(Assert.Single(
+            input.Translate(new PlayerIntent(3, PlayerToolMode.SellRoom, tile, PointerButtonTransition.Released), snapshot).All));
+        // A second press on it ends a drag whose release never came.
+        input.Translate(new PlayerIntent(3, PlayerToolMode.SellRoom, new TilePos(6, 6), PointerButtonTransition.Pressed), snapshot);
+        Assert.Equal(sold, Assert.Single(input.Translate(new PlayerIntent(3, PlayerToolMode.SellRoom, tile, PointerButtonTransition.Pressed), snapshot).All));
+        Assert.False(input.Dragging(PlayerToolMode.SellRoom));
+        // With another tool the press is that tool's.
+        Assert.Empty(input.Translate(new PlayerIntent(3, PlayerToolMode.TagTiles, tile, PointerButtonTransition.Pressed), snapshot).All);
+    }
+
     [Fact]
     public void ChangingToolsCancelsAnUnfinishedDrag()
     {
