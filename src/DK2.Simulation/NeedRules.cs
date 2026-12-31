@@ -27,34 +27,12 @@ public static class NeedRules
     /// the devices, leaving, the pit fighter.</summary>
     public const byte BusyGroup = 1;
 
-    /// <summary>Whether <paramref name="need"/> may act on this creature now. An idle creature
-    /// always may; one at a job, or walking to one, when its state admits the need.
-    /// Everything else still on our own activities (combat, leaving) is left alone.</summary>
-    public static bool MayAsk(CreatureState creature, CreatureStateCategory need)
-    {
-        if (!RunsNeeds(creature))
-        {
-            return false;
-        }
-
-        if (creature.Activity == CreatureActivity.Idle)
-        {
-            return true;
-        }
-
-        if (creature.Activity is not (CreatureActivity.AtWork or CreatureActivity.GoingToJob))
-        {
-            return false;
-        }
-
-        return CreatureStateMachine.HasState(creature) && Admits(creature, need);
-    }
-
-    /// <summary>The routine's own test on a creature holding a state id.</summary>
+    /// <summary>Whether <paramref name="need"/> may take this creature from its state: the entry-mask half of the
+    /// transition rule against the state's category, or through a walk the resumed state's. A group-7 state admits
+    /// none (<c>0x00477C5F</c>). The mask has no word on group 1, which <see cref="IsBusy"/> refuses.</summary>
     public static bool Admits(CreatureState creature, CreatureStateCategory need)
     {
-        ref readonly CreatureStateDef current = ref CreatureStateTable.Get(creature.Dk2StateId);
-        if (current.Group is NeedGroup or BusyGroup)
+        if (InNeedGroup(creature))
         {
             return false;
         }
@@ -63,14 +41,12 @@ public static class NeedRules
 
         // Hunger and sleep also refuse their own category (`!= 8`, `!= 9`); pay has no such
         // test, and only the group-7 skip keeps it from asking a creature already at it.
-        if (need != CreatureStateCategory.Payday && from == need)
+        if (from == need)
         {
-            return false;
+            return need == CreatureStateCategory.Payday;
         }
 
-        // The rule's three arms: the same category, a zero mask, or the bit.
-        return from == need
-            || CreatureStateCategoryTable.Get(need).AdmitsFrom(CreatureStateCategoryTable.Get(from));
+        return CreatureStateCategoryTable.Get(need).AdmitsFrom(CreatureStateCategoryTable.Get(from));
     }
 
     /// <summary>Turns between two tries of one need: hunger's <c>+0x50</c>, sleep's <c>+0x5C</c>
@@ -91,21 +67,34 @@ public static class NeedRules
     /// <c>LastDroppedCounter</c> (<c>+0x46D</c>, <c>5 ×</c> variable 19 turns).</summary>
     public const int DroppedOnARoomGraceTicks = 5 * SimulationTiming.OriginalTicksPerGameSecond;
 
-    /// <summary>The parts of the busy test <c>0x00477B40</c> our activity filters do not already
-    /// cover: a creature dropped on a room (<c>+0x3E6</c> bit 26, set by 76 from the landing tile)
-    /// within <see cref="DroppedOnARoomGraceTicks"/> of the drop, a Combat Pit fighter, a follower
-    /// of the possessed creature (<c>+0x482</c>) and one marked as leaving.</summary>
-    /// <remarks>The rest of the test, read: group 1, a prison owner, combat, the stunned states 209 and 255–257, the alert
-    /// timer <c>+0x45B</c>, a Call To Arms (player <c>+0x76</c> bit 2, <c>CallToArmsOn</c>,
-    /// states 190–192), <c>RebelActive</c> and the Casino's big-winner countdown.
-    /// Each is either one of our activities, which the needs never ask, or unbuilt.</remarks>
+    /// <summary>The busy test <c>0x00477B40</c> (through <c>0x0048F380</c>), which refuses every attempt of the needs
+    /// routine and every lair attempt: a group-1 state, a keeper binding (<c>+0x3CB</c>) or a Combat Pit fighter,
+    /// combat, a follower of the possessed creature (<c>+0x482</c>), a stunned state, a Call To Arms
+    /// (<c>0x004888C0</c>), a rebel, a leaver, five seconds after a drop on a room (<c>+0x3E6</c> bit 26) and a
+    /// jackpot winner inside its deadline (<c>+0x3F2</c>).</summary>
+    /// <remarks>Not built: the speed timer <c>+0x45B</c> (Q1783). A rebel that counts down is ours' stand-in for
+    /// state 271 with RebelActive set.</remarks>
     public static bool IsBusy(WorldState world, CreatureState creature, long now)
     {
-        return creature.CombatPitFighter
-        || creature.FollowLeaderId != 0
-        || creature.LeavingDungeon   // 0x00477BDF
-        || CallToArmsRules.IsUnderCallToArms(world, creature)
-        || (creature.DroppedOnARoom && now - creature.PickupTick < DroppedOnARoomGraceTicks);
+        return (CreatureStateMachine.HasState(creature)
+                && (CreatureStateTable.Get(creature.Dk2StateId).Group == BusyGroup
+                    || ResolvedCategory(creature) == CreatureStateCategory.Combat))
+            || PrisonRules.HasKeeperBinding(creature)
+            || creature.CombatPitFighter
+            || creature.FollowLeaderId != 0
+            || Combat.StatusEffectRules.IsStunned(creature)
+            || CallToArmsRules.IsUnderCallToArms(world, creature)
+            || IsRebel(creature)
+            || creature.LeavingDungeon   // 0x00477BDF
+            || (creature.DroppedOnARoom && now - creature.PickupTick < DroppedOnARoomGraceTicks)
+            || creature.JackpotDeadlineTicks != 0;
+    }
+
+    /// <summary>RebelActive (<c>+0x3E6</c> bit 3), which a rebel keeps through state 271's countdown; ours counts down
+    /// in the idle states, whose 89 clears the flag.</summary>
+    public static bool IsRebel(CreatureState creature)
+    {
+        return creature.RebelActive || RebellionRules.IsDefecting(creature);
     }
 
     /// <summary>The health a tired creature that is not asleep loses a second:
@@ -211,6 +200,21 @@ public static class NeedRules
         return !Flagged(creature, CreatureStateFlags.SuppressNeedAnger);
     }
 
+    /// <summary>The tests the need anger (<c>0x00478D0C</c> to <c>0x00478D85</c>) and the mood choosers
+    /// (<c>0x00477169</c> to <c>0x0047721C</c>) share: the state flag, a follower, a Call To Arms, a keeper binding, a
+    /// rebel, Horny and combat. Not built: the possession marks, <c>+0x3E6</c> bits 8 and 9 (Q1540).</summary>
+    public static bool MindsItsNeeds(WorldState world, CreatureDef definition, CreatureState creature)
+    {
+        return NeedAngerRuns(creature)
+            && creature.FollowLeaderId == 0
+            && !CallToArmsRules.IsUnderCallToArms(world, creature)
+            && !PrisonRules.HasKeeperBinding(creature)
+            && !creature.CombatPitFighter
+            && !IsRebel(creature)
+            && (definition.Flags & CreatureFlags.IsHorny) != CreatureFlags.IsHorny
+            && ResolvedCategory(creature) != CreatureStateCategory.Combat;
+    }
+
     /// <summary>A need has taken the creature off its job: no job and no job tile. The need's own
     /// route, already set, is kept.</summary>
     public static void EndJob(CreatureState creature)
@@ -227,7 +231,8 @@ public static class NeedRules
         return creature.Activity is CreatureActivity.AtWork or CreatureActivity.GoingToJob;
     }
 
-    private static bool InNeedGroup(CreatureState creature)
+    /// <summary>Whether the state is of the needs' own group 7, which the needs routine and both choosers skip.</summary>
+    public static bool InNeedGroup(CreatureState creature)
     {
         return CreatureStateMachine.HasState(creature)
         && CreatureStateTable.Get(creature.Dk2StateId).Group == NeedGroup;

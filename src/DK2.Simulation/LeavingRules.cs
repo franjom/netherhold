@@ -142,7 +142,7 @@ public static class LeavingRules
             return;
         }
 
-        if (context.UpdateStartStateId != state.Dk2StateId || context.TremorMoodDispatchedThisTick.Contains(state))
+        if (context.UpdateStartStateId != state.Dk2StateId)
         {
             return;
         }

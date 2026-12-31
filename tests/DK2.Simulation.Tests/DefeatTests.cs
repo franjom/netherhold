@@ -427,6 +427,6 @@ public class DefeatTests
 
     private static GameSimulation Simulation(GameDatabase db, WorldState world)
     {
-        return new GameSimulation(db, world, 1, [new DungeonHeartSystem(), new CreatureAngerSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
+        return new GameSimulation(db, world, 1, [new DungeonHeartSystem(), new CreatureAngerSystem(), new CreatureNeedsSystem(jobs: new CreatureJobSystem()), new CreatureMovementSystem(), new CreatureHealthSystem()]);
     }
 }

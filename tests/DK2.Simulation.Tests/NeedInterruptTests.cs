@@ -211,7 +211,7 @@ public class NeedInterruptTests
     [InlineData(131, false)]  // on a torture device
     [InlineData(116, false)]  // a prisoner
     [InlineData(83, false)]   // asleep: Sleeping is not in Eating's mask
-    [InlineData(122, false)]  // group 1, category 0: only the busy test refuses it
+    [InlineData(122, true)]   // group 1, category 0: only the busy test refuses it
     public void TheThreeNeedsShareOneMask(int state, bool admitted)
     {
         CreatureState creature = Fresh(state);
@@ -229,9 +229,9 @@ public class NeedInterruptTests
     {
         CreatureState mistress = Fresh(TortureRules.TorturedState);
         StatePlacement.As(mistress, CreatureActivity.BeingTortured);
-        Assert.False(NeedRules.MayAsk(mistress, CreatureStateCategory.Eating));
-        Assert.False(NeedRules.MayAsk(mistress, CreatureStateCategory.Sleeping));
-        Assert.False(NeedRules.MayAsk(mistress, CreatureStateCategory.Payday));
+        Assert.False(NeedRules.Admits(mistress, CreatureStateCategory.Eating));
+        Assert.False(NeedRules.Admits(mistress, CreatureStateCategory.Sleeping));
+        Assert.False(NeedRules.Admits(mistress, CreatureStateCategory.Payday));
     }
 
     [Fact]

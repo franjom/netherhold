@@ -216,7 +216,7 @@ public sealed class SulkTests
         (GameDatabase database, WorldState world, CreatureState creature) = Setup(bed: false);
         CreatureDef goblin = database.CreatureById(Dk2TerrainFixture.GoblinCreatureId) with
         {
-            AngryJobs = [new CreatureJobPreference(JobType.Sulk, 0, 0, 100), new CreatureJobPreference(JobType.StealSpells, 0, 0, 0)],
+            AngryJobs = [new CreatureJobPreference(JobType.Sulk, 0, 0, 100), new CreatureJobPreference(JobType.DestroyWalls, 0, 0, 0)],
         };
         database = new GameDatabase(database.Terrain.Values, database.Rooms.Values,
             database.Creatures.Values.Select(c => c.CreatureId == goblin.CreatureId ? goblin : c),
@@ -225,13 +225,13 @@ public sealed class SulkTests
         world.Tile(5, 5).TerrainId = Dk2TerrainFixture.ClaimedPath;
         creature.Anger.Treatment = CreatureAngerRules.AngryAt(goblin) + 1;
         var events = new ListEventSink();
-        var simulation = new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem()]);
+        var simulation = new GameSimulation(database, world, 1, [new Systems.CreatureNeedsSystem(jobs: new Systems.CreatureJobSystem())]);
         simulation.ObserveWith(events);
         simulation.Run(SimulationTiming.OriginalTicksPerGameSecond + 1);
 
         SimEvent roll = Assert.Single(events.Events, e => e.Kind == "creature_angry");
-        Assert.Contains("chose=StealSpells", roll.Detail);
-        Assert.Equal(roll.Tick.Value, creature.LastAngryChoiceTick);
+        Assert.Contains("chose=DestroyWalls", roll.Detail);
+        Assert.Equal(Math.Max(1, roll.Tick.Value), creature.LastAngryChoiceTick);
         Assert.NotEqual(JobType.Sulk, creature.CurrentJob);
     }
 
@@ -306,7 +306,7 @@ public sealed class SulkTests
         creature.Anger.Treatment = 1000;
         CreatureStateMachine.BeginTravel(new StateHookContext(world, database), creature,
             6, 85);
-        new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem()]).Run(4);
+        new GameSimulation(database, world, 1, [new Systems.CreatureNeedsSystem(jobs: new Systems.CreatureJobSystem())]).Run(4);
         Assert.Equal(1000, creature.Anger.Treatment);
     }
 
@@ -318,7 +318,7 @@ public sealed class SulkTests
         CreatureStateMachine.TrySetState(new StateHookContext(world, database), creature, 85, -1);
         CreatureStateMachine.BeginTravel(new StateHookContext(world, database), creature,
             6, 85);
-        new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem()]).Run(4);
+        new GameSimulation(database, world, 1, [new Systems.CreatureNeedsSystem(jobs: new Systems.CreatureJobSystem())]).Run(4);
         Assert.Equal(450, creature.Anger.Treatment);
     }
 

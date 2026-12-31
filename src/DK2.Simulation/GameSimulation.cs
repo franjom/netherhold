@@ -296,8 +296,8 @@ public sealed class GameSimulation
         _context.Tick = World.CurrentTick;
         _context.Input = input;
         World.TileHighlights.AdvanceTick();
-        _context.TremorMoodDispatchedThisTick.Clear();
-        _context.AngryChooserRanThisTick.Clear();
+        _context.DispatchBegunThisTick.Clear();
+        _context.DispatchEndedThisTick.Clear();
         _context.IdledByCombatHandlerThisTick.Clear();
         _context.IdledByLairHandlerThisTick.Clear();
         _context.IdledByEatHandlerThisTick.Clear();
@@ -311,9 +311,6 @@ public sealed class GameSimulation
         _context.ClaimActionsAdvancedThisTick.Clear();
         _context.IdleActionsPolledThisTick.Clear();
         _context.TortureCategoryUpdatedThisTick.Clear();
-        _context.LairHooksCheckedThisTick.Clear();
-        _context.SulkCategoryUpdatedThisTick.Clear();
-        _context.SulkDispatchEndedThisTick.Clear();
         _context.IdleActionsAdvancedThisTick.Clear();
         _context.CombatPitActionsPolledThisTick.Clear();
         _context.CombatPitActionsAdvancedThisTick.Clear();

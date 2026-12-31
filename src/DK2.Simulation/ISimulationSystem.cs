@@ -41,10 +41,9 @@ public sealed class SimulationContext
     // Cleared before every turn; neutrals that joined a keeper this turn took the neutral branch of the
     // dispatcher, so the keeper's needs routine and mood choosers wait for the next turn (0x00477125).
     internal HashSet<CreatureState> NeutralAdoptedThisTick { get; } = [];
-    // Cleared before every turn; suppresses a second mood selection later in that turn.
-    internal HashSet<CreatureState> TremorMoodDispatchedThisTick { get; } = [];
-    // Cleared before every turn; the creatures CreatureAngerSystem ran the angry chooser for.
-    internal HashSet<CreatureState> AngryChooserRanThisTick { get; } = [];
+    // Cleared before every turn; the creatures whose dispatch is over before the state handler: held by a Wait job,
+    // idled by a category hook, taken by a mood chooser, or set out by a need whose walk ours starts itself.
+    internal HashSet<CreatureState> DispatchEndedThisTick { get; } = [];
     // Cleared before every turn; the creatures a combat handler left in state 1, whose own handler
     // runs on the next turn (0x00476FC0 runs one handler a turn).
     internal HashSet<CreatureState> IdledByCombatHandlerThisTick { get; } = [];
@@ -64,9 +63,8 @@ public sealed class SimulationContext
     internal HashSet<CreatureState> IdleActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> IdleActionsAdvancedThisTick { get; } = [];
     internal HashSet<CreatureState> TortureCategoryUpdatedThisTick { get; } = [];
-    internal HashSet<CreatureState> LairHooksCheckedThisTick { get; } = [];
-    internal HashSet<CreatureState> SulkCategoryUpdatedThisTick { get; } = [];
-    internal HashSet<CreatureState> SulkDispatchEndedThisTick { get; } = [];
+    // Cleared before every turn; the creatures whose dispatch has begun: the hold counted, the lair hooks run.
+    internal HashSet<CreatureState> DispatchBegunThisTick { get; } = [];
     internal HashSet<CreatureState> CombatPitActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> CombatPitActionsAdvancedThisTick { get; } = [];
     internal HashSet<CreatureState> PossessedMeleePolledThisTick { get; } = [];

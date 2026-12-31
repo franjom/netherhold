@@ -942,22 +942,26 @@ public class PrisonTests
     }
 
     [Fact]
-    public void APrisonerDoesGrowHungry()
+    public void AnotherKeepersPrisonerDoesGrowHungry()
     {
         // DK2 suppresses the hunger clock on a bit of the state record's flag
         // byte, and the fifteen states that set it are drinking, gambling and
         // dancing — the Casino, not the Prison (ADR-0074). A prisoner's clock runs
-        // in the needs routine like anyone's.
+        // in the needs routine like any keeper's creature's; a hero's never runs (0x00477106, Q674).
         GameDatabase db = Db;
-        WorldState world = World(db);
+        const byte otherKeeper = Keeper + 1;
+        WorldState world = Dk2TerrainFixture.Sellable(WorldState.FromMap(
+            db, Dk2TerrainFixture.Map(), [(byte)0, Rival, PlayerIds.Neutral, Keeper, otherKeeper]));
         Prison(db, world);
-        CreatureState captive = Prisoner(db, world, CellA);
+        CreatureState captive = Prisoner(db, world, CellA, otherKeeper);
+        CreatureState hero = Prisoner(db, world, CellB);
         CreatureDef goblin = db.CreatureById(GoblinId);
 
         // A helping falls due five seconds in.
         int period = SimulationTiming.TicksFromSeconds(EatingRules.HungerRateSeconds(goblin));
         captive.LastAteTick = world.CurrentTick.Value - period + (5 * Second);
         captive.HungerNeed = 0;
+        hero.LastAteTick = captive.LastAteTick;
 
         GameSimulation sim = Simulation(db, world);
         for (int i = 0; i < 10 * Second; i++)
@@ -966,6 +970,7 @@ public class PrisonTests
         }
 
         Assert.Equal(EatingRules.HungerFill(db, goblin, captive.Level), captive.HungerNeed);
+        Assert.Equal(0, hero.HungerNeed);
 
         // Ten seconds is as far as this can be taken: a Goblin's HungerRate is 180
         // game seconds and PrisonModifyCreatureHealthPerSecond turns a fresh one to bone

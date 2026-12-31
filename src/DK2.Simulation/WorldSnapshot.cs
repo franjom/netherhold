@@ -870,6 +870,7 @@ public static class WorldSnapshot
             w.Write(c.ReaperAlpha);
             w.Write(c.ReaperActionId);
             w.Write(c.ReaperStateAgeTicks);
+            w.Write(c.SuspendTicks);
             w.Write(c.ReaperCanAcquireFight);
             w.Write(c.ReaperIsAttackable);
             w.Write(c.ReaperHidden);
@@ -1988,6 +1989,7 @@ public static class WorldSnapshot
                 ReaperAlpha = r.ReadByte(),
                 ReaperActionId = r.ReadByte(),
                 ReaperStateAgeTicks = r.ReadUInt32(),
+                SuspendTicks = r.ReadInt64(),
                 ReaperCanAcquireFight = r.ReadBoolean(),
                 ReaperIsAttackable = r.ReadBoolean(),
                 ReaperHidden = r.ReadBoolean(),

@@ -91,6 +91,11 @@ public sealed class HeroSystem : ICreatureUpdateStep
             return;   // the stun recovery step's (Q759)
         }
 
+        if (context.DispatchEndedThisTick.Contains(creature))
+        {
+            return;   // a Wait job's hold (0x0047700E)
+        }
+
         if (StateShadow.IsTravelling(creature))
         {
             if (!IsHeroResume(creature.UtilityNewState))

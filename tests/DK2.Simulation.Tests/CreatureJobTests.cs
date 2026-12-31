@@ -299,8 +299,7 @@ public sealed class CreatureJobTests
     }
 
     /// <summary>The dispatcher runs the angry chooser once a turn and a choice skips the handler
-    /// (0x00476FC0). CreatureAngerSystem is that chooser; the prelude in state 1 must not choose
-    /// again in the turn it chose, here the unbuilt StealSpells beside an unhappy table that could train.</summary>
+    /// (0x00476FC0). Here DestroyWalls beside an unhappy and a happy table that could train.</summary>
     [Fact]
     public void AnAngryCreatureChoosesOnceInATurn_AndTakesNoJobInTheTurnItsAngryChooserChose()
     {
@@ -308,7 +307,7 @@ public sealed class CreatureJobTests
         GameDatabase db = Dk2TerrainFixture.Database(Dk2TerrainFixture.Goblin() with
         {
             CreatureId = angryCreatureId, Name = "AngryChooser",
-            AngryJobs = [new CreatureJobPreference(JobType.StealSpells, 0, 0, 100)],
+            AngryJobs = [new CreatureJobPreference(JobType.DestroyWalls, 0, 0, 100)],
             UnhappyJobs = [new CreatureJobPreference(JobType.Train, 0, 0, 100)],
             HappyJobs = [new CreatureJobPreference(JobType.Train, 0, 0, 100)],
         });
@@ -327,10 +326,9 @@ public sealed class CreatureJobTests
         angryCreature.Anger.Lair = CreatureAngerRules.Ceiling + 1;
         sim.Tick();
 
-        Assert.Single(sink.Events, e => e.Kind == "creature_angry" && e.Detail.Contains("chose=StealSpells", StringComparison.Ordinal));
+        Assert.Single(sink.Events, e => e.Kind == "creature_angry" && e.Detail.Contains("chose=DestroyWalls", StringComparison.Ordinal));
         Assert.DoesNotContain(sink.Events, e => e.Kind == "job_taken");
-        Assert.NotEqual(JobType.Train, angryCreature.CurrentJob);
-        Assert.Equal(CreatureStateMachine.Idle, angryCreature.Dk2StateId);
+        Assert.Equal(JobType.DestroyWalls, angryCreature.CurrentJob);
     }
 
     [Fact]

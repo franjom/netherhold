@@ -8,33 +8,27 @@ using DK2.Pathfinding;
 
 namespace DK2.Simulation.Systems;
 
-/// <summary>The anger ladder — content, unhappy, angry, gone — stepped once a game
-/// second.</summary>
+/// <summary>The anger ladder's charge each turn, the leaver's states and a rebel's defection.</summary>
 /// <remarks>CONFIRMED: three owner answers give the shape from three separate causes
 /// (Q9 pay, Q105 lairs, the bed-loss answer), and Q106 gave the unit by stopwatch,
 /// 32767; the arithmetic is <see cref="CreatureAngerRules"/>'s. What an angry
-/// creature does comes from its own record, not from a rule here (ADR-0061, Q122):
-/// see <see cref="Decide"/> and <see cref="Leave"/>. Runs on the last tick of each game
-/// second, as every rate it reads is per second, in the creature's update after the needs
-/// routine, as DK2's angry chooser does; ours charges the need-anger there too, where
-/// <c>0x00478D00</c> runs before the needs routine, and before the health system (ADR-0554).</remarks>
+/// creature does comes from its own record, not from a rule here (ADR-0061, Q122): the
+/// chooser is <see cref="CreatureJobSystem.TryChooseByMood"/>.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/creature-anger.md")]
 public sealed class CreatureAngerSystem : ICreatureUpdateStep
 {
     private const string SystemName = "CreatureAnger";
 
     private readonly IPathfinder _pathfinder;
-    private readonly LairSeeker _seeker;
+    private readonly CreatureNeedsSystem _charge;
     private readonly List<TilePos> _route = [];
-    private readonly List<(JobType Job, int Low, int High)> _ranges = [];
-    private bool _onTheSecond;
 
     public CreatureAngerSystem() : this(new GridPathfinder()) { }
 
     public CreatureAngerSystem(IPathfinder pathfinder)
     {
         _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
-        _seeker = new LairSeeker(_pathfinder);
+        _charge = new CreatureNeedsSystem(anger: this);
     }
 
     public string Name
@@ -47,222 +41,32 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
 
     public void Execute(SimulationContext context)
     {
-        CreatureUpdateSystem.RunAlone(context, this);
+        CreatureUpdateSystem.RunAlone(context, _charge, this);
     }
 
-    // Every tick, because DK2's defection deadline is 30 ticks and 7.5 game seconds is not
-    // something a per-second step can express.
     public void BeginTurn(SimulationContext context)
     {
         Defections(context);
-        _onTheSecond = (context.Tick.Value + 1) % SimulationTiming.TicksPerSecond == 0;
     }
 
-    /// <summary>The ladder and the angry chooser, in the creature's update after the needs routine
-    /// and before its state handler (<c>0x00476FC0</c>).</summary>
+    /// <summary>The leaver's states 194 to 196.</summary>
     public void Update(SimulationContext context, CreatureState state)
     {
-        Ladder(context, state);
         LeavingRules.Turn(context, state, SystemName);
     }
 
-    private void Ladder(SimulationContext context, CreatureState state)
+    /// <summary>The need anger <c>0x00478D00</c>, ahead of the needs routine (<c>0x0047713A</c>).</summary>
+    internal void ChargeNeeds(SimulationContext context, CreatureState state, CreatureDef creature)
     {
-        if (state.Dk2StateId == LeavingRules.PortalDropState)
-        {
-            return;
-        }
-
-        if (!_onTheSecond)
-        {
-            return;
-        }
-
-        WorldState world = context.World;
-        GameDatabase database = context.Database;
-        if (state.Possessed)
-        {
-            return;
-        }
-
-        CreatureDef creature = database.CreatureById(state.CreatureTypeId);
-
-        if (CreatureEligibility.IsExcluded(state, CreatureGuards.Down | CreatureGuards.Preoccupied))
-        {
-            return;
-        }
-
         if (!CreatureAngerRules.CanBeAngered(creature))
         {
             return;
         }
 
-        // The band this creature was last reported in, not the one it is in
-        // at the top of this step. Anger reaches a creature from four places
-        // and three of them run outside it - a slap, the prison, and having
-        // no work (ADR-0082) - so a "before" read from the anger visible here
-        // would miss every crossing it did not cause. DK2 keeps the band in
-        // its anger object and rewrites it on each add.
         CreatureMood before = state.Mood;
-
-        CreatureAnger delta = CreatureAngerRules.PerSecond(world, database, creature, state);
-        if (context.SulkCategoryUpdatedThisTick.Contains(state) && LairRules.CoolsAngerInLair(state))
-        {
-            delta.Treatment -= database[VariableTypeId.ModifyAngerOfCreatureInLairPerSecond];
-        }
-        CreatureAngerRules.ApplyNeeds(world, creature, state, delta);
-
-        CreatureMood after = CreatureAngerRules.MoodOf(creature, state);
-        state.Mood = after;
-
-        if (after != before)
-        {
-            context.Emit(SystemName, "creature_mood",
-                $"creature={state.Id} type={creature.Name} " +
-                $"player={state.OwnerPlayerId} {before}->{after} " +
-                $"anger={state.Anger.Max}/{CreatureAngerRules.Ceiling} " +
-                $"worst={state.Anger.Worst} " +
-                $"unhappy_at={CreatureAngerRules.UnhappyAt(creature)} " +
-                $"[{state.Anger}]");
-        }
-
-        // A creature in the hand still minds - the ladder above ran, and
-        // AngerInHand rides the same clock in HandSystem - but it can act
-        // on none of it while it is off the ground. It rolls when it lands.
-        // A pit fighter's idle goes back to the pit before any chooser (0x004773D0).
-        // The mood choosers run for a keeper's creatures only (0x00476FC0, ADR-0485).
-        if (after == CreatureMood.Angry
-            && NeedRules.RunsNeeds(state)
-            && NeedRules.NeedAngerRuns(state)
-            && state.Activity != CreatureActivity.UnbuiltHandler
-            && !HandRules.IsHeld(state)
-            && !PrisonRules.IsImprisoned(state)
-            && !state.CombatPitFighter
-            && !context.TremorMoodDispatchedThisTick.Contains(state))
-        {
-            context.AngryChooserRanThisTick.Add(state);
-            Decide(context, creature, state);
-        }
-    }
-
-    /// <summary>A fresh roll on every allowed selection, five game seconds apart,
-    /// with a lair attempt before it: the original's angry chooser
-    /// <c>FUN_004784c0</c> (Q122, ADR-0061).</summary>
-    /// <remarks>A creature already walking out does not choose again (lair-acquisition.md §5); the
-    /// five-second gate on <see cref="CreatureState.LastAngryChoiceTick"/> gates success only; no lair
-    /// means going for one (<see cref="LairSeeker"/>); then <c>rand(100)</c> picks a range and a refused
-    /// start falls through in record order (docs/research/functions/004784C0.md). Deviates: an unbuilt
-    /// job ends the selection rather than turning half of every angry Goblin into a deserter.</remarks>
-    private void Decide(
-        SimulationContext context, CreatureDef creature, CreatureState state)
-    {
-        if (state.Activity == CreatureActivity.Leaving)
-        {
-            return;
-        }
-
-        long now = context.Tick.Value;
-        if (state.LastAngryChoiceTick != 0
-            && now - state.LastAngryChoiceTick < CreatureAngerRules.ReselectionGateTicks)
-        {
-            return;
-        }
-
-        if (_seeker.TryGoForALair(context, SystemName, state, creature))
-        {
-            state.LastAngryChoiceTick = now;
-            return;
-        }
-
-        CreatureAngerRules.CumulativeRanges(creature.AngryJobs, _ranges);
-        int roll = CreatureAngerRules.RollPercent(context.Rng);
-
-        // 0x004784C0 dispatches the job whose inclusive range holds the roll; when that start refuses, or
-        // no range holds it, it tries every nonzero job in record order and stops at the first that starts.
-        int picked = -1;
-        for (int i = 0; i < _ranges.Count; i++)
-        {
-            (JobType job, int low, int high) = _ranges[i];
-            if (job != JobType.None && low <= roll && roll <= high && TryStartAngryJob(context, state, job))
-            {
-                picked = i;
-                break;
-            }
-        }
-
-        if (picked < 0)
-        {
-            for (int i = 0; i < _ranges.Count; i++)
-            {
-                if (_ranges[i].Job != JobType.None && TryStartAngryJob(context, state, _ranges[i].Job))
-                {
-                    picked = i;
-                    break;
-                }
-            }
-        }
-
-        // Nothing started (or a table of nothing at all): nothing is stamped, so the dispatcher
-        // falls into the unhappy chooser and this one may try again on the next turn.
-        if (picked < 0)
-        {
-            return;
-        }
-
-        JobType chosen = _ranges[picked].Job;
-        state.LastAngryChoiceTick = now;
-
-        context.Emit(SystemName, "creature_angry",
-            $"creature={state.Id} type={creature.Name} " +
-            $"player={state.OwnerPlayerId} roll={roll} chose={chosen} " +
-            $"result={(chosen is JobType.Leave or JobType.Rebel or JobType.DestroyWalls or JobType.Sulk ? "started" : "unbuilt")} " +
-            $"from=[{string.Join(",", creature.AngryJobs
-                .Select(j => $"{j.Job}:{j.ChancePercent}%"))}]");
-
-        // The remaining jobs are real DK2 outcomes with
-        // nothing here to act on; no shipped angry table holds StealGold, which the
-        // unhappy chooser runs (ADR-0223). The event above reports them as
-        // unbuilt and the creature stays in the dungeon, angry, until its gate
-        // opens and it rolls again.
-        if (chosen == JobType.Leave)
-        {
-            // The dispatcher stamps the accepted job on the handler's unconditional
-            // success, whatever the later walk refuses (0x00478871, 0x0047899D).
-            state.CurrentJob = JobType.Leave;
-            LeavingRules.Start(context, state, SystemName);
-        }
-        else if (chosen == JobType.Rebel)
-        {
-            Rebel(context, creature, state);
-        }
-    }
-
-    /// <summary>Job_Dispatch (0x00478800) for an angry job: whether the job started. Sulking and wall attack
-    /// refuse as the binary does, so the chooser moves on; Leave and Rebel always take the selection (their
-    /// routines report success either way), and so does every unbuilt job, which ends the selection rather
-    /// than falling through to the next (the deviation in <see cref="Decide"/>'s remarks).</summary>
-    private static bool TryStartAngryJob(SimulationContext context, CreatureState state, JobType job)
-    {
-        switch (job)
-        {
-            case JobType.Sulk:
-                return SulkRules.Arm(context, SystemName, state);
-            case JobType.DestroyWalls:
-                CreatureStateCategory category = CreatureStateTable.Get(state.Dk2StateId).Category;
-                if (category == CreatureStateCategory.Movement)
-                {
-                    category = CreatureStateTable.Get(state.UtilityNewState).Category;
-                }
-                if (category == CreatureStateCategory.Combat || CallToArmsRules.IsOn(context.World, state.OwnerPlayerId))
-                {
-                    return false;
-                }
-                WallAttackRules.Arm(context, SystemName, state);
-                state.CurrentJob = job;
-                return true;
-            default:
-                return true;
-        }
+        CreatureAngerRules.ApplyNeeds(context.World, creature, state,
+            CreatureAngerRules.PerTurn(context.World, context.Database, creature, state));
+        CreatureAngerRules.ReportMood(context, SystemName, creature, state, before);
     }
 
     /// <summary>Angry job 16. The Portal first, and turning Good only when there is no

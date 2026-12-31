@@ -37,9 +37,24 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 {
     private readonly ICreatureUpdateStep[] _steps;
 
+    /// <summary>The steps as given. Without a <see cref="CreatureNeedsSystem"/> among them, one that serves the needs,
+    /// anger and jobs of those given goes before the first of them.</summary>
     public CreatureUpdateSystem(params ICreatureUpdateStep[] steps)
     {
-        _steps = steps ?? throw new ArgumentNullException(nameof(steps));
+        ArgumentNullException.ThrowIfNull(steps);
+        int first = Array.FindIndex(steps, step => step is CreatureEatSystem or CreatureSleepSystem or PaydaySystem
+            or CreatureAngerSystem or CreatureJobSystem);
+        if (first < 0 || steps.Any(step => step is CreatureNeedsSystem))
+        {
+            _steps = steps;
+            return;
+        }
+
+        var needs = new CreatureNeedsSystem(
+            steps.OfType<CreatureEatSystem>().FirstOrDefault(), steps.OfType<CreatureSleepSystem>().FirstOrDefault(),
+            steps.OfType<PaydaySystem>().FirstOrDefault(), steps.OfType<CreatureAngerSystem>().FirstOrDefault(),
+            steps.OfType<CreatureJobSystem>().FirstOrDefault());
+        _steps = [.. steps[..first], needs, .. steps[first..]];
     }
 
     public string Name
@@ -152,19 +167,18 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 {
                     continue;
                 }
-                if (step is CreatureEatSystem or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem
-                    && context.NeutralAdoptedThisTick.Contains(creature))
+                if (step is CreatureNeedsSystem && context.NeutralAdoptedThisTick.Contains(creature))
                 {
                     continue;
                 }
                 if (IsStateDispatcherStep(step))
                 {
-                    if (context.LairHooksCheckedThisTick.Add(creature)
-                        && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined))
+                    if (context.DispatchBegunThisTick.Add(creature))
                     {
-                        UpdateLairCategory(context, creature);
+                        BeginDispatch(context, creature);
                     }
-                    if (context.SulkDispatchEndedThisTick.Contains(creature))
+                    // A hero's room arm is the creature update's own, so HeroSystem asks for itself.
+                    if (step is not HeroSystem && context.DispatchEndedThisTick.Contains(creature))
                     {
                         continue;
                     }
@@ -267,27 +281,50 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
         }
     }
 
-    /// <summary>The update hooks of the three lair categories (<c>0x0047AC40</c>, <c>0x0047AC00</c>,
-    /// <c>0x0047AC70</c>), which run before the need routines and the state handler: so a sleeper made whole
-    /// wakes in the same turn. Sulking's hook may end the state.</summary>
-    private static void UpdateLairCategory(SimulationContext context, CreatureState creature)
+    /// <summary>The head of the dispatcher <c>0x00476FC0</c>: a Wait job's hold (<c>+0x44</c>) counts down and ends the
+    /// turn there, without the state's age (<c>0x0047700E</c>, <c>0x00477025</c>); else the update hooks of the three
+    /// lair categories (<c>0x0047AC40</c>, <c>0x0047AC00</c>, <c>0x0047AC70</c>) run, before the needs and the state
+    /// handler: so a sleeper made whole wakes in the same turn. Sulking's hook may end the state.</summary>
+    private static void BeginDispatch(SimulationContext context, CreatureState creature)
     {
+        if (creature.Possessed)
+        {
+            return;
+        }
+
+        if (creature.SuspendTicks != 0)
+        {
+            creature.SuspendTicks--;
+            creature.StateEnteredTick++;
+            context.DispatchEndedThisTick.Add(creature);
+            return;
+        }
+
+        if (CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined))
+        {
+            return;
+        }
+
         switch (CreatureStateMachine.UpdatingCategory(creature))
         {
             case CreatureStateCategory.Lair or CreatureStateCategory.Sleeping:
+                if (creature.Dk2StateId == LairRules.SleepingState)
+                {
+                    creature.SleepDebtTicks = Math.Max(0, creature.SleepDebtTicks - 1);   // 0x0047AC0B
+                }
+
                 if (LairRules.HookSecond(context.Tick))
                 {
-                    LairRules.Heal(context, "CreatureUpdate", creature);
+                    LairRules.Effect(context, "CreatureUpdate", creature);
                 }
 
                 break;
 
             case CreatureStateCategory.Sulking:
-                context.SulkCategoryUpdatedThisTick.Add(creature);
                 if (!SulkRules.UpdateCategory(context, creature))
                 {
                     CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
-                    context.SulkDispatchEndedThisTick.Add(creature);
+                    context.DispatchEndedThisTick.Add(creature);
                 }
 
                 break;
@@ -296,7 +333,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
     private static bool IsStateDispatcherStep(ICreatureUpdateStep step)
     {
-        return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureEatSystem
+        return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureNeedsSystem or CreatureEatSystem
             or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
             or HeroSystem or ImpTaskSystem or TortureSystem or PossessionCarryStep;
     }

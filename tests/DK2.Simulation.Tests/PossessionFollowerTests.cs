@@ -350,9 +350,9 @@ public sealed class PossessionFollowerTests
         LairOffer.Offer(world, Keeper);
         CreatureState bedless = world.SpawnArrived(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(5, 10));
         CreatureDef goblin = db.CreatureById(bedless.CreatureTypeId);
-        Assert.True(CreatureAngerRules.PerSecond(world, db, goblin, bedless).Lair > 0);
+        Assert.True(CreatureAngerRules.PerTurn(world, db, goblin, bedless).Lair > 0);
         bedless.FollowLeaderId = 99;
-        Assert.Equal(0, CreatureAngerRules.PerSecond(world, db, goblin, bedless).Lair);
+        Assert.Equal(0, CreatureAngerRules.PerTurn(world, db, goblin, bedless).Lair);
     }
 
     [Fact]

@@ -157,14 +157,14 @@ public sealed class SleepingActionTests
     }
 
     [Fact]
-    public void ABedInItsOwnersHandRefusesSleepBeforeDebtOrAction()
+    public void ABedInItsOwnersHandRefusesSleepAfterTheHooksDebt()
     {
         (GameSimulation sim, CreatureState creature, ListEventSink sink) = Start();
         ObjectState bed = LairRules.BedOf(sim.World, sim.Database, creature)!;
         sim.World.Player(creature.OwnerPlayerId).Hand.Add(HandItem.Of(bed));
         sim.Tick();
         Assert.Equal(CreatureStateMachine.Idle, creature.Dk2StateId);
-        Assert.Equal(100, creature.SleepDebtTicks);
+        Assert.Equal(99, creature.SleepDebtTicks);   // 0x0047AC0B, ahead of 83's handler
         Assert.DoesNotContain(sink.Events, e => e.ThingSound.HasValue);
     }
 

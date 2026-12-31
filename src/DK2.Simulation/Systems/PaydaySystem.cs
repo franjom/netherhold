@@ -23,12 +23,14 @@ public sealed class PaydaySystem : ICreatureUpdateStep
     private const string SystemName = "Payday";
 
     private readonly IPathfinder _pathfinder;
+    private readonly CreatureNeedsSystem _wages;
 
     public PaydaySystem() : this(new GridPathfinder()) { }
 
     public PaydaySystem(IPathfinder pathfinder)
     {
         _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
+        _wages = new CreatureNeedsSystem(pay: this);
     }
 
     public string Name
@@ -41,7 +43,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
 
     public void Execute(SimulationContext context)
     {
-        CreatureUpdateSystem.RunAlone(context, this);
+        CreatureUpdateSystem.RunAlone(context, _wages, this);
     }
 
     public void BeginTurn(SimulationContext context)
@@ -155,7 +157,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
                 if (MayCollect(context, creature)
                     && !NeedRules.IsBusy(world, creature, now))
                 {
-                    Decide(context, creature, database);
+                    Decide(context, creature);
                 }
             }
 
@@ -175,39 +177,14 @@ public sealed class PaydaySystem : ICreatureUpdateStep
 
     // --------------------------------------------------------- the collecting
 
-    /// <summary>The pay branch of the needs routine (<c>0x00477C20</c>), after hunger and sleep, and
-    /// states 187-189, in the creature's update before its state handler.</summary>
+    /// <summary>States 187-189. The four-turn try is the needs routine's (<see cref="CreatureNeedsSystem"/>).</summary>
     public void Update(SimulationContext context, CreatureState creature)
     {
-        if (creature.Activity == CreatureActivity.SeekingWages)
+        if (creature.Activity == CreatureActivity.SeekingWages
+            && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined | CreatureGuards.Imprisoned))
         {
-            if (!CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined | CreatureGuards.Imprisoned))
-            {
-                Walking(context, creature);
-            }
-
-            return;
+            Walking(context, creature);
         }
-        if (!MayCollect(context, creature))
-        {
-            return;
-        }
-
-        // Tried every fourth turn: the stamp moves whether or not anything is owed, and
-        // before the busy test (0x00477F69, ADR-0202).
-        long now = context.Tick.Value;
-        if (now < creature.NextPayTryTick)
-        {
-            return;
-        }
-
-        creature.NextPayTryTick = now + (NeedRules.RetryTurns * SimulationTiming.OriginalTickPeriodTicks);
-        if (NeedRules.IsBusy(context.World, creature, now))
-        {
-            return;
-        }
-
-        Decide(context, creature, context.Database);
     }
 
     private static bool MayCollect(SimulationContext context, CreatureState creature)
@@ -237,32 +214,44 @@ public sealed class PaydaySystem : ICreatureUpdateStep
 
         // An idle creature sets off, and so does one at a job whose state admits
         // Payday: the needs routine's mask test (NeedRules, ADR-0198).
-        return NeedRules.MayAsk(creature, CreatureStateCategory.Payday);
+        return NeedRules.RunsNeeds(creature) && NeedRules.Admits(creature, CreatureStateCategory.Payday);
     }
 
-    /// <summary>The collect decision <c>0x00472320</c>.</summary>
-    private void Decide(SimulationContext context, CreatureState creature, GameDatabase database)
+    /// <summary>The collect decision <c>0x00472320</c>. True when the creature set out, which is 187's handler too.</summary>
+    internal bool Decide(SimulationContext context, CreatureState creature)
     {
+        // A dying creature or a captive leaves with its flag kept (0x00472326, 0x00472332).
+        if (creature.CollapseDue || CreatureDeathRules.IsDying(creature) || PrisonRules.HasKeeperBinding(creature))
+        {
+            return false;
+        }
+
         // SkipNextPayment is spent by this decision whatever it decides: a set flag, nothing
         // owed or two failures all clear it (0x0047237F, hand-drop-earmark.md §9).
         bool skip = creature.SkipNextPayment;
         creature.SkipNextPayment = false;
         if (skip)
         {
-            return;
+            return false;
         }
 
         if (creature.WageOwed <= 0)
         {
-            return;
+            return false;
         }
 
         if (creature.PayAttemptsFailed >= PaydayRules.MaxFailedAttempts)
         {
-            return;
+            return false;
         }
 
-        SetOutForTheTreasury(context, creature, database.CreatureById(creature.CreatureTypeId));
+        // One already on its way to collect, or still joining at the Portal, is left alone (0x00472361).
+        if (NeedRules.ResolvedCategory(creature) == CreatureStateCategory.Payday || creature.Dk2StateId == PortalRules.JoiningState)
+        {
+            return false;
+        }
+
+        return SetOutForTheTreasury(context, creature, context.Database.CreatureById(creature.CreatureTypeId));
     }
 
     /// <summary>State 187 (<c>0x00472390</c>, ADR-0677): of the keeper's rooms, newest first, a Treasury or an
@@ -271,7 +260,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
     /// the chain to the first that holds a store pile or nothing at all; <c>random(8)</c> picks one of
     /// eight points in it (<c>0x00698C20</c>) and the walk resumes 188 (word 0xE8). No room with gold posts
     /// 55 variant 1 (<c>0x004724DF</c>), every other failure 43 for a Treasury (<c>0x00472668</c>).</summary>
-    private void SetOutForTheTreasury(
+    private bool SetOutForTheTreasury(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;
@@ -331,7 +320,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
                     $"player={creature.OwnerPlayerId} owed={creature.WageOwed} " +
                     $"to=({tile % world.Width},{tile / world.Width}) gold={world.TileAtIndex(tile).GoldHeld} " +
                     $"steps={creature.Body.PathTotalCount}");
-                return;
+                return true;
             }
         }
 
@@ -351,6 +340,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
                 : withGold == 0 ? "treasury_empty" : "unreachable")} " +
             $"rooms={rooms} with_gold={withGold} " +
             $"attempts={creature.PayAttemptsFailed}");
+        return false;
     }
 
     /// <summary><c>0x00698C20</c>: the eight points of a tile 187 picks from, x then y, a ring round

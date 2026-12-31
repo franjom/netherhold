@@ -141,7 +141,7 @@ public sealed class LairAttemptGuardTests
     public void ACasinoBigWinnerIsBusy()
     {
         (WorldState world, GameDatabase db, CreatureState goblin) = Start();
-        goblin.CasinoBigWinnerTicks = 10;
+        goblin.JackpotDeadlineTicks = 10;
 
         Assert.False(Attempt(world, db, goblin));
     }

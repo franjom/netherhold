@@ -246,7 +246,7 @@ public sealed class StructureBlocksTests
         goblin.Anger.Lair = CreatureAngerRules.Ceiling + 1;
 
         var sim = new GameSimulation(db, world, 42,
-            [new CreatureMovementSystem(), new CreatureAngerSystem()]);
+            [new CreatureMovementSystem(), new CreatureAngerSystem(), new CreatureNeedsSystem(jobs: new CreatureJobSystem())]);
         sim.Run(Second * 60);
 
         Assert.DoesNotContain(world.Creatures, c => c.Id == goblin.Id);

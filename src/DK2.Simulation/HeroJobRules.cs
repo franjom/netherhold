@@ -144,7 +144,7 @@ public static class HeroJobRules
     {
         bool took = creature.GoodJob switch
         {
-            JobType.Wait => Systems.StateShadow.TryMove(context, system, creature, WaitingState),
+            JobType.Wait => Hold(context, system, creature),
             JobType.SendToActionPoint => Systems.StateShadow.TryMove(
                 context, system, creature, creature.GoodJobActionPointId != 0 ? ToThePointState : NoPointState),
             JobType.KillCreatures => HuntFirst(context, creature),
@@ -161,6 +161,20 @@ public static class HeroJobRules
         }
 
         return took;
+    }
+
+    /// <summary>Job 22 (<c>0x00486CC0</c>): state 176, and a hold of the game turn plus one turns, in which the
+    /// dispatcher runs nothing (wait-hold.md). Any later <c>SetState</c>, a fight's or the hand's, ends it.</summary>
+    private static bool Hold(SimulationContext context, string system, CreatureState creature)
+    {
+        if (!Systems.StateShadow.TryMove(context, system, creature, WaitingState))
+        {
+            return false;
+        }
+
+        // DK2's turn is our tick plus one (ADR-0119).
+        creature.SuspendTicks = context.Tick.Value + 2;
+        return true;
     }
 
     /// <summary>State 176 holds action 43; without one it plays it before the deadline or walks to one of the

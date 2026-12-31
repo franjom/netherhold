@@ -546,20 +546,6 @@ public static class LairRules
             && tile.TerrainId == database.Room(RoomTypeId.Lair).TerrainId;
     }
 
-    /// <summary>Whether anger cools this tick. DK2 runs the lair effect from the update hooks
-    /// of state <b>categories</b> 6, 9 and 10 — seven states, 79 to 85 — and tests nothing
-    /// about tile or bed, so <b>awake states cool too</b> (Q123, ADR-0171). Read off the
-    /// dispatcher's category (ADR-0185), so a walk cools only between two states of one of
-    /// those categories: 80's re-walk does, the walk in from idle and 81's walk to 82 do not.
-    /// <para>The healing half of the same effect is <see cref="Heal"/>.</para></summary>
-    public static bool CoolsAngerInLair(CreatureState creature)
-    {
-        return CreatureStateMachine.UpdatingCategory(creature)
-            is CreatureStateCategory.Lair
-            or CreatureStateCategory.Sleeping
-            or CreatureStateCategory.Sulking;
-    }
-
     /// <summary>Whether the lair hooks act this turn: DK2's turn, ours plus one, divides by the turns in a
     /// second (<c>0x0047AC46</c>, <c>0x0047AC13</c>, <c>0x0047AC79</c>).</summary>
     public static bool HookSecond(GameTick tick)
@@ -567,10 +553,24 @@ public static class LairRules
         return (tick.Value + 1) % SimulationTiming.OriginalTicksPerGameSecond == 0;
     }
 
+    /// <summary>The lair effect <c>0x004DFF00</c>, which the update hooks of categories 6, 9 and 10 call once a second
+    /// (<see cref="HookSecond"/>): the healing, then variable 76 into bucket 5 with complaint 0. It asks nothing of tile
+    /// or bed, so the awake states of the three cool too (Q123, ADR-0171), and a walk only between two states of one of
+    /// them (<see cref="CreatureStateMachine.UpdatingCategory"/>, ADR-0185).</summary>
+    internal static void Effect(SimulationContext context, string system, CreatureState creature)
+    {
+        Heal(context, system, creature);
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
+        CreatureMood before = creature.Mood;
+        CreatureAngerRules.Apply(context.World, definition, creature, AngerBucket.Treatment,
+            unchecked((short)context.Database[VariableTypeId.ModifyAngerOfCreatureInLairPerSecond]), AngerComplaint.NoLair);
+        CreatureAngerRules.ReportMood(context, system, definition, creature, before);
+    }
+
     /// <summary>The healing half of the lair effect (<c>0x004DFF00</c>), which the update hooks of categories
     /// 6, 9 and 10 call once a second: any living creature in one of their states, asleep or not and wherever
     /// it stands, gets variable 75 or what it is short of its maximum, if that is less, as its own owner's work.
-    /// One above its maximum, as a weak creature just rescued can be, is brought down to it. This agrees with
+    /// One above its maximum, as a weak creature just rescued can be with custom data, is brought down to it. This agrees with
     /// the owner's report that an idle creature does not heal in the Lair (Q101): idle is in none of the
     /// three.</summary>
     internal static void Heal(SimulationContext context, string system, CreatureState creature)

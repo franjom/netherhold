@@ -92,7 +92,7 @@ public sealed class MessageProducerTests
         CreatureState vampire = world.SpawnCreature(db, Dk2TerrainFixture.VampireCreatureId, Keeper, new TilePos(2, 2));
         vampire.Anger.Lair = CreatureAngerRules.Ceiling + 1;
 
-        new GameSimulation(db, world, seed: 42, [new CreatureAngerSystem()])
+        new GameSimulation(db, world, seed: 42, [new CreatureAngerSystem(), new CreatureNeedsSystem(jobs: new CreatureJobSystem())])
             .Run(SimulationTiming.TicksPerSecond + RebellionRules.DefectDelayTicks);
 
         Assert.NotEqual(Keeper, vampire.OwnerPlayerId);

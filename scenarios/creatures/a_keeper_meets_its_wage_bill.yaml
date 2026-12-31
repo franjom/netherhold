@@ -136,9 +136,9 @@ expect:
       and forth for the rest of the run.
   - event: creature_mood
     detail: "Unhappy->Angry"
-    at_tick: 4587
+    at_tick: 4584
     because: >
-      Only the unpaid pair take AngerNoPay, 60 a second from the missed payday
-      at 2400, which carries them from the unhappy threshold to the 32767
-      ceiling 2187 ticks later. The paid pair stay unhappy on work alone - being
+      Only the unpaid pair take AngerNoPay, 60 a second as 15 on every turn
+      (0x00478D00) from the missed payday at 2400, which carries them to the
+      32767 ceiling 2184 ticks later. The paid pair stay unhappy on work alone - being
       unable to pay is what costs a keeper its creatures.

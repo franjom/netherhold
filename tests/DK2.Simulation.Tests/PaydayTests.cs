@@ -697,7 +697,7 @@ public class PaydayTests
         GameDatabase db, WorldState world, ListEventSink? sink = null)
     {
         var sim = new GameSimulation(db, world, seed: 42,
-            [new CreatureMovementSystem(), new PaydaySystem(), new CreatureAngerSystem()]);
+            [new CreatureMovementSystem(), new PaydaySystem(), new CreatureAngerSystem(), new CreatureNeedsSystem(jobs: new CreatureJobSystem())]);
         if (sink is not null)
         {
             sim.ObserveWith(sink);

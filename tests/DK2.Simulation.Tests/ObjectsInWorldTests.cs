@@ -258,7 +258,7 @@ public class ObjectsInWorldTests
             Paint(db, world, RoomTypeId.Portal, new TilePos(1 + (i % 3), 1 + (i / 3)), Keeper);
         }
 
-        var simulation = new GameSimulation(db, world, 42, [new CreatureAngerSystem(), new CreatureMovementSystem()]);
+        var simulation = new GameSimulation(db, world, 42, [new CreatureAngerSystem(), new CreatureNeedsSystem(jobs: new CreatureJobSystem()), new CreatureMovementSystem()]);
         simulation.Run(Second);
 
         // The bed stands until its creature is through the Portal (state 196, 0x0045A0D0), not from the decision.

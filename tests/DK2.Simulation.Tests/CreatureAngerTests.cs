@@ -67,6 +67,7 @@ public class CreatureAngerTests
             new CreatureSleepSystem(),
             new CreatureHealthSystem(),
             new CreatureAngerSystem(),
+            new CreatureNeedsSystem(jobs: new CreatureJobSystem()),   // the choosers
         ]);
         if (sink is not null)
         {
@@ -97,6 +98,7 @@ public class CreatureAngerTests
             new CreatureSleepSystem(),
             new CreatureHealthSystem(),
             new CreatureAngerSystem(),
+            new CreatureNeedsSystem(jobs: new CreatureJobSystem()),   // the choosers
         ]);
         if (sink is not null)
         {
@@ -234,8 +236,8 @@ public class CreatureAngerTests
 
         GameSimulation sim = Walking(db, world, events);
 
-        // One second in: decided, bed given up, walking, still here.
-        sim.Run(Second);
+        // One turn in: decided, bed given up, still here.
+        sim.Tick();
         Assert.Contains(world.Creatures, c => c.Id == goblin.Id);
         Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
         Assert.Equal(-1, LairRules.BedTileIndex(world, db, goblin));
@@ -303,7 +305,7 @@ public class CreatureAngerTests
         // Back to idle and wandering, so it chooses again five seconds later and fails again.
         Assert.NotEqual(CreatureActivity.Leaving, goblin.Activity);
         int chosen = events.Events.Count(e => e.Kind == "creature_angry");
-        Assert.InRange(chosen, 10, 12);
+        Assert.Equal(12, chosen);   // at once, then every five seconds of the sixty
         Assert.Equal(chosen, events.Events.Count(e => e.Kind == "creature_leave_blocked"));
     }
 
@@ -324,7 +326,7 @@ public class CreatureAngerTests
         var events = new ListEventSink();
 
         GameSimulation sim = Walking(db, world, events);
-        sim.Run(Second);
+        sim.Tick();
 
         SimEvent chose = Assert.Single(events.Events, e => e.Kind == "creature_angry");
         Assert.Contains("chose=Leave", chose.Detail);
@@ -351,7 +353,7 @@ public class CreatureAngerTests
         goblin.Anger.Lair = CreatureAngerRules.Ceiling + 1;
         var events = new ListEventSink();
 
-        Walking(db, world, events).Run(Second);
+        Walking(db, world, events).Tick();
 
         // The dispatch was accepted through the real selection: the roll chose Leave
         // and the stamp took the previous job.
@@ -434,8 +436,10 @@ public class CreatureAngerTests
         Assert.True(LairRules.HasBed(world, db, goblin), "never got its bed");
         Assert.True(peak >= CreatureAngerRules.UnhappyAt(definition));
 
-        // Not one point of the four minutes without a bed is left, on the same tick.
+        // Not one point of the four minutes without a bed is left, on the same tick, and the band
+        // is written with it (0x00487098).
         Assert.Equal(0, goblin.Anger.Lair);
+        Assert.Equal(CreatureMood.Content, goblin.Mood);
         Assert.Equal(CreatureMood.Content, CreatureAngerRules.MoodOf(definition, goblin));
 
         // Long enough for it to get tired (TimeAwake 240) and sleep once. A bedded
@@ -444,8 +448,7 @@ public class CreatureAngerTests
 
         Assert.Contains(world.Creatures, c => c.Id == goblin.Id);
         Assert.Equal(0, goblin.Anger.Max);
-        Assert.Contains(events.Events, e =>
-            e.Kind == "creature_mood" && e.Detail.Contains("Unhappy->Content"));
+        Assert.Equal(CreatureMood.Content, goblin.Mood);
     }
 
     [Fact]
@@ -522,13 +525,13 @@ public class CreatureAngerTests
         // rolls afresh on every allowed selection, and a selection is allowed five
         // game seconds after the last one that came to something —
         // LastGameTickSuccessfullyChoseAngryJob is that timestamp and the only
-        // thing the chooser keeps. A Vampire's Rebel roll is unbuilt but still a
-        // selection, so it stamps: thirty seconds of anger is six rolls, not thirty.
-        GameDatabase db = Db;
+        // thing the chooser keeps. A Leave with no Portal is still a selection, so it
+        // stamps: thirty seconds of anger is six rolls, not thirty.
+        GameDatabase db = DeserterDb;
         WorldState world = World(db);
-        CreatureState vampire = world.SpawnCreature(db, VampireId, Keeper, new TilePos(2, 2));
-
-        vampire.Anger.Lair = CreatureAngerRules.Ceiling + 1;
+        CreatureState deserter = world.SpawnCreature(db, DeserterId, Keeper, new TilePos(2, 2));
+        deserter.Anger.Lair = CreatureAngerRules.Ceiling + 1;
+        deserter.LastAngryChoiceTick = 1 - (5 * Second);   // free to choose from tick 1
         var events = new ListEventSink();
 
         Simulation(db, world, events).Run(Second * 30);
@@ -544,16 +547,14 @@ public class CreatureAngerTests
                 5 * Second, rolls[i].Tick.Value - rolls[i - 1].Tick.Value);
         }
 
-        Assert.Equal(rolls[^1].Tick.Value, vampire.LastAngryChoiceTick);
+        Assert.Equal(rolls[^1].Tick.Value, deserter.LastAngryChoiceTick);
     }
 
     [Fact]
-    public void AGoblinLeavesInTheEndBecauseTheCoinIsTossedAgain()
+    public void AnAngryGoblinIsGoneWhicheverSideOfItsCoinFalls()
     {
-        // ADR-0061 corrects ADR-0053's draw-once rule: with Leave(50%) re-rolled
-        // every five game seconds an angry Goblin walks out, it just takes a round
-        // or two. Drawing once left half of all angry Goblins standing in the
-        // dungeon for ever; the original's own record says a coin is tossed.
+        // Leave(50%) and Rebel(50%) both walk out through a reachable Portal: a rebel marks itself
+        // (RebelActive, 0x004771C7) and is asked nothing again, a leaver tosses again every five seconds.
         GameDatabase db = Db;
         WorldState world = World(db);
         PaintPortal(db, world, new TilePos(3, 3));
@@ -567,13 +568,10 @@ public class CreatureAngerTests
         Assert.DoesNotContain(world.Creatures, c => c.Id == goblin.Id);
         Assert.Single(events.Events, e => e.Kind == "creature_left");
 
-        // Every roll but the last was the unbuilt half of its own table, and
-        // the last one is the one it acted on.
         var rolls = events.Events
             .Where(e => e.Kind == "creature_angry").ToList();
         Assert.NotEmpty(rolls);
-        Assert.Contains("chose=Leave", rolls[^1].Detail);
-        Assert.All(rolls[..^1], e => Assert.Contains("chose=Rebel", e.Detail));
+        Assert.All(rolls[..^1], e => Assert.Contains("chose=Leave", e.Detail));
     }
 
     [Fact]
@@ -597,6 +595,7 @@ public class CreatureAngerTests
         [
             new CreatureMovementSystem(),
             new CreatureAngerSystem(),
+            new CreatureNeedsSystem(jobs: new CreatureJobSystem()),   // the choosers
         ]);
         sim.ObserveWith(events);
         sim.Run(Second);
@@ -604,13 +603,11 @@ public class CreatureAngerTests
         Assert.Equal(CreatureActivity.SeekingLair, goblin.Activity);
         Assert.True(goblin.HasRoute);
 
-        // The selection was spent on the journey rather than on a roll: the
-        // attempt is reported under the anger system's own name, and no roll
-        // happened at all.
+        // The selection was spent on the journey rather than on a roll.
         SimEvent sought = Assert.Single(events.Events, e => e.Kind == "lair_sought");
-        Assert.Equal("CreatureAnger", sought.System);
+        Assert.Equal("CreatureJob", sought.System);
         Assert.DoesNotContain(events.Events, e => e.Kind == "creature_angry");
-        Assert.Equal(sought.Tick.Value, goblin.LastAngryChoiceTick);
+        Assert.Equal((0, 1), (sought.Tick.Value, goblin.LastAngryChoiceTick));
     }
 
     [Fact]
@@ -661,7 +658,7 @@ public class CreatureAngerTests
         creature.Anger.Lair = CreatureAngerRules.Ceiling + 1;
         var events = new ListEventSink();
 
-        Walking(db, world, events).Run(Second);
+        Walking(db, world, events).Tick();
 
         SimEvent chose = Assert.Single(events.Events, e => e.Kind == "creature_angry");
         Assert.Contains("chose=Leave", chose.Detail);
@@ -748,13 +745,8 @@ public class CreatureAngerTests
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, lair);
         StatePlacement.Place(goblin, state);
 
-        // The rule, not a run: the sleep system moves a lair-seeker on within the same
-        // tick, so driving this through a simulation would measure the ordering rather
-        // than the gate.
-        CreatureAnger delta = CreatureAngerRules.PerSecond(
-            world, db, db.CreatureById(GoblinId), goblin);
-
-        Assert.Equal(-550, delta.Treatment);
+        // Without the sleep system, which would move a lair-seeker on.
+        Assert.Equal(-550, CooledInASecond(db, world, goblin));
     }
 
     [Fact]
@@ -770,16 +762,12 @@ public class CreatureAngerTests
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, lair);
         StatePlacement.Place(goblin, JobRules.StateFor(JobType.Research)!.Value);
 
-        CreatureAnger working = CreatureAngerRules.PerSecond(
-            world, db, db.CreatureById(GoblinId), goblin);
-        Assert.Equal(0, working.Treatment);
+        Assert.Equal(0, CooledInASecond(db, world, goblin));
 
         // And the fourth arm of the widening, category 10: sulking is a lair job.
         CreatureState sulker = world.SpawnCreature(db, GoblinId, Keeper, lair);
         StatePlacement.Place(sulker, JobRules.StateFor(JobType.Sulk)!.Value);
-        CreatureAnger sulking = CreatureAngerRules.PerSecond(
-            world, db, db.CreatureById(GoblinId), sulker);
-        Assert.Equal(-550, sulking.Treatment);
+        Assert.Equal(-550, CooledInASecond(db, world, sulker));
     }
 
     [Fact]
@@ -791,14 +779,13 @@ public class CreatureAngerTests
         // 81's walk to the bed, 81 to 82, crosses from Lair to Sleeping and does not.
         GameDatabase db = Db;
         WorldState world = World(db);
-        CreatureDef definition = db.CreatureById(GoblinId);
 
         int CoolingOf(int from, int travel, int resume)
         {
             CreatureState walker = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 2));
             StatePlacement.Place(walker, from);
             CreatureStateMachine.BeginTravel(new StateHookContext(world, db), walker, travel, resume);
-            return CreatureAngerRules.PerSecond(world, db, definition, walker).Treatment;
+            return CooledInASecond(db, world, walker);
         }
 
         Assert.Equal(-550, CoolingOf(LairRules.MakingAHomeState, 6, LairRules.MakingAHomeState));
@@ -814,15 +801,28 @@ public class CreatureAngerTests
         WorldState world = World(db);
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 2));
 
-        Assert.Equal(0, CreatureAngerRules.PerSecond(
-            world, db, db.CreatureById(GoblinId), goblin).Treatment);
+        Assert.Equal(0, CooledInASecond(db, world, goblin));
+    }
+
+    /// <summary>What one game second of the anger system alone does to bucket 5.</summary>
+    private static int CooledInASecond(GameDatabase db, WorldState world, CreatureState creature)
+    {
+        const int before = 5000;
+        creature.Anger.Treatment = before;
+        var sim = new GameSimulation(db, world, seed: 1, [new CreatureAngerSystem()]);
+        for (int tick = 0; tick < 4; tick++)
+        {
+            sim.Tick();
+        }
+
+        return creature.Anger.Treatment - before;
     }
 
     // ---- going hungry (0x00478D00's food arm, ADR-0651) -----------------------
 
     private static int HungerChargeOf(GameDatabase db, WorldState world, CreatureState goblin)
     {
-        return CreatureAngerRules.PerSecond(world, db, db.CreatureById(GoblinId), goblin).Hunger;
+        return CreatureAngerRules.PerTurn(world, db, db.CreatureById(GoblinId), goblin).Hunger;
     }
 
     public static IEnumerable<object[]> NeedAngerSuppressedStates()
@@ -843,11 +843,11 @@ public class CreatureAngerTests
         CreatureState goblin = HungryGoblin(db, world);
         goblin.WageOwed = 100;
         CreatureDef definition = db.CreatureById(GoblinId);
-        CreatureAnger ordinary = CreatureAngerRules.PerSecond(world, db, definition, goblin);
+        CreatureAnger ordinary = CreatureAngerRules.PerTurn(world, db, definition, goblin);
         Assert.True(ordinary.Lair > 0 && ordinary.Hunger > 0 && ordinary.Pay > 0);
         goblin.Dk2StateId = stateId;
 
-        Assert.Equal(default, CreatureAngerRules.PerSecond(world, db, definition, goblin));
+        Assert.Equal(default, CreatureAngerRules.PerTurn(world, db, definition, goblin));
     }
 
     [Theory]
@@ -865,17 +865,16 @@ public class CreatureAngerTests
 
         world.Player(Keeper).CallToArms.On = bannerOn;
         goblin.HeedingCallToArms = !bannerOn;
-        Assert.Equal(default, CreatureAngerRules.PerSecond(world, db, definition, goblin));
+        Assert.Equal(default, CreatureAngerRules.PerTurn(world, db, definition, goblin));
 
         int ordinaryState = goblin.Dk2StateId;
         StatePlacement.Place(goblin, JobRules.StateFor(JobType.Sulk)!.Value);
-        CreatureAnger sulking = CreatureAngerRules.PerSecond(world, db, definition, goblin);
-        Assert.Equal(new CreatureAnger { Treatment = -550 }, sulking);
+        Assert.Equal(default, CreatureAngerRules.PerTurn(world, db, definition, goblin));
 
         StatePlacement.Place(goblin, ordinaryState);
         world.Player(Keeper).CallToArms.On = false;
         goblin.HeedingCallToArms = false;
-        CreatureAnger resumed = CreatureAngerRules.PerSecond(world, db, definition, goblin);
+        CreatureAnger resumed = CreatureAngerRules.PerTurn(world, db, definition, goblin);
         Assert.True(resumed.Lair > 0 && resumed.Hunger > 0 && resumed.Pay > 0);
     }
 
@@ -921,7 +920,7 @@ public class CreatureAngerTests
 
         int charge = HungerChargeOf(db, world, goblin);
         Assert.True(charge > 0);
-        Assert.Equal(db.CreatureById(GoblinId).AngerNoFood, charge);
+        Assert.Equal(SimulationTiming.LoaderRatePerTick(db.CreatureById(GoblinId).AngerNoFood), charge);
 
         // One short of a helping is not hungry: the threshold is HungerNeed >= HungerFill.
         goblin.HungerNeed--;
@@ -939,7 +938,7 @@ public class CreatureAngerTests
 
         ref TileState tile = ref world.Tile(6, 6);
         RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Hatchery), Keeper);
-        Assert.Equal(db.CreatureById(GoblinId).AngerNoFood, HungerChargeOf(db, world, goblin));
+        Assert.Equal(SimulationTiming.LoaderRatePerTick(db.CreatureById(GoblinId).AngerNoFood), HungerChargeOf(db, world, goblin));
     }
 
     [Fact]
@@ -972,7 +971,7 @@ public class CreatureAngerTests
 
     private static int LairChargeOf(GameDatabase db, WorldState world, CreatureState goblin)
     {
-        return CreatureAngerRules.PerSecond(world, db, db.CreatureById(GoblinId), goblin).Lair;
+        return CreatureAngerRules.PerTurn(world, db, db.CreatureById(GoblinId), goblin).Lair;
     }
 
     [Fact]
@@ -985,7 +984,7 @@ public class CreatureAngerTests
         Assert.Equal(0, LairChargeOf(db, world, goblin));
 
         LairOffer.Offer(world, Keeper);
-        Assert.Equal(db.CreatureById(GoblinId).AngerNoLair, LairChargeOf(db, world, goblin));
+        Assert.Equal(SimulationTiming.LoaderRatePerTick(db.CreatureById(GoblinId).AngerNoLair), LairChargeOf(db, world, goblin));
     }
 
     [Fact]
@@ -1000,7 +999,7 @@ public class CreatureAngerTests
 
         PaintLair(db, world, new TilePos(6, 6));
         Assert.False(LairRules.HasBed(world, db, goblin));
-        Assert.Equal(db.CreatureById(GoblinId).AngerNoLair, LairChargeOf(db, world, goblin));
+        Assert.Equal(SimulationTiming.LoaderRatePerTick(db.CreatureById(GoblinId).AngerNoLair), LairChargeOf(db, world, goblin));
     }
 
     [Fact]
@@ -1032,14 +1031,15 @@ public class CreatureAngerTests
         LairOffer.Offer(world, Keeper);
         CreatureState state = world.SpawnCreature(db, dwarfId, Keeper, new TilePos(2, 2));
 
-        Assert.Equal(default, CreatureAngerRules.PerSecond(world, db, dwarf, state));
-        // Without the worker flag the lair arm would charge it 4 (def+0x771 alone, the loader's 1 a tick).
+        new GameSimulation(db, world, seed: 1, [new CreatureAngerSystem()]).Tick();
+        Assert.Equal(default, state.Anger);
+        // Without the worker flag the lair arm would charge it 1 (def+0x771 alone, the loader's 1 a tick).
         CreatureDef notAWorker = dwarf with { Flags = Dk2TerrainFixture.Goblin().Flags };
-        Assert.Equal(4, CreatureAngerRules.PerSecond(world, db, notAWorker, state).Lair);
+        Assert.Equal(1, CreatureAngerRules.PerTurn(world, db, notAWorker, state).Lair);
     }
 
     [Fact]
-    public void ANeedChargeIsTheLoadersPerTickRateTimesFour()
+    public void ANeedChargeIsTheLoadersPerTickRate()
     {
         // 150 / 4 truncates to 37 a tick: a Bile Demon's tabled 150 is 148 a game second.
         CreatureDef bile = Dk2TerrainFixture.BileDemon() with { AngerNoLair = 150 };
@@ -1048,7 +1048,7 @@ public class CreatureAngerTests
         LairOffer.Offer(world, Keeper);
         CreatureState state = world.SpawnCreature(db, Dk2TerrainFixture.BileDemonCreatureId, Keeper, new TilePos(2, 2));
 
-        Assert.Equal(148, CreatureAngerRules.PerSecond(world, db, bile, state).Lair);
+        Assert.Equal(37, CreatureAngerRules.PerTurn(world, db, bile, state).Lair);
     }
 
     [Fact]
@@ -1296,7 +1296,7 @@ public class CreatureAngerTests
         Assert.True(state.Anger.IsCalm);
 
         // And a whole tick's worth at once.
-        CreatureAngerRules.Apply(jackish, state, CreatureAngerRules.PerSecond(
+        CreatureAngerRules.Apply(jackish, state, CreatureAngerRules.PerTurn(
             world, db, jackish, state));
         Assert.True(state.Anger.IsCalm);
         Assert.Equal(CreatureMood.Content, CreatureAngerRules.MoodOf(jackish, state));

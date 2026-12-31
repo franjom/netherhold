@@ -240,7 +240,7 @@ public class WallAttackTests
         CreatureState creature = world.SpawnCreature(db, 60, 3, new TilePos(3, 3));
         creature.Anger.Lair = CreatureAngerRules.Ceiling + 1;
         world.Player(3).CallToArms.On = callToArms;
-        var sim = new GameSimulation(db, world, 1, [new Systems.CreatureAngerSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new Systems.CreatureNeedsSystem(jobs: new Systems.CreatureJobSystem())]);
         sim.Run(SimulationTiming.TicksPerSecond);
         Assert.Equal(!callToArms, creature.Dk2StateId == WallAttackRules.SelectingWallState);
         Assert.Equal(callToArms ? JobType.None : JobType.DestroyWalls, creature.CurrentJob);

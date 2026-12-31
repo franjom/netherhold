@@ -59,6 +59,7 @@ public static class CreatureAngerRules
 
         int before = state.Anger[bucket];
         state.Anger[bucket] = Math.Clamp(before + delta, 0, Saturation);
+        state.Mood = MoodOf(creature, state);   // inside every add (0x00487098-0x004870C6)
         return state.Anger[bucket] - before;
     }
 
@@ -83,6 +84,20 @@ public static class CreatureAngerRules
         }
 
         return applied;
+    }
+
+    /// <summary>Logs a band that moved off <paramref name="before"/>.</summary>
+    internal static void ReportMood(
+        SimulationContext context, string system, CreatureDef creature, CreatureState state, CreatureMood before)
+    {
+        if (state.Mood == before)
+        {
+            return;
+        }
+
+        context.Emit(system, "creature_mood",
+            $"creature={state.Id} type={creature.Name} player={state.OwnerPlayerId} {before}->{state.Mood} " +
+            $"anger={state.Anger.Max}/{Ceiling} worst={state.Anger.Worst} unhappy_at={UnhappyAt(creature)} [{state.Anger}]");
     }
 
     /// <summary>The wrapper's tail: with the band moved off <paramref name="before"/>, band 1
@@ -191,79 +206,45 @@ public static class CreatureAngerRules
         return CreatureMood.Content;
     }
 
-    /// <summary>The per-second anger change from unmet needs and from a bed: four of DK2's six
-    /// sources — <c>AngerNoLair</c> +100, <c>AngerNoFood</c> +100 (ADR-0651), <c>AngerNoPay</c> +60
-    /// (ADR-0079; being owed is the whole trigger, <see cref="PaydayRules.IsOwedWages"/>) and
-    /// <c>ModifyAngerOfCreatureInLairPerSecond</c> −550. Elsewhere: the prison's own food anger
-    /// (ADR-0074), <c>AngerNoWork</c>, the loaded 12, on each failed pass in <see cref="Systems.CreatureJobSystem"/>,
-    /// and <c>ModifyAngerInCompanyOfHatedCreaturesPerSecond</c> +150 every four seconds in a
-    /// cell (<see cref="PrisonRules.CellAngerPerApplication"/>, ADR-0171). That variable's
-    /// <i>other</i> reader, the mixed-alignment room rule, is <see cref="Systems.HatedCompanySystem"/>.</summary>
-    public static CreatureAnger PerSecond(
+    /// <summary>One turn's need anger, DK2's <c>0x00478D00</c>: <c>AngerNoLair</c>, <c>AngerNoFood</c> (ADR-0651) and
+    /// <c>AngerNoPay</c> (ADR-0079; being owed is the whole trigger, <see cref="PaydayRules.IsOwedWages"/>), each at
+    /// the loader's per-turn rate (<see cref="SimulationTiming.LoaderRatePerTick"/>) into its own bucket. The
+    /// dispatcher calls it each turn for a keeper's non-workers (<c>0x0047713A</c>), dying and frozen ones too; the
+    /// caller has made that test. The in-lair calm is the lair hooks' (<see cref="LairRules.Effect"/>).</summary>
+    public static CreatureAnger PerTurn(
         WorldState world,
         GameDatabase database, CreatureDef creature, CreatureState state)
     {
-        // State-flag bit 1 returns before all three need charges, independently of custody
-        // (0x00478D0C). Prison anger is the prison's own update (ADR-0074).
         CreatureAnger delta = default;
-        if (!NeedRules.NeedAngerRuns(state) || PrisonRules.HasKeeperBinding(state))
+        if (!NeedRules.MindsItsNeeds(world, creature, state))
         {
             return delta;
         }
-        // The need-anger routine 0x00478D00 skips followers (0x00478D1D) and creatures under
-        // Call to Arms (0x00478D2B). The in-lair calm below still applies.
-        // The dispatcher calls it for a keeper's non-workers only (0x00476FC0, ADR-0485; the worker
-        // jump 0x00477130, ADR-0667); the cooling below is the lair hooks' (0x004DFF00), for anyone.
-        bool chargesNeeds = state.FollowLeaderId == 0 && NeedRules.IsAsked(creature, state)
-            && !CallToArmsRules.IsUnderCallToArms(world, state);
 
-        // Additive (ADR-0079) and per bucket (ADR-0081): the original's need-anger routine
-        // (FUN_00478d00) tests lair, food and pay in turn and charges each into its own counter, so
-        // a bedless unpaid creature takes both and neither pays off the other.
-        // Lair: no bed, a lair object (def+0x771, not TimeSleep; ADR-0667), and the Lair offered or
+        // Additive (ADR-0079) and per bucket (ADR-0081): lair, food and pay are tested in turn and each
+        // charges its own counter, so a bedless unpaid creature takes both and neither pays off the other.
+        // Lair: a lair object (def+0x771, not TimeSleep; ADR-0667), no bed, and the Lair offered or
         // owned (0x00478DB7-0x00478DD5, ADR-0666).
-        if (chargesNeeds && creature.LairObjectId != 0 && !LairRules.HasBed(world, database, state)
+        if (creature.LairObjectId != 0 && !LairRules.HasBed(world, database, state)
             && Offers(world, database, state.OwnerPlayerId, RoomTypeId.Lair))
         {
-            // A creature whose record gives it no lair object at all — the Imp, the Skeleton,
-            // Horny — is not owed a bed and is not angered by its absence.
-            delta.Lair += Loaded(creature.AngerNoLair);
+            delta.Lair = SimulationTiming.LoaderRatePerTick(creature.AngerNoLair);
         }
 
-        // Hungry while its keeper could feed it (ADR-0651): 0x00478D00 charges bucket 1 at
-        // HungerNeed >= level-scaled HungerFill when Hatchery availability is 3 or the keeper owns
-        // one, so a map that offers no Hatchery angers nobody. Eating forgets it (CreatureEatSystem).
-        if (chargesNeeds && EatingRules.IsHungry(database, creature, state)
+        // Hungry while its keeper could feed it (ADR-0651), so a map that offers no Hatchery angers
+        // nobody. Eating forgets it (CreatureEatSystem).
+        if (EatingRules.IsHungry(database, creature, state)
             && Offers(world, database, state.OwnerPlayerId, RoomTypeId.Hatchery))
         {
-            delta.Hunger += Loaded(creature.AngerNoFood);
+            delta.Hunger = SimulationTiming.LoaderRatePerTick(creature.AngerNoFood);
         }
 
-        // Owed wages it has not collected.
-        if (chargesNeeds && PaydayRules.IsOwedWages(database, creature, state))
+        if (PaydayRules.IsOwedWages(database, creature, state))
         {
-            delta.Pay += Loaded(creature.AngerNoPay);
-        }
-
-        // And cooling pays off neither of them (ADR-0081): ModifyAngerOfCreatureInLairPerSecond
-        // reaches bucket 5 and nothing else, where the charges above are buckets 2 and 4.
-        // What empties those two is an event, not a rate: Forget, on a bed or a full wage.
-        // Cooling is category-gated, not bed-gated — seven states including awake ones
-        // (Q123, ADR-0171).
-        if (LairRules.CoolsAngerInLair(state))
-        {
-            delta.Treatment += database[VariableTypeId.ModifyAngerOfCreatureInLairPerSecond];
+            delta.Pay = SimulationTiming.LoaderRatePerTick(creature.AngerNoPay);
         }
 
         return delta;
-    }
-
-    /// <summary>A need charge's game second: the loader's per-tick rate (<see cref="SimulationTiming.LoaderRatePerTick"/>,
-    /// non-zero floored at 1), added each of the second's four turns (ADR-0667). Bile Demon 150 is 148;
-    /// a tabled 1 is 4.</summary>
-    private static int Loaded(short perSecond)
-    {
-        return SimulationTiming.LoaderRatePerTick(perSecond) * SimulationTiming.OriginalTicksPerGameSecond;
     }
 
     /// <summary>The room clause of the lair and food charges in <c>0x00478D00</c>: the room's
@@ -316,7 +297,7 @@ public static class CreatureAngerRules
     }
 
     /// <summary>The same with a complaint per bucket, indexed by bucket: the Temple's six calls
-    /// (<see cref="PrayingComplaints"/>) and the per-second needs (<see cref="NeedComplaints"/>).</summary>
+    /// (<see cref="PrayingComplaints"/>) and the need anger (<see cref="NeedComplaints"/>).</summary>
     public static void Apply(
         WorldState world, CreatureDef creature, CreatureState state, CreatureAnger delta,
         IReadOnlyList<AngerComplaint> complaints)
@@ -338,22 +319,21 @@ public static class CreatureAngerRules
         AngerComplaint.NoWork, AngerComplaint.Money, AngerComplaint.General,
     ];
 
-    /// <summary><see cref="PerSecond"/>'s sources: the need-anger routine <c>0x00478D00</c> charges
-    /// Lair with 0, food with 1 and pay with 2, and the in-lair calm <c>0x004DFF00</c> passes 0.
-    /// Buckets 0 and 3 take no per-second charge; their entries are never read.</summary>
+    /// <summary><see cref="PerTurn"/>'s sources: the need-anger routine <c>0x00478D00</c> charges
+    /// Lair with 0, food with 1 and pay with 2. The other buckets' entries are never read.</summary>
     public static readonly IReadOnlyList<AngerComplaint> NeedComplaints =
     [
         AngerComplaint.General, AngerComplaint.NoFood, AngerComplaint.NoLair,
         AngerComplaint.NoWork, AngerComplaint.Money, AngerComplaint.NoLair,
     ];
 
-    /// <summary>The order <see cref="PerSecond"/>'s buckets are added in: <c>0x00478D00</c>'s lair,
-    /// food and pay (calls at <c>0x00478DE5</c>, <c>0x00478E77</c>, <c>0x00478EF0</c>), then the in-lair
-    /// calm. Not index order: when two cross a band in one second, the first posts the message.</summary>
+    /// <summary>The order <see cref="PerTurn"/>'s buckets are added in: <c>0x00478D00</c>'s lair,
+    /// food and pay (calls at <c>0x00478DE5</c>, <c>0x00478E77</c>, <c>0x00478EF0</c>). Not index order: when two
+    /// cross a band in one turn, the first posts the message.</summary>
     private static readonly AngerBucket[] NeedOrder =
-        [AngerBucket.Lair, AngerBucket.Hunger, AngerBucket.Pay, AngerBucket.Treatment];
+        [AngerBucket.Lair, AngerBucket.Hunger, AngerBucket.Pay];
 
-    /// <summary>A <see cref="PerSecond"/> delta, in <see cref="NeedOrder"/> with
+    /// <summary>A <see cref="PerTurn"/> delta, in <see cref="NeedOrder"/> with
     /// <see cref="NeedComplaints"/>.</summary>
     public static void ApplyNeeds(WorldState world, CreatureDef creature, CreatureState state, CreatureAnger delta)
     {

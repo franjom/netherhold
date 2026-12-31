@@ -73,6 +73,7 @@ public static class CreatureStateMachine
 
         creature.StateEnteredTick = currentTick;
         creature.ReaperStateAgeTicks = 0;
+        creature.SuspendTicks = 0;
         return true;
     }
 

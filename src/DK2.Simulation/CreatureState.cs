@@ -531,15 +531,8 @@ public sealed partial class CreatureState
     /// CONFIRMED).</para></summary>
     public CreatureAnger Anger;
 
-    /// <summary>The mood band this creature was last <i>reported</i> in — DK2's own
-    /// <c>this[7]</c>, the eighth slot of the anger object, which its anger-add
-    /// routine rewrites on every add (ADR-0081).
-    /// <para>Stored rather than recomputed so the report is honest: anger is
-    /// applied from four places and three of them run before
-    /// <see cref="Systems.CreatureAngerSystem"/> in the same tick, so a system
-    /// deriving "the mood before" from the anger it can see would find the
-    /// change already made. The band itself stays derived —
-    /// <see cref="CreatureAngerRules.MoodOf"/> is the truth at any instant.</para></summary>
+    /// <summary>The mood band, DK2's <c>+0x3C</c>, the eighth slot of the anger object, which its add
+    /// rewrites every time (<c>0x00487030</c>); so does <see cref="CreatureAngerRules.Apply(CreatureDef, CreatureState, AngerBucket, int)"/>.</summary>
     public CreatureMood Mood;
 
     /// <summary>The job this creature is currently doing, or
@@ -1575,6 +1568,10 @@ public sealed partial class CreatureState
     public byte ReaperActionId;
     /// <summary>Original state age +0x26A, a dword; reset by each accepted state change.</summary>
     public uint ReaperStateAgeTicks;
+
+    /// <summary>The dispatcher's SuspendTime <c>+0x44</c>: the turns a Wait job still holds the creature, counted down
+    /// before anything of its dispatch runs. Every state change clears it (<c>0x00476F9B</c>; wait-hold.md).</summary>
+    public long SuspendTicks;
     public bool ReaperCanAcquireFight = true;
     public bool ReaperIsAttackable = true;
     /// <summary>The draw bit <c>+0xF3</c> bit 0 cleared: the finale hides its Reaper from state 228
@@ -2063,6 +2060,7 @@ public sealed partial class CreatureState
         hash.Add(ReaperAlpha);
         hash.Add(ReaperActionId);
         hash.Add(ReaperStateAgeTicks);
+        hash.Add(SuspendTicks);
         hash.Add(ReaperCanAcquireFight);
         hash.Add(ReaperIsAttackable);
         hash.Add(ReaperHidden);

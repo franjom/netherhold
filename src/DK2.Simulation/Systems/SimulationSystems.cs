@@ -130,6 +130,11 @@ public static class SimulationSystems
         var combat = new CombatSystem();
         var workers = new ImpTaskSystem();
         var status = new CreatureStatusSystem();
+        var eat = new CreatureEatSystem();
+        var sleep = new CreatureSleepSystem();
+        var pay = new PaydaySystem();
+        var anger = new CreatureAngerSystem();
+        var jobs = new CreatureJobSystem();
         return new CreatureUpdateSystem(
             status, // 0x0048957D: timed effects before this creature's action and fight
             workers.Prelude, // reinforcement's gold block precedes its action poll (0048904E/00489A68)
@@ -138,13 +143,14 @@ public static class SimulationSystems
             new CreatureExperienceSystem(), // 00476FC0 category update, before needs and the state handler
             new TravelArrivalSystem(), // the travel states' progress-1.0 stop, ahead of every handler (Q724)
             new NeutralAdoptionSystem(), // the neutral player's branch in place of the needs routine (0x004790A0)
-            // The needs routine: hunger, then sleep, then pay (creature-needs-routine.md §3).
-            new CreatureEatSystem(),
-            new CreatureSleepSystem(),
-            new PaydaySystem(), // its clock, before the first creature (0x0050A7BE): credited and set off this tick
-            new CreatureAngerSystem(), // the ladder and the angry chooser, after the needs routine
+            // Need anger, the needs routine (creature-needs-routine.md) and the mood choosers, of the systems below.
+            new CreatureNeedsSystem(eat, sleep, pay, anger, jobs),
             // The state handlers. A creature holds one state, so their order among themselves is
             // only which system owns it. A creature the scan engaged runs its fight state now (ADR-0555).
+            eat,
+            sleep,
+            pay, // its clock, before the first creature (0x0050A7BE): credited and set off this tick
+            anger, // a leaver's states
             combat.States, // the combat states, then the trap reveal (0x0048A0B4)
             status.Recovery, // 255, 256 and 257, after the scan like every handler
             new TremorCreatureSystem(), // recovery handler; world Tremor runs after the entity pass
@@ -155,7 +161,7 @@ public static class SimulationSystems
             new CasinoJackpotSystem(), // the drunk timer, a winner's deadline and its states 152, 155-157 (ADR-0396)
             new TortureSystem(), // category 15 and device states, between the common action poll and final art advance
             new HeroSystem(), // a hero's standing job and its party walk, instead of the choosers (ADR-0216)
-            new CreatureJobSystem(), // a non-worker's jobs and its happy and unhappy choosers
+            jobs, // a non-worker's jobs and its happy chooser
             new PossessionCarryStep(), // 247-249: a worker in a possessed creature's arms, thrown, landed
             new MovementDustSystem(), // foot dust for last tick's crossing onto dirt, before the mover (ADR-0477)
             new SeenOnExploredGroundStep(), // 0x0048A17D: the same crossing, after the trap reveal

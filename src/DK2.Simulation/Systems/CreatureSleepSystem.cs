@@ -19,6 +19,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
     private readonly IPathfinder _pathfinder;
     private readonly LairSeeker _seeker;
     private readonly List<TilePos> _route = [];
+    private readonly CreatureNeedsSystem _tiredness;
 
     public CreatureSleepSystem() : this(new GridPathfinder()) { }
 
@@ -26,6 +27,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
     {
         _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
         _seeker = new LairSeeker(_pathfinder);
+        _tiredness = new CreatureNeedsSystem(sleep: this);
     }
 
     public string Name
@@ -38,21 +40,18 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
 
     public void Execute(SimulationContext context)
     {
-        CreatureUpdateSystem.RunAlone(context, this);
+        CreatureUpdateSystem.RunAlone(context, _tiredness, this);
     }
 
-    /// <summary>The sleep branch of the needs routine (<c>0x00477C20</c>), after hunger, and the
-    /// lair states, in the creature's update before its state handler.</summary>
+    /// <summary>The lair states' handlers. The sleep clock and the attempts are the needs routine's
+    /// (<see cref="CreatureNeedsSystem"/>).</summary>
     public void Update(SimulationContext context, CreatureState creature)
     {
-        WorldState world = context.World;
-        GameDatabase database = context.Database;
         if (creature.Possessed)
         {
             return;
         }
 
-        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
         if (creature.Dk2StateId == LairRules.MistressBedExitState)
         {
             if (!HandRules.IsHeld(creature))
@@ -63,61 +62,13 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             return;
         }
 
-
-        // Explicit lair states run their own eligibility checks; autonomous
-        // seeking excludes workers and creatures that never sleep.
-        bool directed = creature.Dk2StateId is >= LairRules.SelectingBedState and <= LairRules.SleepingState
-            || (StateShadow.IsTravelling(creature)
-                && creature.UtilityNewState is >= LairRules.MakingAHomeState and <= LairRules.SleepingState);
-        if (((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker) && !directed)
+        if (creature.Activity is not (CreatureActivity.Sleeping or CreatureActivity.GoingToSleep or CreatureActivity.SeekingLair)
+            || CreatureEligibility.IsExcluded(creature, CreatureGuards.Held | CreatureGuards.Imprisoned | CreatureGuards.Down))
         {
             return;
         }
 
-        if (!LairRules.NeedsBed(definition) && !directed)
-        {
-            return;
-        }
-
-        // A creature in the keeper's hand is out of the dungeon: it does
-        // not act until it is put down (HandRules.IsHeld, ADR-0062).
-        if (HandRules.IsHeld(creature))
-        {
-            return;
-        }
-
-        NeedRules.UpdateSleepClock(definition, creature, context.Tick);
-
-        // A prisoner's cell IS what it does: it wanders (PrisonerWanderSystem,
-        // every tick), eats what is dropped among it (PrisonerEatSystem) and
-        // its health is the prison's (PrisonSystem, every second). ADR-0073.
-        if (PrisonRules.IsImprisoned(creature))
-        {
-            return;
-        }
-        // A collapsed creature does nothing at all (ADR-0051), and where this
-        // line sits is the rule: before an autonomous attempt.
-        if (CreatureDeathRules.IsDown(creature))
-        {
-            return;
-        }
-
-        // A creature walking out of the dungeon does not stop for a nap,
-        // and above all does not go for a bed on its way past the lair —
-        // which it would, having given its own up when it decided to go
-        // (CreatureAngerSystem.Leave). Without this line a deserter takes
-        // the last free tile out from under a creature that intends to
-        // stay, and then leaves with it.
-        if (creature.Activity == CreatureActivity.Leaving)
-        {
-            return;
-        }
-
-        if (Combat.CombatRules.Preoccupied(creature))
-        {
-            return;
-        }
-
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
         switch (creature.Activity)
         {
             case CreatureActivity.Sleeping:
@@ -145,50 +96,28 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
                 }
 
                 break;
-
-            default:
-                if (!NeedRules.MayAsk(creature, CreatureStateCategory.Sleeping))
-                {
-                    break;
-                }
-
-                int bedIndex = LairRules.BedTileIndex(world, database, creature);
-                bool tired = LairRules.WantsToSleep(database, definition, creature);
-                bool wounded = CreatureHealthRules.ShouldSleepFromWounds(database, definition, creature);
-                // Job_Sleep routes a bedded creature only with debt; its bedless arm can also
-                // serve the wound attempt. Ordinary acquisition is state89's, not this need's.
-                if (!tired && (bedIndex >= 0 || !wounded))
-                {
-                    break;
-                }
-
-                bool retryDue = context.Tick >= creature.NextSleepTryTick;
-                if (tired && retryDue)
-                {
-                    creature.NextSleepTryTick = new GameTick(context.Tick.Value
-                        + NeedRules.RetryTurns * SimulationTiming.OriginalTickPeriodTicks);
-                }
-                else if (!wounded)
-                {
-                    break;
-                }
-
-                if (NeedRules.IsBusy(context.World, creature, context.Tick.Value))
-                {
-                    break;
-                }
-
-                if (bedIndex >= 0)
-                {
-                    SetOff(context, creature, definition);
-                }
-                else
-                {
-                    _seeker.TryGoForALair(context, SystemName, creature, definition);
-                }
-
-                break;
         }
+    }
+
+    /// <summary>The needs routine's attempt <c>0x0046F440</c>, job 1's handler too: without a bed the lair attempt,
+    /// whose result it drops, so the routine goes on to pay; with one, only a creature that owes sleep goes to it, and a
+    /// wound alone owes none.</summary>
+    internal bool TryNeed(SimulationContext context, CreatureState creature, CreatureDef definition)
+    {
+        if (!LairRules.HasBed(context.World, context.Database, creature))
+        {
+            _seeker.TryGoForALair(context, SystemName, creature, definition);
+            return false;
+        }
+
+        if (!NeedRules.IsTired(definition, creature) || !GoToBed(context, creature, definition))
+        {
+            return false;
+        }
+
+        // GoToBed has walked 81's part too, so 81's handler is spent for this turn.
+        context.DispatchEndedThisTick.Add(creature);
+        return true;
     }
 
     /// <summary>State 79 selects a bed in the room where the creature was dropped.</summary>
@@ -548,7 +477,6 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
 
         if (creature.Dk2StateId == LairRules.SleepingState)
         {
-            creature.SleepDebtTicks = Math.Max(0, creature.SleepDebtTicks - 1);
             creature.LastSleptTick = context.Tick;
         }
         creature.SleepTicks++;

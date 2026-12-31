@@ -342,6 +342,7 @@ namespace DK2.Simulation
             ReaperAlpha = other.ReaperAlpha;
             ReaperActionId = other.ReaperActionId;
             ReaperStateAgeTicks = other.ReaperStateAgeTicks;
+            SuspendTicks = other.SuspendTicks;
             ReaperCanAcquireFight = other.ReaperCanAcquireFight;
             ReaperIsAttackable = other.ReaperIsAttackable;
             ReaperHidden = other.ReaperHidden;

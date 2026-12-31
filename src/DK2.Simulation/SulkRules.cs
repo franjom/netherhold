@@ -112,10 +112,7 @@ public static class SulkRules
     {
         if (LairRules.HookSecond(context.Tick))
         {
-            CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-            LairRules.Heal(context, "Sulk", creature);
-            CreatureAngerRules.Apply(context.World, definition, creature, AngerBucket.Treatment,
-                unchecked((short)context.Database[VariableTypeId.ModifyAngerOfCreatureInLairPerSecond]), AngerComplaint.NoLair);
+            LairRules.Effect(context, "Sulk", creature);
         }
         return creature.Anger.Treatment != 0;
     }

@@ -29,6 +29,24 @@ public sealed class CampaignPlayerRoomLayoutTests
 
         /// <summary>The tiles of its rectangle that are not the room's.</summary>
         public IReadOnlyList<TilePos> Holes { get; init; } = [];
+
+        /// <summary>The tiles of its wall ring that stand open.</summary>
+        public IReadOnlyList<TilePos> Openings { get; init; } = [];
+
+        /// <summary>One to four single doorways, none at a corner. Left out: a tile an intruder dug, and a corner that
+        /// was open floor on the map, which the player could not see when it chose the site.</summary>
+        public bool RingHolds(HashSet<string> byIntruders, HashSet<string> byPlayer)
+        {
+            TilePos[] doors = [.. Openings.Where(at => !byIntruders.Contains($"({at.X},{at.Y})")
+                && (OnASide(at) || byPlayer.Contains($"({at.X},{at.Y})")))];
+            return doors.Length is >= 1 and <= 4 && doors.All(OnASide)
+                && doors.All(at => !doors.Any(other => Math.Abs(at.X - other.X) + Math.Abs(at.Y - other.Y) == 1));
+        }
+
+        private bool OnASide(TilePos at)
+        {
+            return (at.X >= MinX && at.X <= MaxX) || (at.Y >= MinY && at.Y <= MaxY);
+        }
     }
     private sealed record Layout(bool Won, int OutsideFloor, int BedDemand, IReadOnlyList<RoomLayout> Rooms)
     {
@@ -98,7 +116,7 @@ public sealed class CampaignPlayerRoomLayoutTests
         _output.WriteLine(layout.Diagnostic);
         Assert.True(layout.Won);
         Assert.InRange(layout.OutsideFloor, 0, 80);
-        Assert.All(layout.Rooms, room => Assert.True(room.Walled, $"{room.Room} at {room.MinX},{room.MinY} has an open wall ring"));
+        Assert.All(layout.Rooms, room => Assert.True(room.Walled, $"{room.Room} at {room.MinX},{room.MinY} has an open wall ring at {string.Join(' ', room.Openings)}"));
         RoomLayout lair = Assert.Single(layout.Rooms, room => room.Room == RoomTypeId.Lair);
         Assert.Equal((8, 26, 10, 30), (lair.MinX, lair.MinY, lair.MaxX, lair.MaxY));
         // Sited on the highlight; a hungry dungeon may grow it a row into rock by the win.
@@ -120,7 +138,7 @@ public sealed class CampaignPlayerRoomLayoutTests
         Assert.InRange(layout.OutsideFloor, 0, 130);
         Assert.Empty(detached);
         Assert.Empty(unreachable);
-        Assert.All(layout.Rooms, room => Assert.True(room.Walled, $"{room.Room} at {room.MinX},{room.MinY} has an open wall ring"));
+        Assert.All(layout.Rooms, room => Assert.True(room.Walled, $"{room.Room} at {room.MinX},{room.MinY} has an open wall ring at {string.Join(' ', room.Openings)}"));
         // R93: one Portal and no placed creatures need one Lair, sized for what the Portal can bring.
         RoomLayout lair = Assert.Single(layout.Rooms, room => room.Room == RoomTypeId.Lair);
         Assert.True(lair.Tiles > 9, $"the Lair has {lair.Tiles} tiles");
@@ -232,13 +250,19 @@ public sealed class CampaignPlayerRoomLayoutTests
             },
         });
         Layout end = layout ?? latest ?? new Layout(false, 0, 0, []);
-        // A hole in a room is the player's own, unless an intruder knocked the tile out.
-        var knockedOut = new HashSet<string>(result.Events
-            .Where(e => e.Kind == "destroyed" && e.Detail.Contains(" AttackRoom ", StringComparison.Ordinal))
-            .Select(e => e.Detail.Split(' ')[0]));
+        // A hole in a room or its wall ring is the player's own, unless an intruder made it.
+        SimEvent[] destroyed = [.. result.Events.Where(e => e.Kind == "destroyed")];
+        HashSet<string> TilesOf(Func<string, bool> made)
+        {
+            return [.. destroyed.Where(e => made(e.Detail)).Select(e => e.Detail.Split(' ')[0])];
+        }
+
+        HashSet<string> byPlayer = TilesOf(detail => detail.Contains($" player={Keeper.Value} Dig ", StringComparison.Ordinal));
+        HashSet<string> knockedOut = TilesOf(detail => detail.Contains(" AttackRoom ", StringComparison.Ordinal)
+            || (detail.Contains(" Dig ", StringComparison.Ordinal) && !detail.Contains($" player={Keeper.Value} ", StringComparison.Ordinal)));
         end = end with
         {
-            Rooms = [.. end.Rooms.Select(room => room with { Walled = room.Walled && room.Holes.All(at => knockedOut.Contains($"({at.X},{at.Y})")) })],
+            Rooms = [.. end.Rooms.Select(room => room with { Walled = room.Walled && room.RingHolds(knockedOut, byPlayer) && room.Holes.All(at => knockedOut.Contains($"({at.X},{at.Y})")) })],
         };
         string thoughts = string.Join('\n', result.PlayerRun!.Decisions.TakeLast(12).Select(decision =>
             $"tick {decision.Tick.Value}: {decision.Reason}; {string.Join(';', decision.Thoughts.Where(thought => thought.Routine == "room").Select(thought => thought.Note))}"));
@@ -280,37 +304,24 @@ public sealed class CampaignPlayerRoomLayoutTests
             int minX = room.MinX, maxX = room.MaxX;
             int minY = room.MinY, maxY = room.MaxY;
             bool walled = true;
-            int openings = 0;
+            var openings = new List<TilePos>();
             for (int y = minY - 1; y <= maxY + 1; y++)
             {
                 for (int x = minX - 1; x <= maxX + 1; x++)
                 {
                     if (x != minX - 1 && x != maxX + 1 && y != minY - 1 && y != maxY + 1) { continue; }
                     if (x < 0 || y < 0 || x >= world.Width || y >= world.Height) { walled = false; continue; }
-                    int index = y * world.Width + x;
-                    if ((simulation.Database.TerrainById(world.TileAtIndex(index).TerrainId).Flags & TerrainFlags.Solid) != 0) { continue; }
-                    openings++;
-                    if (simulation.Database.RoomByTerrain(world.TileAtIndex(index).TerrainId) is not null) { walled = false; }
-                    bool corner = (x == minX - 1 || x == maxX + 1) && (y == minY - 1 || y == maxY + 1);
-                    if (corner) { walled = false; }
-                    foreach ((int dx, int dy) in new (int, int)[] { (-1, 0), (1, 0), (0, -1), (0, 1) })
-                    {
-                        int nextX = x + dx, nextY = y + dy;
-                        bool ring = nextX >= minX - 1 && nextX <= maxX + 1 && nextY >= minY - 1 && nextY <= maxY + 1
-                            && (nextX == minX - 1 || nextX == maxX + 1 || nextY == minY - 1 || nextY == maxY + 1);
-                        if (ring && nextX >= 0 && nextY >= 0 && nextX < world.Width && nextY < world.Height
-                            && (simulation.Database.TerrainById(world.TileAtIndex(nextY * world.Width + nextX).TerrainId).Flags & TerrainFlags.Solid) == 0)
-                        {
-                            walled = false;
-                        }
-                    }
+                    byte terrain = world.TileAtIndex(y * world.Width + x).TerrainId;
+                    if ((simulation.Database.TerrainById(terrain).Flags & TerrainFlags.Solid) != 0) { continue; }
+                    openings.Add(new TilePos(x, y));
+                    walled &= simulation.Database.RoomByTerrain(terrain) is null;
                 }
             }
-            walled &= openings is >= 1 and <= 4;
             int beds = room.Definition.TypeId == RoomTypeId.Lair ? LairRules.Capacity(room) : 0;
             rooms.Add(new RoomLayout(room.Definition.TypeId!.Value, minX, minY, maxX, maxY, room.TileCount, beds, walled)
             {
                 ConnectedToHeart = room.TileIndices.Any(index => reached.Contains(world.TilePosition(index))),
+                Openings = openings,
                 Holes = [.. from y in Enumerable.Range(minY, maxY - minY + 1)
                             from x in Enumerable.Range(minX, maxX - minX + 1)
                             where !room.TileIndices.Contains(world.TileIndex(new TilePos(x, y)))

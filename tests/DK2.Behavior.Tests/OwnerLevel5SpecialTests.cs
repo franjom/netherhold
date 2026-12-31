@@ -53,9 +53,9 @@ public sealed class OwnerLevel5SpecialTests
 
         // Remake regression from the owner's commands; these are not native DK2 tick measurements.
         Assert.Equal(4000, result.TicksRun);
-        Assert.Equal(new GameTick(3567), pickedUp);
-        Assert.Equal(25, carrier);
-        Assert.Equal(new GameTick(3627), stored);
+        Assert.Equal(new GameTick(3509), pickedUp);
+        Assert.Equal(14, carrier);
+        Assert.Equal(new GameTick(3599), stored);
         Assert.NotNull(finalBox);
         Assert.Equal(128, finalBox.ObjectTypeId);
         Assert.Equal(PlayerIds.FirstKeeper, finalBox.OwnerPlayerId);

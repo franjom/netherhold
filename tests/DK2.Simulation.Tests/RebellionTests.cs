@@ -50,6 +50,7 @@ public class RebellionTests
             new CreatureSleepSystem(),
             new CreatureHealthSystem(),
             new CreatureAngerSystem(),
+            new CreatureNeedsSystem(jobs: new CreatureJobSystem()),   // the choosers
         ]);
         if (sink is not null)
         {
@@ -109,7 +110,7 @@ public class RebellionTests
         StatePlacement.As(vampire, CreatureActivity.AtWork);
         StatePlacement.Place(vampire, JobRules.StateFor(JobType.Train)!.Value);
 
-        Simulation(db, world).Run(Second);
+        Simulation(db, world).Tick();
 
         Assert.Equal(RebellionRules.DefectDelayTicks, vampire.RebelCountdownTicks);
         Assert.Equal(CreatureActivity.Idle, vampire.Activity);
@@ -129,9 +130,8 @@ public class RebellionTests
 
         GameSimulation sim = Simulation(db, world);
 
-        // The first roll lands on the last tick of a game second, so run until one
-        // has happened and the countdown is loaded.
-        sim.Run(Second);
+        // The first roll lands on the first turn and loads the countdown.
+        sim.Tick();
         Assert.Equal(RebellionRules.DefectDelayTicks, vampire.RebelCountdownTicks);
         Assert.Equal(Keeper, vampire.OwnerPlayerId);
 

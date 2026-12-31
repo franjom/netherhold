@@ -28,6 +28,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     private readonly IPathfinder _pathfinder;
     private readonly LairSeeker _seeker;
     private readonly CreatureAngerSystem _moodJobs;
+    private readonly CreatureNeedsSystem _choosers;
     private readonly List<(JobType Job, int Low, int High)> _ranges = [];
 
     public CreatureJobSystem() : this(new GridPathfinder()) { }
@@ -37,6 +38,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
         _seeker = new LairSeeker(_pathfinder);
         _moodJobs = new CreatureAngerSystem(_pathfinder);
+        _choosers = new CreatureNeedsSystem(jobs: this);
     }
 
     public string Name
@@ -49,7 +51,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
 
     public void Execute(SimulationContext context)
     {
-        CreatureUpdateSystem.RunAlone(context, this);
+        CreatureUpdateSystem.RunAlone(context, _choosers, this);
     }
 
     /// <summary>A non-worker's state handler in its update: the walks and jobs it is in, and the
@@ -304,10 +306,6 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     private void Choose(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        if (creature.Dk2StateId == IdleChooserState && TryDispatchMoodPrelude(context, creature, definition))
-        {
-            return;
-        }
         // State 1 (0x004773D0) requests 89 and returns; 89's body runs on a later turn (ADR-0574).
         // The non-fleeing Horny role diversion remains outside this chooser's implemented scope.
         if (creature.Dk2StateId == CreatureStateMachine.Idle

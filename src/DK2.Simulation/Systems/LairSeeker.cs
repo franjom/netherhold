@@ -28,9 +28,8 @@ public sealed class LairSeeker
 
     /// <summary>The implemented eligibility subset of <c>FUN_0046f390</c> (Q104, Q150).</summary>
     /// <remarks>Checks sleeping capability, the prisoner and dying test of <c>0x00491880</c>,
-    /// the busy gate, bed ownership and activity exclusions.
-    /// Stored resume80 refuses acquisition even outside travel (lair-resume-gate.md, ADR-0703).
-    /// Leaving is an adapter that prevents a departing creature from acquiring a new bed.</remarks>
+    /// the busy gate and bed ownership.
+    /// Stored resume80 refuses acquisition even outside travel (lair-resume-gate.md, ADR-0703).</remarks>
     public static bool CanAttempt(
         WorldState world, GameDatabase database,
         CreatureState creature, CreatureDef definition, long now)
@@ -53,35 +52,13 @@ public sealed class LairSeeker
             return false;
         }
 
-        if (IsBusy(world, creature, now))
-        {
-            return false;
-        }
-
-        if (creature.Activity is CreatureActivity.SeekingLair
-            or CreatureActivity.Leaving)
+        // 0x0048F380, called at 0x0046F3B7.
+        if (NeedRules.IsBusy(world, creature, now))
         {
             return false;
         }
 
         return !LairRules.HasBed(world, database, creature);
-    }
-
-    /// <summary>The attempt's busy gate, <c>0x00477B40</c> through <c>0x0048F380</c> (called at
-    /// <c>0x0046F3B7</c>): a group-1 state, combat (resolved category 22), a stunned state
-    /// (<c>0x0048F350</c>), a rebel, and <see cref="NeedRules.IsBusy"/>'s pit fighter, follower,
-    /// Call to Arms and drop grace, and the Casino's big-winner countdown (<c>+0x3F2</c>).
-    /// Nothing about the hand. Its alert timer <c>+0x45B</c> is unbuilt; leaving is the
-    /// activity test below.</summary>
-    private static bool IsBusy(WorldState world, CreatureState creature, long now)
-    {
-        return (CreatureStateMachine.HasState(creature)
-                && CreatureStateTable.Get(creature.Dk2StateId).Group == NeedRules.BusyGroup)
-            || NeedRules.ResolvedCategory(creature) == CreatureStateCategory.Combat
-            || Combat.StatusEffectRules.IsStunned(creature)
-            || creature.RebelActive
-            || creature.CasinoBigWinnerTicks != 0
-            || NeedRules.IsBusy(world, creature, now);
     }
 
     /// <summary>The implemented attempt: <see cref="CanAttempt"/>

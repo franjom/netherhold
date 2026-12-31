@@ -27,12 +27,14 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
 
     private readonly IPathfinder _pathfinder;
     private readonly List<TilePos> _route = [];
+    private readonly CreatureNeedsSystem _hunger;
 
     public CreatureEatSystem() : this(new GridPathfinder()) { }
 
     public CreatureEatSystem(IPathfinder pathfinder)
     {
         _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
+        _hunger = new CreatureNeedsSystem(eat: this);
     }
 
     public string Name
@@ -45,49 +47,22 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
 
     public void Execute(SimulationContext context)
     {
-        CreatureUpdateSystem.RunAlone(context, this);
+        CreatureUpdateSystem.RunAlone(context, _hunger, this);
     }
 
-    /// <summary>The hunger branch of the needs routine (<c>0x00477C20</c>) and the eating states,
-    /// in the creature's update before its state handler.</summary>
+    /// <summary>The eating states' handlers. The hunger clock and the attempt are the needs routine's
+    /// (<see cref="CreatureNeedsSystem"/>); a creature that never hungers still runs these when the Hatchery's drop
+    /// state (<c>0x004E8DA0</c>) puts it in 92.</summary>
     public void Update(SimulationContext context, CreatureState creature)
     {
-        GameDatabase database = context.Database;
-        if (creature.Possessed)
+        if (creature.Possessed || (creature.Activity is not (CreatureActivity.SeekingFood or CreatureActivity.FetchingChicken)
+            && creature.Dk2StateId != EatingRules.AfterMealState))
         {
             return;
         }
 
-        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
-        // The eating states' handlers belong to the states, not to hunger: a creature that never hungers
-        // still runs them when the Hatchery's drop state (0x004E8DA0) puts it in 92. It has no clock and
-        // never asks to eat.
-        bool hungers = CreatureHealthRules.CanGetHungry(definition);
-        if (!hungers && creature.Activity is not (CreatureActivity.SeekingFood or CreatureActivity.FetchingChicken)
-            && creature.Dk2StateId != EatingRules.AfterMealState)
-        {
-            return;
-        }
-
-        // The clock first, ahead of the attempt and of every state handler (0x00477C20 under 0x00476FC0).
-        if (hungers && !CreatureDeathRules.IsDying(creature) && !CreatureDeathRules.IsCorpse(creature))
-        {
-            Clock(context, definition, creature);
-        }
-
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
         if (CreatureEligibility.IsExcluded(creature, CreatureGuards.Held | CreatureGuards.Imprisoned | CreatureGuards.Down))
-        {
-            return;
-        }
-
-        // A creature walking out for good does not stop for lunch, for the
-        // same reason it does not stop for a bed.
-        if (creature.Activity == CreatureActivity.Leaving)
-        {
-            return;
-        }
-
-        if (Combat.CombatRules.Preoccupied(creature))
         {
             return;
         }
@@ -121,46 +96,6 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
             case CreatureActivity.SeekingFood:
                 Seeking(context, creature, definition);
                 break;
-
-            default:
-                // Asleep is left asleep: the original's needs routine
-                // refuses outright while the creature is in the sleeping
-                // state category (Q176, read from the binary).
-                if (creature.Activity is CreatureActivity.Sleeping
-                    or CreatureActivity.GoingToSleep)
-                {
-                    break;
-                }
-
-                // An idle creature goes looking, and so does one at a job whose state
-                // admits Eating: the needs routine's mask test (NeedRules, ADR-0198).
-                if (!NeedRules.MayAsk(creature, CreatureStateCategory.Eating))
-                {
-                    break;
-                }
-
-                if (!EatingRules.IsHungry(database, definition, creature))
-                {
-                    break;
-                }
-
-                // At most one attempt a game second, the original's
-                // LastAttemptedHunger test.
-                if (context.Tick.Value < creature.LastFoodAttemptTick + EatingRules.RetryTicks)
-                {
-                    break;
-                }
-
-                creature.LastFoodAttemptTick = context.Tick.Value;
-
-                // The busy test comes after the stamp, so a busy creature spends the try.
-                if (NeedRules.IsBusy(context.World, creature, context.Tick.Value))
-                {
-                    break;
-                }
-
-                TrySetOutForAHatchery(context, creature, definition);
-                break;
         }
     }
 
@@ -186,9 +121,37 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
             $"after={EatingRules.HungerRateSeconds(definition)}s");
     }
 
-    /// <summary>The attempt as job 2's handler makes it (<c>0x004633D0</c>, from the job dispatch <c>0x00478897</c>), for
-    /// a creature that owes a meal: a stocked Hatchery it can reach sets 91, whose own handler finds the room again and
-    /// walks on the next turn; with none, the finder's message. Nothing is drawn here.</summary>
+    /// <summary><see cref="TryToEat"/> as the needs routine makes it (<c>0x00477DC5</c>), reported when it fails; 91's
+    /// handler runs in the same turn.</summary>
+    internal static bool TryNeed(SimulationContext context, CreatureState creature, CreatureDef definition)
+    {
+        if (TryToEat(context, creature, definition))
+        {
+            return true;
+        }
+
+        int hatcheries = 0;
+        int stocked = 0;
+        foreach (RoomInstance room in RoomIndex.Build(context.World, context.Database))
+        {
+            if (EatingRules.IsHatcheryOf(room, creature.OwnerPlayerId) && room.TileIndices.Count > 0)
+            {
+                hatcheries++;
+                stocked += EatingRules.HoldsAChicken(context.World, room) ? 1 : 0;
+            }
+        }
+
+        context.Emit(SystemName, "food_attempt_failed",
+            $"creature={creature.Id} type={definition.Name} player={creature.OwnerPlayerId} " +
+            $"at=({creature.Tile.X},{creature.Tile.Y}) need={creature.HungerNeed} " +
+            $"reason={(hatcheries == 0 ? "no_hatchery" : stocked == 0 ? "hatchery_empty" : "unreachable")} " +
+            $"hatcheries={hatcheries} with_chickens={stocked}");
+        return false;
+    }
+
+    /// <summary><c>0x004633D0</c>, the needs routine's attempt and job 2's handler (<c>0x00478897</c>), for a creature that
+    /// owes a meal: a stocked Hatchery it can reach sets 91, whose own handler finds the room again and walks; with
+    /// none, the finder's message. Nothing is drawn here.</summary>
     internal static bool TryToEat(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         foreach (RoomInstance room in RoomIndex.Build(context.World, context.Database))
@@ -334,14 +297,14 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
     private void Seeking(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        if (creature.HasRoute)
+        bool travelling = StateShadow.IsTravelling(creature);
+        if (creature.HasRoute && (travelling || creature.Dk2StateId != EatingRules.FindHatcheryState))
         {
             return;
         }
 
         WorldState world = context.World;
         GameDatabase database = context.Database;
-        bool travelling = StateShadow.IsTravelling(creature);
 
         // 92 found no bird and set 91 (0x004636F8); 91's handler (0x004634B0) runs a turn later: the
         // finder (0x004DED00) and the room helper (0x00471A70), whose inside arm sets 1 and 92 again.

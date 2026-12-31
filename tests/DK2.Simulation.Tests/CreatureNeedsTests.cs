@@ -1084,7 +1084,7 @@ public class CreatureNeedsTests
     }
 
     [Fact]
-    public void ADyingCreatureIsNotGivenAHelping()
+    public void ADyingCreaturesHungerClockStillRuns()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -1095,11 +1095,11 @@ public class CreatureNeedsTests
         sim.Run(Second);                        // the collapse is booked at the end of the second
         Assert.True(CreatureDeathRules.IsDying(goblin));
 
-        // Long overdue, but the clock is not asked while it lies on the floor. The stamp keeps
-        // the time, so a rescued creature owes the helping at once (eating.md section 3).
+        // The dispatcher skips only the choosers for it (0x00477153); the needs routine runs, and its clock asks
+        // the state's flag alone (0x00477D21).
         goblin.LastAteTick = -1_000_000;
         sim.Run(Second * 30);
-        Assert.Equal(0, goblin.HungerNeed);
+        Assert.Equal(1, goblin.HungerNeed);
     }
 
     [Fact]
