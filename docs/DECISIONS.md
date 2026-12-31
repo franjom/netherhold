@@ -744,7 +744,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 - `CreatureHealthRules.LairHealPerSecond` retains the sleeping adapter, `AsleepInOwnBed ? 100 : 0`. Q123 now establishes awake native healing too; Sulking implements that hook. Scope: `job-selection.md` §Sulking implementation.
 - A lair's capacity is its tile count (one bed per tile). Not the general rule for rooms: a temple's capacity is its rim `2(w+h) − 4` (Q60); a heart stores gold in an outer ring. Capacity is per room type.
 - `CreatureSleepSystem` reuses the imps' pathfinder and movement system; registered after `ImpTaskSystem` and before `CreatureHealthSystem`, so a creature that falls asleep this tick is healed the same game second. Workers are skipped by an explicit `IsWorker` check, not because their record says 0.
-- `BedStillValid` is checked every tick (the lair can be sold, dug out or claimed by a rival); a dead creature gives up its bed. Both tested.
+- `LairRules.CheckBed` runs in every creature's own update (`0x00488E51`; the lair can be sold, dug out or claimed by a rival); a dead creature gives up its bed. Both tested.
 - Occupancy is derived (a tile is taken iff some creature points at it), never stored. Free tile chosen lowest tile index first across lairs in `RoomIndex` order — deterministic (ADR-0001); DK2 likely picks nearest.
 
 **Consequences.**
@@ -4061,7 +4061,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 
 **Consequences.**
 - **It only became visible when combat landed.** Before ADR-0163–0170 nothing wounded a creature that then went to bed, so a time-only wake and DK2's agreed on every run. It is live on every level now, and a Goblin that lies down at 300 of 1500 is in bed for twelve seconds where it used to be up at nine.
-- **A creature that cannot heal to full would sleep for ever.** So would DK2's; losing the bed is the way out of both, and `CreatureSleepSystem` already wakes on `BedStillValid` failing.
+- **A creature that cannot heal to full would sleep for ever.** So would DK2's; losing the bed is the way out of both, and `LairRules.CheckBed` wakes the owner of a lost bed.
 - **The pinned world exercises none of it**, so the literal moved only because `HashVersion` is folded into the hash. That is the point of the bump: two builds that disagree about when a creature wakes must not compare states. Verified by flipping the predicate off and watching both tests fail, so neither is a vacuous pin (Q206's lesson).
 - `HashVersion` and `FormatVersion` **79**, pin `0x6ACE9686C2A3E64E`.
 
