@@ -869,7 +869,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 1. Nothing merges — every path creates a new object, as the original does; the one merging site is an imp choosing where to put a load down.
 2. Nothing is clamped. `MaxGoldPileOutsideTreasury` (2000) has exactly three readers in the binary, all imp put-down code, all testing that a candidate spot holds a pile not strictly greater than the variable. Selling a 3000 treasury tile makes a 3000 pile. Second plausibly named cap that governs something else (after `MaxFreeRangeChickensPerPlayer`): expose, do not enforce.
 3. A pile is on nobody's books: `GoldStore.Total` counts tiles; the original subtracts the amount from the player when it makes a pile out of a treasury tile.
-4. Treasury gold stays in the tile (the original stores it as object type 3, one per tile; ADR-0015 unchanged — no behaviour separates the representations).
+4. Treasury gold stays in the tile (the original stores it as object type 3, one per tile; ADR-0015 unchanged). One behaviour separates the two: a possessed creature can strike the object, so its pick is offered the tile's gold (Q1504, hash 670).
 - A creature destroyed while carrying leaves `piles = 1 if gold < 1000, 2 if gold < 3000, else 3`, each `gold / piles` (integer division); the remainder is destroyed (2999 → two piles of 1499, one gold lost). Reproduced with its bug.
 
 **Consequences.**
