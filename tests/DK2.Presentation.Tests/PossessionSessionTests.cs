@@ -53,6 +53,8 @@ public sealed class PossessionSessionTests
         Assert.Equal((bird.PosX, bird.PosY, bird.Heading & 0x7FF, PossessionView.Horizon), (rig.Session.Flight.Target.X,
             rig.Session.Flight.Target.Y, rig.Session.Flight.Target.Yaw, rig.Session.Flight.Target.Pitch));
         Assert.Equal(FloorHeightRules.At(rig.World, rig.Database, bird.PosX, bird.PosY) + eye, rig.Session.Flight.Target.Z);
+        rig.Frame(secondary: true);
+        Assert.Empty(rig.Commands);
         rig.Session.Follow(Drawn(bird.Id, 0, 0x7F0), 1f);
         Assert.Equal(bird.PosX, rig.Session.View.X);   // the move in has not landed
 
