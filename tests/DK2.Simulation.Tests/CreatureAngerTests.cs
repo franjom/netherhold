@@ -106,10 +106,13 @@ public class CreatureAngerTests
         return sim;
     }
 
+    /// <summary>A whole Portal, three tiles by three from <paramref name="at"/>.</summary>
     private static void PaintPortal(GameDatabase db, WorldState world, TilePos at)
     {
-        ref TileState tile = ref world.Tile(at.X, at.Y);
-        RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Portal), Keeper);
+        for (int i = 0; i < 9; i++)
+        {
+            RoomRules.Place(db, ref world.Tile(at.X + (i % 3), at.Y + (i / 3)), db.Room(RoomTypeId.Portal), Keeper);
+        }
     }
 
     // ---- the measurement --------------------------------------------------
@@ -236,11 +239,15 @@ public class CreatureAngerTests
         Assert.Contains(world.Creatures, c => c.Id == goblin.Id);
         Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
         Assert.Equal(-1, LairRules.BedTileIndex(world, db, goblin));
+        Assert.Equal(LeavingRules.ChoosingState, goblin.Dk2StateId);
+
+        // 194's handler picks the way on the next turn (Q1640).
+        sim.Tick();
         Assert.True(goblin.HasRoute);
 
         SimEvent leaving = Assert.Single(
             events.Events, e => e.Kind == "creature_leaving");
-        Assert.Contains("portal=(3,3)", leaving.Detail);
+        Assert.Contains("portal=(4,4)", leaving.Detail);
 
         // And then it gets there. Two diagonal tiles at 0.7 tiles a second.
         sim.Run(Second * 20);
@@ -276,8 +283,8 @@ public class CreatureAngerTests
     public void AKeeperWithNoPortalKeepsTheCreatureThatWantedToLeave()
     {
         // The consequence of Q116 that is behaviour rather than bookkeeping: with
-        // nowhere to walk to, the creature does not leave — it stands in the
-        // dungeon, angry, having given up its bed. The fixture map has no portal
+        // nowhere to walk to, the creature does not leave — it wanders the
+        // dungeon (state 87, 0x00459FAC), angry, having given up its bed. The fixture map has no portal
         // at all, so a rule that removed the creature regardless would pass every
         // other test in this file.
         GameDatabase db = DeserterDb;
@@ -290,16 +297,14 @@ public class CreatureAngerTests
         Walking(db, world, events).Run(Second * 60);
 
         Assert.Contains(world.Creatures, c => c.Id == goblin.Id);
-        Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
         Assert.Equal(-1, LairRules.BedTileIndex(world, db, goblin));
         Assert.DoesNotContain(events.Events, e => e.Kind == "creature_left");
 
-        // Ours stands in 194 and retries; DK2's no-entrance fallback, wandering (87), is Q41.
-        Assert.Equal(LeavingRules.ChoosingState, goblin.Dk2StateId);
-
-        // Reported once, on the second it first failed, and not once a second
-        // for the next minute.
-        Assert.Single(events.Events, e => e.Kind == "creature_leave_blocked");
+        // Back to idle and wandering, so it chooses again five seconds later and fails again.
+        Assert.NotEqual(CreatureActivity.Leaving, goblin.Activity);
+        int chosen = events.Events.Count(e => e.Kind == "creature_angry");
+        Assert.InRange(chosen, 10, 12);
+        Assert.Equal(chosen, events.Events.Count(e => e.Kind == "creature_leave_blocked"));
     }
 
     [Fact]
@@ -331,14 +336,12 @@ public class CreatureAngerTests
     }
 
     [Fact]
-    public void AnAcceptedLeaveDispatchStampsTheJobWhenState106Refuses194()
+    public void AnAcceptedLeaveDispatchTakesACreatureOutOfState106ThroughIdle()
     {
-        // Q1644 refusal boundary: the accepted dispatch stamps job 10 whatever the
-        // inner transition refuses; 106 (group 1, Temple) refuses 194 (group 1,
-        // Unnamed7) under the transition rule's equal-groups branch. The stage keeps
-        // what TempleStep.Summon leaves (106, job Praying) without the production
-        // sacrifice. Staged, injected clone boundary, not a native observation:
-        // DK2's handler requests idle first, so it makes no such exact refusal.
+        // 106 (group 1, Temple) refuses 194 (group 1, Unnamed7) under the transition
+        // rule's equal-groups branch, but job 10 requests idle first (0x00459FD5), so
+        // the creature goes. The stage keeps what TempleStep.Summon leaves (106, job
+        // Praying) without the production sacrifice.
         GameDatabase db = DeserterDb;
         WorldState world = World(db);
 
@@ -356,12 +359,8 @@ public class CreatureAngerTests
         Assert.Contains("chose=Leave", chose.Detail);
         Assert.Equal(JobType.Leave, goblin.CurrentJob);
 
-        // The inner transition refused: 106 kept, the rule reported it.
-        Assert.Equal(TempleStep.SummonedState, goblin.Dk2StateId);
-        Assert.Contains(events.Events, e =>
-            e.Kind == "state_refused"
-            && e.Detail.Contains($"from={TempleStep.SummonedState}")
-            && e.Detail.Contains($"to={LeavingRules.ChoosingState}"));
+        Assert.Equal(LeavingRules.ChoosingState, goblin.Dk2StateId);
+        Assert.DoesNotContain(events.Events, e => e.Kind == "state_refused");
     }
 
     [Fact]
@@ -375,16 +374,30 @@ public class CreatureAngerTests
         GameDatabase db = DeserterDb;
         WorldState world = World(db);
         PaintLair(db, world, new TilePos(2, 2));
+        PaintPortal(db, world, new TilePos(4, 1));
 
         // Angry about its work, not its lair: a bed wipes the Lair bucket as it goes
         // down (ADR-0179), and would cure a lair grievance before it could leave.
         CreatureState goblin = world.SpawnCreature(db, DeserterId, Keeper, new TilePos(2, 2));
         goblin.Anger.Work = CreatureAngerRules.Ceiling + 1;
 
-        Walking(db, world).Run(Second * 30);
+        // The angry chooser tries for a lair before it rolls, so the first choice is the bed; the second, five
+        // seconds on, is the way out. DK2 keeps the bed it has until it is gone.
+        GameSimulation sim = Walking(db, world);
+        for (int t = 0; t < Second * 10 && goblin.Activity != CreatureActivity.Leaving; t++)
+        {
+            sim.Tick();
+        }
 
-        Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
-        Assert.Equal(-1, LairRules.BedTileIndex(world, db, goblin));
+        int bed = LairRules.BedTileIndex(world, db, goblin);
+        for (int t = 0; t < Second * 30 && world.CreatureById(goblin.Id) is not null; t++)
+        {
+            Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
+            Assert.Equal(bed, LairRules.BedTileIndex(world, db, goblin));
+            sim.Tick();
+        }
+
+        Assert.Null(world.CreatureById(goblin.Id));
         Assert.False(LairRules.BedTaken(world, db, (2 * world.Width) + 2));
     }
 

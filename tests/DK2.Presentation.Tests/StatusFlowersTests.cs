@@ -399,21 +399,25 @@ public sealed class StatusFlowersTests
             world.Tile(new TilePos(x, 8)).TerrainId = DK2.Simulation.Systems.MovementDustSystem.DirtPathTerrainId;
         }
 
-        RoomRules.Place(db, ref world.Tile(new TilePos(14, 8)), db.Room(RoomTypeId.Portal), PlayerIds.Neutral);
-        bool walks = false;
+        for (int i = 0; i < 9; i++)
+        {
+            RoomRules.Place(db, ref world.Tile(new TilePos(12 + (i % 3), 8 + (i / 3))), db.Room(RoomTypeId.Portal), PlayerIds.FirstKeeper);
+        }
+
         var simulation = new GameSimulation(db, world, 1, [new Probe(context =>
         {
             Assert.True(LeavingRules.Start(context, own, "test"));
-            walks = LeavingRules.Step(context, db.CreatureById(own.CreatureTypeId), own, "test", out _);
-        })]);
+        }), new DK2.Simulation.Systems.CreatureAngerSystem()]);
         simulation.Tick();
-        Assert.True(walks);
         Assert.Equal(6, own.Dk2StateId);
 
         var flowers = new StatusFlowers(db, PlayerIds.FirstKeeper);
         Assert.Equal("SJ-Leaving", Assert.Single(flowers.Capture(world, new GameTick(10), new CreatureQueryTarget(own.Id), 1000),
             f => f.CreatureId == own.Id).Centre);
-        own.UtilityNewState = 1;        // any other walk
+        own.UtilityNewState = 1;        // any other walk: the mark stays (Q1582)
+        Assert.Equal("SJ-Leaving", Assert.Single(new StatusFlowers(db, PlayerIds.FirstKeeper).Capture(world, new GameTick(10), new CreatureQueryTarget(own.Id), 1000),
+            f => f.CreatureId == own.Id).Centre);
+        own.LeavingDungeon = false;     // a rebel that changed sides
         Assert.NotEqual("SJ-Leaving", Assert.Single(flowers.Capture(world, new GameTick(10), new CreatureQueryTarget(own.Id), 2000),
             f => f.CreatureId == own.Id).Centre);
     }

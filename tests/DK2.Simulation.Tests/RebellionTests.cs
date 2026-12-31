@@ -59,10 +59,13 @@ public class RebellionTests
         return sim;
     }
 
+    /// <summary>A whole Portal, three tiles by three from <paramref name="at"/>.</summary>
     private static void PaintPortal(GameDatabase db, WorldState world, TilePos at)
     {
-        ref TileState tile = ref world.Tile(at.X, at.Y);
-        RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Portal), Keeper);
+        for (int i = 0; i < 9; i++)
+        {
+            RoomRules.Place(db, ref world.Tile(at.X + (i % 3), at.Y + (i / 3)), db.Room(RoomTypeId.Portal), Keeper);
+        }
     }
 
     /// <summary>A rebel with a way out takes it, and never starts the countdown.</summary>

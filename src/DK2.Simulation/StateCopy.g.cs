@@ -243,6 +243,7 @@ namespace DK2.Simulation
             FearlessUntilTick = other.FearlessUntilTick;
             TortureVoluntary = other.TortureVoluntary;
             HasBeenConverted = other.HasBeenConverted;
+            LeavingDungeon = other.LeavingDungeon;
             PortalEntranceTile = other.PortalEntranceTile;
             SeenOnExploredGround = other.SeenOnExploredGround;
             LastDustTile = other.LastDustTile;

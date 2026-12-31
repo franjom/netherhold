@@ -5,6 +5,7 @@
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation.Combat;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -81,7 +82,8 @@ public sealed class TriggerEventProducerTests
             {
                 CreatureState g = Goblin(context);
                 goblinId = g.Id;
-                LeavingRules.Gone(context, Definition(context), g, "Probe");
+                StatePlacement.Place(g, LeavingRules.SackedState);
+                CreatureUpdateSystem.RunAlone(context, new CreatureAngerSystem());
             });
 
         sim.Tick();

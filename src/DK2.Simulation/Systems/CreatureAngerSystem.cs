@@ -62,6 +62,12 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
     /// and before its state handler (<c>0x00476FC0</c>).</summary>
     public void Update(SimulationContext context, CreatureState state)
     {
+        Ladder(context, state);
+        LeavingRules.Turn(context, state, SystemName);
+    }
+
+    private void Ladder(SimulationContext context, CreatureState state)
+    {
         if (state.Dk2StateId == LeavingRules.PortalDropState)
         {
             return;
@@ -152,7 +158,6 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
     {
         if (state.Activity == CreatureActivity.Leaving)
         {
-            Leave(context, creature, state);
             return;
         }
 
@@ -224,7 +229,7 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
             // The dispatcher stamps the accepted job on the handler's unconditional
             // success, whatever the later walk refuses (0x00478871, 0x0047899D).
             state.CurrentJob = JobType.Leave;
-            Leave(context, creature, state);
+            LeavingRules.Start(context, state, SystemName);
         }
         else if (chosen == JobType.Rebel)
         {
@@ -269,7 +274,7 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
     /// <c>RebelActive</c> is set past the guards, as DK2 marks the creature before it looks
     /// for the exit; the door contact reads it.</remarks>
     private bool Rebel(
-        SimulationContext context, CreatureDef creature, CreatureState state, bool deferLeavingHandler = false)
+        SimulationContext context, CreatureDef creature, CreatureState state)
     {
         if (!RebellionRules.CanRebel(state))
         {
@@ -295,18 +300,11 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         // The same walk job 10 takes, into the same state: DK2 routes a rebel to the
         // Portal with state 194 "leaving Dungeon", which is what Leave sets. The probe
         // comes first and matters: job 10 sets that state blind, where job 16 only goes
-        // if it can get there, so a rebel with no way out never gives up its bed.
+        // if it can get there, so a rebel with no way out is never marked as leaving.
         if (CanReachAnExit(context, creature, state))
         {
-            if (deferLeavingHandler)
-            {
-                StartLeaveSelection(context, state);
-                return true;
-            }
-            if (Leave(context, creature, state))
-            {
-                return true;
-            }
+            LeavingRules.Start(context, state, SystemName);
+            return true;
         }
 
         CreatureStateMachine.TrySetState(context.Hooks, state, CreatureStateMachine.Idle);
@@ -328,7 +326,7 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         }
         if (job == JobType.Rebel)
         {
-            bool accepted = Rebel(context, definition, creature, deferLeavingHandler: true);
+            bool accepted = Rebel(context, definition, creature);
             if (accepted && creature.RebelCountdownTicks > 0)
             {
                 context.TremorRebellionStartedThisTick.Add(creature);
@@ -344,17 +342,8 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         // stamps the accepted job on that success, whatever the later walk refuses
         // (0x00478871, 0x0047899D).
         creature.CurrentJob = JobType.Leave;
-        StartLeaveSelection(context, creature);
+        LeavingRules.Start(context, creature, SystemName);
         return true;
-    }
-
-    private static void StartLeaveSelection(SimulationContext context, CreatureState creature)
-    {
-        CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
-        if (LeavingRules.Start(context, creature, SystemName))
-        {
-            LairRules.ReleaseBed(context.World, context.Database, creature);
-        }
     }
 
     /// <summary>Is there a Portal of this creature's own keeper it can walk to?
@@ -429,6 +418,7 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
             CreatureStateMachine.TrySetState(context.Hooks, state, CreatureStateMachine.Idle);
             state.RebelActive = true; // step 4 marks it again (rebellion.md §3)
             Combat.CombatRules.RefreshAttackable(state);   // 0x0047511B
+            state.LeavingDungeon = false;   // 0x0047513A
 
             CreatureDef creature = context.Database.CreatureById(state.CreatureTypeId);
             context.Emit(SystemName, "creature_defected",
@@ -437,63 +427,5 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
                 $"at=({state.Tile.X},{state.Tile.Y}) job=KillPlayer target={was}");
             context.World.Messages.Post(context.World, was, PlayerMessageKind.CreatureRebelled, state.Id, 0);   // 0x00475156
         }
-    }
-
-    /// <summary>Walks the creature out to the nearest portal its keeper owns; it only
-    /// actually goes when it gets there (Q116).</summary>
-    /// <remarks>Job 10, and job 16's first branch: both enter DK2's state 194. Nearest
-    /// is by path, not line - Dijkstra over this creature's own
-    /// <see cref="WorldPathGrid"/>; a route is planned only when it has none, and a
-    /// failure is retried silently each second but reported once. Its bed goes when it
-    /// decides, not on arrival, so a lair cannot leak a tile per storm-off and a leaver
-    /// cannot cure itself at -550 a second walking past its own lair. That commit is
-    /// unconditional because DK2's job 10 sets the state without looking for a portal
-    /// at all, where <see cref="Rebel"/> looks first.</remarks>
-    /// <returns><c>true</c> when it is on its way out - on an exit, walking, or newly
-    /// routed. <c>false</c> is no reachable portal, the branch <see cref="Rebel"/> needs.</returns>
-    private bool Leave(
-        SimulationContext context, CreatureDef creature, CreatureState state)
-    {
-        WorldState world = context.World;
-        GameDatabase database = context.Database;
-
-        bool decidingNow = state.Activity != CreatureActivity.Leaving;
-        if (decidingNow)
-        {
-            if (!LeavingRules.Start(context, state, SystemName))
-            {
-                return false;
-            }
-
-            LairRules.ReleaseBed(context.World, context.Database, state);
-        }
-
-        // The walk itself is DK2's states 194-196 — the nearest entrance of anyone —
-        // shared with a fallen keeper's creatures (LeavingRules, creature-leaving.md).
-        bool leaving = LeavingRules.Step(context, creature, state, SystemName, out TilePos exit);
-        if (!decidingNow)
-        {
-            return leaving;
-        }
-
-        if (leaving)
-        {
-            if (world.CreatureById(state.Id) is not null)
-            {
-                context.Emit(SystemName, "creature_leaving",
-                    $"creature={state.Id} type={creature.Name} " +
-                    $"player={state.OwnerPlayerId} at=({state.Tile.X},{state.Tile.Y}) " +
-                    $"anger={state.Anger} portal=({exit.X},{exit.Y})");
-            }
-        }
-        else
-        {
-            context.Emit(SystemName, "creature_leave_blocked",
-                $"creature={state.Id} type={creature.Name} " +
-                $"player={state.OwnerPlayerId} at=({state.Tile.X},{state.Tile.Y}) " +
-                $"anger={state.Anger} reason=no_reachable_portal");
-        }
-
-        return leaving;
     }
 }

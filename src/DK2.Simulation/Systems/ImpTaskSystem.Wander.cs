@@ -330,7 +330,8 @@ public sealed partial class ImpTaskSystem
             return false;
         }
 
-        if (tile.OwnerPlayerId != creature.OwnerPlayerId)
+        // One marked as leaving takes anybody's ground (0x00480CDD, 0x00480E31).
+        if (tile.OwnerPlayerId != creature.OwnerPlayerId && !creature.LeavingDungeon)
         {
             return false;
         }

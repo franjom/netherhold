@@ -753,12 +753,21 @@ public sealed class CreatureJobTests
         Paint(db, world, RoomTypeId.TrainingRoom, new TilePos(3, 3));
 
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
-        StatePlacement.As(goblin, CreatureActivity.Leaving);
+        StatePlacement.Place(goblin, LeavingRules.ChoosingState);
+        for (int i = 0; i < 9; i++)
+        {
+            RoomRules.Place(db, ref world.Tile(4 + (i % 3), 1 + (i / 3)), db.Room(RoomTypeId.Portal), Keeper);
+        }
 
-        Simulation(db, world).Run(Second * 30);
+        GameSimulation sim = Simulation(db, world);
+        for (int t = 0; t < Second * 30 && world.CreatureById(goblin.Id) is not null; t++)
+        {
+            Assert.Equal(JobType.None, goblin.CurrentJob);
+            Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
+            sim.Tick();
+        }
 
-        Assert.Equal(JobType.None, goblin.CurrentJob);
-        Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
+        Assert.Null(world.CreatureById(goblin.Id));
     }
 
     // ---- the gate ---------------------------------------------------------

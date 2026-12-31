@@ -195,20 +195,21 @@ public static class DefeatRules
                 continue;
             }
 
-            if (state.Activity != CreatureActivity.Leaving)
+            // One already on its way out, or wandering with nowhere to go, is let be, as is one still joining
+            // (0x004DAD6A-0x004DADC2, 0x004DAE01); the walk itself is 194's (LeavingRules.Turn).
+            if (state.LeavingDungeon
+                ? state.Dk2StateId is (>= LeavingRules.ChoosingState and <= LeavingRules.SackedState) or Systems.StateShadow.TravelToPoint
+                    or Systems.StateShadow.TravelToRoom or ImpStates.Wandering
+                : state.Dk2StateId == PortalRules.JoiningState)
             {
-                CombatRules.Disengage(context.Hooks, state);
-                if (!LeavingRules.Start(context, state, SystemName))
-                {
-                    continue;
-                }
-
-                state.ClearJob();
-                LairRules.ReleaseBed(world, database, state);
-                context.Emit(SystemName, "creature_leaving", $"creature={state.Id} type={creature.Name} player={playerId}");
+                continue;
             }
 
-            LeavingRules.Step(context, creature, state, SystemName, out _);
+            CombatRules.Disengage(context.Hooks, state);
+            if (LeavingRules.Start(context, state, SystemName))
+            {
+                state.ClearJob();
+            }
         }
     }
 }

@@ -151,10 +151,10 @@ public class DefeatTests
     }
 
     [Fact]
-    public void ACreatureOnATortureDeviceIsNotMarchedOut()
+    public void ACreatureOnItsOwnKeepersTortureDeviceIsMarchedOutToo()
     {
-        // The rule refuses 194 from the Torture category, and defeat's SetState is gated
-        // (0x0048AD30 is SetState with option 0), so the creature stays on its device.
+        // The rule refuses 194 from the Torture category, but the sweep sets 1 before it
+        // (0x004DAE0D-0x004DAE1D), so the creature leaves its device (Q1858).
         (GameDatabase db, WorldState world, _, _, CreatureState goblin, _) = FallenDungeon();
         StatePlacement.Place(goblin, TortureRules.TorturedState);
         StatePlacement.As(goblin, CreatureActivity.BeingTortured);
@@ -162,12 +162,62 @@ public class DefeatTests
         GameSimulation sim = Simulation(db, world);
         sim.ObserveWith(sink);
 
-        sim.Run(20);
+        sim.Run(6);
+        Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "state_refused");
+        sim.Run(200);
+        Assert.Null(world.CreatureById(goblin.Id));
+    }
 
-        Assert.Equal(CreatureActivity.BeingTortured, goblin.Activity);
-        Assert.Equal(TortureRules.TorturedState, goblin.Dk2StateId);
-        Assert.Contains(sink.Events, e => e.Kind == "state_refused"
-            && e.Detail.Contains($"creature={goblin.Id} ") && e.Detail.Contains($"to={LeavingRules.ChoosingState}"));
+    /// <summary>What the sweep lets be (<c>0x004DAD6A-0x004DAE01</c>): one marked as leaving on any walk or wandering, and
+    /// one still joining. A creature on another walk without the mark is sent to 194 (Q1860).</summary>
+    [Theory]
+    [InlineData(true, ImpStates.Wandering, true)]
+    [InlineData(true, 6, true)]
+    [InlineData(true, 7, true)]
+    [InlineData(true, 5, false)]
+    [InlineData(false, 6, false)]
+    [InlineData(false, ImpStates.Wandering, false)]
+    [InlineData(false, PortalRules.JoiningState, true)]
+    public void TheSweepLetsLeaversWalkAndWander(bool marked, int state, bool kept)
+    {
+        (GameDatabase db, WorldState world, _, _, CreatureState goblin, _) = FallenDungeon();
+        var sim = new GameSimulation(db, world, 1, [new DungeonHeartSystem()]);
+        sim.Run(5);
+        StatePlacement.Place(goblin, state);
+        goblin.UtilityNewState = CreatureStateMachine.Idle;
+        goblin.LeavingDungeon = marked;
+
+        sim.Tick();
+
+        Assert.Equal(kept ? state : LeavingRules.ChoosingState, goblin.Dk2StateId);
+    }
+
+    /// <summary>With no entrance left a fallen keeper's creature wanders, and goes on wandering.</summary>
+    [Fact]
+    public void WithNoEntranceTheFallenKeepersCreaturesWander()
+    {
+        (GameDatabase db, WorldState world, _, _, CreatureState goblin, _) = FallenDungeon();
+        for (int i = 0; i < 9; i++)
+        {
+            Claim(world, Dk2TerrainFixture.ClaimedPath, PlayerIds.Neutral, 12 + (i % 3), 3 + (i / 3));
+        }
+
+        var sim = new GameSimulation(db, world, 1,
+            [new DungeonHeartSystem(), new CreatureUpdateSystem(new TravelArrivalSystem(), new CreatureAngerSystem(), new CreatureJobSystem(), new CreatureMovementSystem())]);
+        sim.Run(6);
+        var tiles = new HashSet<TilePos>();
+        bool wandered = false;
+        for (int t = 0; t < 200; t++)
+        {
+            sim.Tick();
+            wandered |= goblin.Dk2StateId == ImpStates.Wandering;
+            tiles.Add(goblin.Tile);
+        }
+
+        Assert.NotNull(world.CreatureById(goblin.Id));
+        Assert.True(wandered);
+        Assert.True(tiles.Count > 5, $"{tiles.Count} tiles");   // its keeper owns no ground now: only the mark lets it wander
     }
 
     [Fact]
@@ -372,6 +422,6 @@ public class DefeatTests
 
     private static GameSimulation Simulation(GameDatabase db, WorldState world)
     {
-        return new GameSimulation(db, world, 1, [new DungeonHeartSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
+        return new GameSimulation(db, world, 1, [new DungeonHeartSystem(), new CreatureAngerSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
     }
 }

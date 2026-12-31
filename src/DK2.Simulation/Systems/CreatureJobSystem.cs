@@ -147,7 +147,9 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;
         }
 
-        if (creature.Activity == CreatureActivity.Leaving)
+        // 194 and 195 may have set 87 or 1 this turn: their handlers wait for the next.
+        if (creature.Activity == CreatureActivity.Leaving
+            || context.UpdateStartStateId is LeavingRules.ChoosingState or LeavingRules.AtTheEntranceState)
         {
             return;
         }

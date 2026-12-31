@@ -1257,6 +1257,11 @@ public sealed partial class CreatureState
     /// never cleared. Its one reader is the Temple's prayer, which earns such a creature's keeper double mana.</summary>
     public bool HasBeenConverted;
 
+    /// <summary><c>Leaving</c>, <c>+0x3E6</c> bit 14: set by state 194's handler (<c>0x00459E03</c>) and cleared only when
+    /// a rebel changes sides (<c>0x0047513A</c>), so one picked up on its way out, or that found no way out, keeps
+    /// it: no needs, no bed, no fight of its own, not a target, and it wanders on anybody's ground.</summary>
+    public bool LeavingDungeon;
+
     /// <summary><c>+0x4EB</c>: the portal this creature came out of, as the portal's centre tile,
     /// which holds its tally (<see cref="TileState.EntranceCreaturesGenerated"/>), or -1.
     /// <c>Portal_CreateArrival</c> (<c>0x004DC9A0</c>) stamps it on both arms and nothing else
@@ -1953,6 +1958,7 @@ public sealed partial class CreatureState
         hash.Add(FearlessUntilTick);
         hash.Add(TortureVoluntary);
         hash.Add(HasBeenConverted);
+        hash.Add(LeavingDungeon);
         hash.Add(PortalEntranceTile);
         hash.Add(AttackAbnormalTargets);
         hash.Add(AttackingId);

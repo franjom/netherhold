@@ -337,14 +337,6 @@ public static class StatusFlowerCentre
         return null;
     }
 
-    /// <summary>Our stand-in for <c>+0x3E6</c> bit 14 (<c>Leaving</c>): states 194–196, or a walk that resumes
-    /// one of them. DK2 sets the bit on entering 194 (0x00459DE0) and a rebellion clears it; we keep no bit, so a
-    /// leaver that is picked up or drawn into a fight loses the icon here and not in DK2 (Q2223).</summary>
-    public static bool IsLeaving(CreatureState creature)
-    {
-        return NeedRules.ResolvedStateId(creature) is >= LeavingRules.ChoosingState and <= LeavingRules.SackedState;
-    }
-
     /// <summary>0x0048B5C0: the carried thing (<c>+0x3C3</c>) is an object of type 0x1C, the Portal Gem.</summary>
     public static bool CarriesPortalGem(WorldState world, CreatureState creature)
     {
@@ -613,7 +605,7 @@ public sealed partial class StatusFlowers
             Status: StatusFlowerCentre.Status(hero, dying, StatusEffectRules.IsStunned(creature),
                 (definition.Flags & CreatureFlags.IsFearless) != 0, creature.CurrentFear,
                 FearRules.FearThreshold(_database, definition, creature.Level), heroSlot,
-                leaving: StatusFlowerCentre.IsLeaving(creature),
+                leaving: creature.LeavingDungeon,
                 carriesPortalGem: StatusFlowerCentre.CarriesPortalGem(world, creature)),
             Job: StatusFlowerCentre.Job(creature.DroppedOnARoom
                     && HandRules.LastDroppedCounter(creature, turn.Value) < SimulationTiming.TicksPerSecond * 5,

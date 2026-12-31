@@ -7,24 +7,21 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation;
 
-/// <summary>The walk out — DK2's states 194–196 "leaving Dungeon" (creature-leaving.md): the
-/// creature picks the entrance nearest by straight line among every player's Portals and Hero
-/// Portals, reachability untested, routes to it, and on arrival is removed with its gold. Ours
-/// routes to the nearest entrance tile, and arrival is any entrance tile rather than DK2's
-/// point beside the room's centre; a failed route is retried each call, and
-/// DK2's no-entrance fallback to wandering (state 87) is not built (Q41), the creature standing
-/// instead. Shared by the deserter (<see cref="Systems.CreatureAngerSystem"/>) and a fallen
-/// keeper's creatures (<see cref="DefeatRules"/>). On state ids (ADR-0207): 194, a walk in
-/// state 6 resuming 195, then 196; ours has no second walk from 195.</summary>
+/// <summary>The walk out, DK2's state handlers 194 to 196 (creature-leaving.md), one call a turn whatever the
+/// creature's mood: 194 picks an entrance among every player's Portals and Hero Portals by straight line,
+/// reachability untested, and walks to the tile east of its first slab; 195 walks on to a point in its hole; 196
+/// removes the creature with its gold. With no entrance it goes idle and wanders (87). A route that fails leaves it
+/// in 194 to ask again. Shared by the deserter (<see cref="Systems.CreatureAngerSystem"/>) and a fallen keeper's
+/// creatures (<see cref="DefeatRules"/>).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/creature-leaving.md")]
 public static class LeavingRules
 {
     private const byte MaidenOfTheNestCreatureTypeId = 45;
 
-    /// <summary>State 194: choose the nearest entrance and route to it.</summary>
+    /// <summary>State 194: choose the entrance and walk to it.</summary>
     public const int ChoosingState = 194;
 
-    /// <summary>State 195: at the entrance, route to a point beside its centre.</summary>
+    /// <summary>State 195: at the entrance, walk to a point beside its centre.</summary>
     public const int AtTheEntranceState = 195;
 
     /// <summary>State 196: sacked, its gold gone, removed.</summary>
@@ -64,72 +61,14 @@ public static class LeavingRules
         return true;
     }
 
-    /// <summary>Sets 194. Returns whether the rule took it: it refuses 194 from the captive,
-    /// device and pit states, and the creature then stays where it was.</summary>
+    /// <summary>Sets 1, then 194, whose handler runs on the next turn (<c>0x00459FD0</c>). Returns whether the rule took it: it refuses 194 from
+    /// the captive, device and pit states, and the creature then stays where it was.</summary>
     public static bool Start(SimulationContext context, CreatureState state, string systemName)
     {
-        return Systems.StateShadow.TryMove(context, systemName, state, ChoosingState);
-    }
-
-    /// <summary>Portal or Hero Portal terrain, whoever owns it — DK2's room finder treats types
-    /// 3 and 25 alike and walks every player's list.</summary>
-    public static bool IsExitTile(WorldState world, GameDatabase database, TilePos at)
-    {
-        return world.Contains(at) && PortalRules.IsPortalTerrain(database, world.Tile(at.X, at.Y).TerrainId);
-    }
-
-    /// <summary>The entrance tile nearest the creature by squared straight-line distance, ties
-    /// broken by tile order; -1 when no entrance exists. DK2 measures to the room and then aims
-    /// beside its centre; from outside a room the nearest tile is an edge tile anyway.</summary>
-    public static int NearestExitTile(WorldState world, GameDatabase database, CreatureState state)
-    {
-        int best = -1;
-        long bestDistance = long.MaxValue;
-        for (int i = 0; i < world.TileCount; i++)
+        CreatureStateMachine.TrySetState(context.Hooks, state, CreatureStateMachine.Idle, context.Tick.Value);
+        if (!Systems.StateShadow.TryMove(context, systemName, state, ChoosingState))
         {
-            if (!PortalRules.IsPortalTerrain(database, world.TileAtIndex(i).TerrainId))
-            {
-                continue;
-            }
-
-            long dx = CreatureState.CentreOf(i % world.Width) - state.PosX;
-            long dy = CreatureState.CentreOf(i / world.Width) - state.PosY;
-            long distance = (dx * dx) + (dy * dy);
-            if (distance >= bestDistance)
-            {
-                continue;
-            }
-
-            bestDistance = distance;
-            best = i;
-        }
-        return best;
-    }
-
-    /// <summary>One step of the walk. <paramref name="target"/> is the entrance tile chosen or
-    /// stood on. Returns <see langword="false"/> when no entrance exists or the route to the
-    /// nearest one failed — the creature then stands where it is and tries again next call.</summary>
-    public static bool Step(
-        SimulationContext context, CreatureDef creature, CreatureState state, string systemName, out TilePos target)
-    {
-        WorldState world = context.World;
-        GameDatabase database = context.Database;
-        target = state.Tile;
-        if (state.Dk2StateId == PortalDropState)
-        {
-            return true;
-        }
-
-        if (IsExitTile(world, database, state.Tile))
-        {
-            Gone(context, creature, state, systemName);
-            return true;
-        }
-
-        if (state.HasRoute && state.Dk2StateId == Systems.StateShadow.TravelToPoint
-            && state.UtilityNewState == AtTheEntranceState)
-        {
-            return true;
+            return false;
         }
 
         if (state.HasRoute)
@@ -137,35 +76,146 @@ public static class LeavingRules
             state.StopMoving();
         }
 
-        int exit = NearestExitTile(world, database, state);
-        if (exit < 0)
-        {
-            return false;
-        }
-
-        target = new TilePos(exit % world.Width, exit / world.Width);
-        if (!context.Navigation.TryRoute(state, target, Navigation.MoveOptions.Leaving))
-        {
-            return false;
-        }
-        // A failed route leaves it in 194 to try again, as DK2's option 8 does.
-        if (!Systems.StateShadow.IsTravelling(state))
-        {
-            CreatureStateMachine.BeginTravel(context.Hooks, state, Systems.StateShadow.TravelToPoint, AtTheEntranceState);
-        }
-
         return true;
     }
 
-    /// <summary>It reached the entrance. Gone, and its gold with it — DK2 zeroes the carried
-    /// amount without dropping or crediting it (creature-leaving.md §2).</summary>
-    public static void Gone(SimulationContext context, CreatureDef creature, CreatureState state, string systemName)
+    /// <summary>The entrance state 194 picks (<c>0x00459E0C-0x00459F32</c>), null with none on the map. Two measures, as
+    /// in DK2: of one player's rooms the nearest first slab (<c>0x004C61C0</c>), then of the players' the nearest room
+    /// centre, a Portal's hole; the first met wins a tie in both.</summary>
+    public static RoomInstance? NearestEntrance(WorldState world, GameDatabase database, CreatureState state)
     {
-        // State 196's first act (0x0045A0E1, 0x0045A0ED): the creature's tree sees event 63 and its
-        // owner's tree event 61, before the sacking, the gold and the removal.
-        Systems.StateShadow.Arrive(context, systemName, state);
-        Systems.StateShadow.Move(context, systemName, state, SackedState);
-        Sack(context, creature, state, systemName, "portal");
+        RoomInstance? best = null;
+        long bestCentre = long.MaxValue;
+        foreach (PlayerId player in world.PlayerIds)
+        {
+            RoomInstance? nearest = null;
+            long nearestSlab = long.MaxValue;
+            foreach (RoomInstance room in RoomLists.Of(world, database, player))
+            {
+                if (!PortalRules.IsEntrance(room.Definition))
+                {
+                    continue;
+                }
+
+                int slab = SlabChain.FirstSlab(world, room);
+                long distance = Distance(state, slab % world.Width, slab / world.Width);
+                if (distance < nearestSlab)
+                {
+                    (nearest, nearestSlab) = (room, distance);
+                }
+            }
+
+            if (nearest is not null && Distance(state, nearest.CentreFieldX, nearest.CentreFieldY) is var centre && centre < bestCentre)
+            {
+                (best, bestCentre) = (nearest, centre);
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Squared distance to a tile's centre in 12-bit fixed point, each axis truncated on its own.</summary>
+    private static long Distance(CreatureState state, int x, int y)
+    {
+        long dx = state.PosX - CreatureState.CentreOf(x);
+        long dy = state.PosY - CreatureState.CentreOf(y);
+        return ((dx * dx) >> 12) + ((dy * dy) >> 12);
+    }
+
+    /// <summary>One turn of a leaver's state handler, after the needs routine. A state set earlier in the same update
+    /// waits for the next turn.</summary>
+    public static void Turn(SimulationContext context, CreatureState state, string systemName)
+    {
+        if (state.Possessed || CreatureEligibility.IsExcluded(state, CreatureGuards.Held | CreatureGuards.Down))
+        {
+            return;
+        }
+
+        if (Systems.StateShadow.IsTravelling(state))
+        {
+            if (state.UtilityNewState is AtTheEntranceState or SackedState && !state.HasRoute)
+            {
+                state.StopMoving();
+                Systems.StateShadow.Arrive(context, systemName, state);
+            }
+
+            return;
+        }
+
+        if (context.UpdateStartStateId != state.Dk2StateId || context.TremorMoodDispatchedThisTick.Contains(state))
+        {
+            return;
+        }
+
+        switch (state.Dk2StateId)
+        {
+            case ChoosingState:
+                Choose(context, state, systemName);
+                break;
+            case AtTheEntranceState when !WalkIntoTheHole(context, state):
+                Systems.StateShadow.ToIdle(context, systemName, state);   // 0 returned: 0x004772B0
+                break;
+            case SackedState:
+                Sack(context, context.Database.CreatureById(state.CreatureTypeId), state, systemName, "portal");
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>State 194 (<c>0x00459DE0</c>).</summary>
+    private static void Choose(SimulationContext context, CreatureState state, string systemName)
+    {
+        state.LeavingDungeon = true;
+        WorldState world = context.World;
+        bool first = context.Tick.Value - state.StateEnteredTick <= 1;
+        string who = $"creature={state.Id} type={context.Database.CreatureById(state.CreatureTypeId).Name} " +
+            $"player={state.OwnerPlayerId} at=({state.Tile.X},{state.Tile.Y}) anger={state.Anger}";
+        if (NearestEntrance(world, context.Database, state) is not { } entrance)
+        {
+            context.Emit(systemName, "creature_leave_blocked", $"{who} reason=no_portal");
+            Systems.StateShadow.ToIdle(context, systemName, state);
+            Systems.StateShadow.Move(context, systemName, state, ImpStates.Wandering);
+            return;
+        }
+
+        int slab = SlabChain.FirstSlab(world, entrance);
+        if (Walk(context, state, CreatureState.CentreOf((slab % world.Width) + 1), CreatureState.CentreOf(slab / world.Width),
+            Navigation.MoveOptions.TightArrival, AtTheEntranceState))
+        {
+            context.Emit(systemName, "creature_leaving", $"{who} portal=({entrance.CentreFieldX},{entrance.CentreFieldY})");
+        }
+        else if (first)
+        {
+            context.Emit(systemName, "creature_leave_blocked", $"{who} reason=no_route");
+        }
+    }
+
+    /// <summary>State 195 (<c>0x0045A000</c>): a quarter tile short of the centre of the room it stands in, on the side
+    /// it comes from. The room's type is not asked: the test passes for any creature 194 marked as leaving.</summary>
+    private static bool WalkIntoTheHole(SimulationContext context, CreatureState state)
+    {
+        if (RoomIndex.RoomAt(context.World, context.Database, context.World.TileIndex(state.Tile)) is not { } room)
+        {
+            return false;   // DK2 reads through a null room here
+        }
+
+        int y = CreatureState.CentreOf(room.CentreFieldY);
+        y += y > state.PosY ? -QuarterTile : QuarterTile;
+        return Walk(context, state, CreatureState.CentreOf(room.CentreFieldX), y, Navigation.MoveOptions.Leaving, SackedState);
+    }
+
+    private const int QuarterTile = 0x400;
+
+    private static bool Walk(SimulationContext context, CreatureState state, int x, int y, Navigation.MoveOptions options, int resume)
+    {
+        if (!context.Navigation.TryRouteTo(state, x, y, options))
+        {
+            return false;
+        }
+
+        CreatureStateMachine.BeginTravel(context.Hooks, state, Systems.StateShadow.TravelToPoint, resume);
+        return true;
     }
 
     private static void Sack(SimulationContext context, CreatureDef creature, CreatureState state, string systemName, string via)

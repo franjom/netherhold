@@ -768,6 +768,7 @@ public static class WorldSnapshot
             w.Write(c.FearlessUntilTick);
             w.Write(c.TortureVoluntary);
             w.Write(c.HasBeenConverted);
+            w.Write(c.LeavingDungeon);
             w.Write(c.PortalEntranceTile);
             w.Write(c.AttackAbnormalTargets);
             w.Write(c.AttackingId);
@@ -1885,6 +1886,7 @@ public static class WorldSnapshot
                 FearlessUntilTick = r.ReadInt64(),
                 TortureVoluntary = r.ReadBoolean(),
                 HasBeenConverted = r.ReadBoolean(),
+                LeavingDungeon = r.ReadBoolean(),
                 PortalEntranceTile = r.ReadInt32(),
                 AttackAbnormalTargets = r.ReadBoolean(),
                 AttackingId = r.ReadInt32(),

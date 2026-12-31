@@ -254,6 +254,7 @@ public static class CombatRules
         && !creature.CombatPitFighter
         && !PrisonRules.IsImprisoned(creature)
         && creature.Activity != CreatureActivity.Leaving
+        && !creature.LeavingDungeon   // 0x0045A924
         && !HandRules.IsHeld(creature)
         && ((((CreatureFightFlags)creature.Flags) & CreatureFightFlags.Attackable) == CreatureFightFlags.Attackable)
         && !(CreatureStateMachine.HasState(creature) && CreatureStateTable.Get(creature.Dk2StateId).Has(CreatureStateFlags.NotAttackable))
@@ -287,7 +288,7 @@ public static class CombatRules
             || ((force || creature.ReaperCanAcquireFight) && creature.Activity != CreatureActivity.ReaperArriving))
         && (force || CallToArmsRules.WithinFightDistance(world, database, creature))
         && creature.Activity != CreatureActivity.Sleeping
-        && (creature.Activity != CreatureActivity.Leaving || force)
+        && ((creature.Activity != CreatureActivity.Leaving && !creature.LeavingDungeon) || force)   // 0x0045A77B
         && (creature.Activity is not (CreatureActivity.Withdrawing or CreatureActivity.RaisingAlarm) || force)
         && (!creature.InHand || force)
         && !creature.LandingPending   // state 76 is refused even when forced (0x0045A6D0)

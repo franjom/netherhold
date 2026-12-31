@@ -82,10 +82,9 @@
 #           makes the coin toss 51/49 rather than 50/50. Leaving is a walk to
 #           the nearest portal the keeper owns (Q116), and **this map has no
 #           portal**, so what follows is `creature_leave_blocked ...
-#           reason=no_reachable_portal` and an angry goblin still standing in
-#           the dungeon — for the rest of the run, because a creature in the
-#           leaving state does not choose again and simply looks for a route
-#           each second in silence. Desertion that actually completes is covered
+#           reason=no_portal` and an angry goblin wandering the dungeon (state
+#           87, `0x00459FAC`), marked as leaving: it asks for no bed or meal
+#           again, and rolls again every five seconds. Desertion that actually completes is covered
 #           by `AnAngryGoblinWalksToThePortalAndLeavesThroughIt`.
 #
 #           Had it rolled 50 or over it would have drawn `Rebel`, which since
@@ -184,7 +183,7 @@ expect:
       creature turns angry. No tick is pinned here: the draw sequence is the
       RNG's, and pinning it would pin the stream rather than the rule.
   - event: creature_leave_blocked
-    detail: "reason=no_reachable_portal"
+    detail: "reason=no_portal"
     because: >
       Leaving is a walk to the nearest portal the keeper owns (Q116) and this
       map has none, which is why the run ends with an angry goblin still
