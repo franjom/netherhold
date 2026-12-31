@@ -1,4 +1,4 @@
-﻿# Qwen reviewer-fix implementation plan
+# Qwen reviewer-fix implementation plan
 
 > Execute sequentially through delegate-qwen; no parallel Qwen implementation.
 
@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **42/100**. Earlier Q2134 is not counted.
+- Merged: **43/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -25,10 +25,10 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 085 Receive Imps landing
-- Q1712 SDK accepted; independent premise reviewer approved the bounded fix, frozen regressions and amended worker prose. Code/protocol checkpoint `ec5da01556c5906c547e0f7b45b84778dca3f71d`, tree `cef5ce5ee8aeb13d004758d8485242495c96d692`, rebased once onto held master679 `f1016195aea8610e98886562927ebf66f39d5e47`. Hash/save680; designated b47 exact-final-head approval and merge remain pending; count42/100.
+- Q1712 SDK accepted; independent premise reviewer approved the bounded fix, frozen regressions and amended worker prose. Code/protocol checkpoint `ec5da01556c5906c547e0f7b45b84778dca3f71d`, tree `cef5ce5ee8aeb13d004758d8485242495c96d692`, rebased once onto held master679 `f1016195aea8610e98886562927ebf66f39d5e47`. Hash/save680; b47 APPROVE `f2b84f8b-bf7d-49f6-9e3e-b09f7f11cf46` accepted exact head `8d9bf3d8d1b4c4683fd8691def25b680cf4f31cd`, now FF-merged; count43/100. Final Tools293 and proof23 passed. Owned worktree/branch/admin/ref/log were removed after the9156-path inventory; no push.
 - Scope: Receive Imps uses the existing creation initializer and managed zero floor; four level-ups, circle placement and heading RNG order are unchanged. Q1712 is built; the corrected constructor/Portal rationale and deferred low Q2472 are in [portal-creature-action.md](../research/portal-creature-action.md). Other gaps and confidence levels are retained.
 - Frozen SpecialSystemTests SHA-256 `653c00a1cec7a606618ba503e12d512b338b31bae76710b5f6c1f55158d36863`: combined Special/ImpCreationLanding baseline35total/33pass/2intended reds; fixed and final prose-revision SDK receipts35focused/3Behavior/4style/3license passed. Official same-session resume1; final cycle3 adapter awaiting_review/errors0 and accept exit0. Supervisor matched680:36focused/pin,3Behavior,4style,3license passed;7657input hashes stable. Pre-bump679 pin/journal probes passed;680 pin is in [the ledger](../research/hash-versions.md#versions).
-- b47 combined receipt `3d896497-2c24-4d16-9dca-b2e57c3c0758` is evidence, with final approval pending: Release build0warnings/0errors; Simulation7447, AI1111, Presentation4468, Data577, Tools293, Convert227, Assets70, Core60 passed; Oracle3pass/25skip; Behavior939pass/1expected stale679-proof failure (`PlaybookFileTests.TheCommittedAvailableSectionsAreWhatTheLevelsGenerateNow`)/5skip. Level1 player3 seeds1-3 won with byte-equal controller-free replays; exact680 outcomes and unchanged tuning800 are in [proof metadata](../../knowledge/playbooks/level1.yaml).
+- b47 combined receipt `3d896497-2c24-4d16-9dca-b2e57c3c0758` is the source-gate evidence: Release build0warnings/0errors; Simulation7447, AI1111, Presentation4468, Data577, Tools293, Convert227, Assets70, Core60 passed; Oracle3pass/25skip; Behavior939pass/1expected stale679-proof failure (`PlaybookFileTests.TheCommittedAvailableSectionsAreWhatTheLevelsGenerateNow`)/5skip. Level1 player3 seeds1-3 won with byte-equal controller-free replays; exact680 outcomes and unchanged tuning800 are in [proof metadata](../../knowledge/playbooks/level1.yaml).
 - Independent renewal applied once:23records (6ok/17not-ok),51implements comparisons,57remaining gaps; only the two Q1712 gaps removed and low Q2472 added. New command-origin execution is cited only for004A4980/00481750; inherited reaching evidence remains labelled elsewhere. Canonical audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-085-q1712-779455b6326f\run\supervisor-audit` (`renewal-applied.json`, `combined-receipt-verification.json`, `matched680-receipt.json`).
 
 ## 084 hero-party arrival health
@@ -439,7 +439,7 @@
 |082|—|Q1574; [00463190](../research/functions/00463190.md)|rejected stalled; partial tests unvalidated; fixer owns rule; owned checkout removed; count40; [state](#082-guard-post-selection)|
 |083|676|Q1826; [00460FE0](../research/functions/00460FE0.md)|accepted/merged after b47 approval; owned checkout removed; count41; [state](#083-victory-without-a-body)|
 |084|678|Q1708; [00519F90](../research/functions/00519F90.md)|accepted/merged after b47 approval; owned checkout removed; count42; [state](#084-hero-party-arrival-health)|
-|085|680|Q1712; [004A4980](../research/functions/004A4980.md)|SDK accepted; final approval/merge pending; count42; [state](#085-receive-imps-landing); prior Q1201 remains unselected|
+|085|680|Q1712; [004A4980](../research/functions/004A4980.md)|merged `8d9bf3d8d`; count43; owned cleanup complete; [state](#085-receive-imps-landing); prior Q1201 remains unselected|
 |086|slice-20|Q1828; [00461130](../research/functions/00461130.md)|candidate|
 |087|slice-12|Q1390; [00474CC0](../research/functions/00474CC0.md)|candidate|
 |088|slice-23|Q1923; [004EDF20](../research/functions/004EDF20.md)|candidate|
