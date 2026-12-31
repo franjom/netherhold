@@ -167,6 +167,43 @@ public class EffectChainTests
         Assert.Empty(lights);
     }
 
+    /// <summary>Q2113: the shipped Heart beat 59 chains to 242 and the end of level's 259 to 298, lights with no art
+    /// (<c>0x004403F4</c>, <c>0x00434D97</c>). 242 starts at 14745 / 16 an update up, loses
+    /// 327 of 4096 of it each update and dims from its 2nd to its 41st of 60.</summary>
+    [InstallFact]
+    public void TheHeartBeatAndTheLevelsEndCarryTheirLights()
+    {
+        GameDatabase database = DK2.Data.GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var lights = new List<EffectLightView>();
+        RoomConstructionParticles beat = Chained(database, 59);
+        beat.CollectLights(lights);
+        EffectLightView mana = Assert.Single(lights, light => light.Light == database.Effects[242].Light);
+        Assert.Equal((8192, 60, 94, 39), (mana.Light.Radius, mana.Light.Red, mana.Light.Green, mana.Light.Blue));
+        Assert.Equal((8192f, 40, 40), (mana.Height, mana.RampStep, mana.RampSteps));
+        for (int update = 1; update <= 10; update++)
+        {
+            beat.AdvanceTo(new EffectTime(update * 50 + 1));
+        }
+
+        beat.CollectLights(lights);
+        mana = Assert.Single(lights, light => light.Id == mana.Id);
+        Assert.Equal((8192f + 5992, 31), (mana.Height, mana.RampStep));
+        beat.AdvanceTo(new EffectTime(60 * 50 + 1));
+        beat.CollectLights(lights);
+        Assert.DoesNotContain(lights, light => light.Id == mana.Id);
+
+        RoomConstructionParticles end = Chained(database, 259);
+        end.CollectLights(lights);
+        Assert.Single(lights, light => light.Light == database.Effects[298].Light);
+    }
+
+    private static RoomConstructionParticles Chained(GameDatabase database, ushort effect)
+    {
+        var model = new RoomConstructionParticles(database, 7, () => new EffectTime(0), floorHeight: _ => new Fp32(0));
+        model.Request(new ViewEffectRequest(new EffectId(effect), PlayerIds.FirstKeeper, Point(8192)));
+        return model;
+    }
+
     /// <summary>Q609: the sprites ADR-0493's lit draw got wrong (the Heart's dust 381, static 383, sparkles 384 and
     /// 408, the claim mist 142 and 143) are additive in the shipped data, so DK2 never lights them.</summary>
     [InstallFact]

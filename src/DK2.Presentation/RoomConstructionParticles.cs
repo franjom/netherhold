@@ -313,26 +313,30 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         EffectDef? next = definition;
         for (int link = 0; next != null && link < LongestChain; link++)
         {
-            if (!SupportsEffect(next))
+            if (SupportsEffect(next))
             {
-                break;
+                AddEmitter(next, request, first: link == 0);
             }
 
-            if (next.EffectId == HeartPlugGroupExplosionEffectId)
-            {
-                _heartsWaitingForPlugBurst.Remove(request.Owner);
-            }
-            // Only the instance the caller was handed is tied to a thing (0x004810E0 writes its +0x133).
-            Emitter emitter = CreateEmitter(next, link == 0
-                ? request with { EffectId = new EffectId(next.EffectId) }
-                : request with { EffectId = new EffectId(next.EffectId), AttachedCreatureId = 0, AttachPoint = 0,
-                    AttachedShotId = ShotId.None, CarriedVelocity = null, RemoveWithShot = false });
-            _emitters.Add(emitter);
-            SpawnDirectSprite(emitter);
-            SpawnGroupParts(emitter);
             next = next.NextEffectId != 0 && _database.Effects.TryGetValue(next.NextEffectId, out EffectDef? chained)
                 ? chained : null;
         }
+    }
+
+    private void AddEmitter(EffectDef definition, ViewEffectRequest request, bool first)
+    {
+        if (definition.EffectId == HeartPlugGroupExplosionEffectId)
+        {
+            _heartsWaitingForPlugBurst.Remove(request.Owner);
+        }
+        // Only the instance the caller was handed is tied to a thing (0x004810E0 writes its +0x133).
+        Emitter emitter = CreateEmitter(definition, first
+            ? request with { EffectId = new EffectId(definition.EffectId) }
+            : request with { EffectId = new EffectId(definition.EffectId), AttachedCreatureId = 0, AttachPoint = 0,
+                AttachedShotId = ShotId.None, CarriedVelocity = null, RemoveWithShot = false });
+        _emitters.Add(emitter);
+        SpawnDirectSprite(emitter);
+        SpawnGroupParts(emitter);
     }
 
     /// <summary>The parts of an effect with a group art (type 8; <c>0x004347E0</c>): one element of

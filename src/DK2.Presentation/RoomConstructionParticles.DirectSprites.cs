@@ -20,10 +20,12 @@ public sealed partial class RoomConstructionParticles
         && effect.MinSpeedYz == 0 && effect.MaxSpeedYz == 0;
     }
 
+    /// <summary>An effect that generates nothing and has no art is still an instance: it moves, it ages and it lights
+    /// (<c>0x00434D97</c>-<c>0x00434DDC</c>), as the Heart's mana light 242 and the end of level's 298 do.</summary>
     private static bool SupportsEffect(EffectDef effect)
     {
         return effect.GenerationType is 3 or 4 or 6 or 14 or 18
-        || HasDirectSprite(effect) || effect.GenerationType == 0 && effect.ArtResource.Type == 7;
+        || HasDirectSprite(effect) || effect.GenerationType == 0 && effect.ArtResource.Type is 0 or 7;
     }
 
     /// <summary>The parent's own sprite (<c>0x004347E0</c>'s art arm), born at the instance's point
