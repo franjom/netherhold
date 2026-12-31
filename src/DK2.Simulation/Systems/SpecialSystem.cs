@@ -531,10 +531,11 @@ public sealed class SpecialSystem : ISimulationSystem
 
     /// <summary>Special 124, <c>0x004A4980</c>: <c>SpecialReceiveImpsAmount</c> of the first worker
     /// type, on a two-tile circle round the Heart's tile centre at angles i × (0x800 / count), each
-    /// four levels up and facing <c>rand(0x800)</c> on the world stream, kicked to 214. 214
-    /// (<c>0x00481750</c>) waits for the fall to the floor, then runs 76's landing; ours has no fall
-    /// (M9) and puts each down as the hand does, as Create Imp's (ADR-0312). Its effect, message
-    /// and sound are asked by <see cref="Execute"/>.</summary>
+    /// four levels up and facing <c>rand(0x800)</c> on the world stream, kicked to 214. Native
+    /// each imp's current Z is clamped to the floor (absolute, ordinarily 4096), so 214
+    /// (<c>0x00481750</c>) runs 76's landing on the imp's next handler invocation (Q1712); ours
+    /// is floor-relative, both heights zeroed after <see cref="ImpCreationRules.Begin"/>. Its
+    /// effect, message and sound are asked by <see cref="Execute"/>.</summary>
     private static int GiveImps(SimulationContext context, PlayerId playerId)
     {
         WorldState world = context.World;
@@ -580,11 +581,14 @@ public sealed class SpecialSystem : ISimulationSystem
 
             imp.Heading = context.Rng.NextInt(0x800) & 0x7FF;
 
-            // 76's landing for a keeper's worker, as the hand's drop writes it.
-            imp.JustDropped = true;
             imp.LastTaskKind = ImpTaskKind.None;
             imp.TimerTicks = 0;
             imp.WorkerIdle = false;
+            ImpCreationRules.Begin(context, imp);
+            // Native the imp enters 214 with its current Z clamped to the floor (absolute,
+            // ordinarily 4096), so its first landing handler runs at once (Q1712). Ours is
+            // floor-relative: Begin installs the birth height, so both heights are zeroed here.
+            imp.PosZ = imp.LastPosZ = 0;
             made++;
         }
         return made;

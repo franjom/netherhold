@@ -90,11 +90,78 @@ public sealed class SpecialSystemTests
             Assert.Equal(5, c.Level);
             Assert.Equal(CreatureHealthRules.MaxHealth(db, imp, c), c.Health);
             Assert.InRange(c.Heading, 0, 0x7FF);
-            Assert.True(c.JustDropped);
+            Assert.Equal(ImpCreationRules.FallingState, c.Dk2StateId);
+            Assert.Equal(0, c.PosZ);
         });
         Assert.Equal((5 * 0x1000) + 0x800, imps[0].PosX);
         Assert.Equal((5 * 0x1000) + 0x800 - 0x2000, imps[0].PosY);
         Assert.Null(world.ObjectById(special.Id));
+    }
+
+    /// <summary>Q1712: Receive Imps' imps are floor-born in state 214, so their first landing
+    /// handler — ImpTaskSystem's sweep in the activation tick itself — runs it: one Imp Birth
+    /// Trail each, at the imp's own point, then AfterDrop. The 11 to 10 handover next sets the
+    /// one-shot look; no task is assigned before the landing.</summary>
+    [Fact]
+    public void ReceivedImpsLandOnTheActivationTickAndAskTheBirthTrailOnceEach()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        const byte keeper = PlayerIds.FirstKeeper;
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [0, 1, PlayerIds.Neutral, keeper]);
+        RoomDef heart = db.Room(RoomTypeId.DungeonHeart);
+        for (int y = 3; y < 8; y++)
+        {
+            for (int x = 3; x < 8; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), heart, keeper);
+            }
+        }
+
+        ObjectState special = world.SpawnObject(db, Dk2TerrainFixture.ReceiveImpsSpecialObjectId, PlayerIds.Neutral, 1 + world.Width);
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, 7, [new SpecialSystem(), new ImpTaskSystem()]);
+        sim.ObserveWith(sink);
+        long activation = sim.CurrentTick.Value;
+        sim.Tick(InputFrame.Of(new ActivateSpecialCommand(keeper, special.Id)));
+
+        CreatureState[] imps = [.. world.Creatures.Where(c => c.OwnerPlayerId == keeper)];
+        Assert.Equal(
+            new (int, int)[] { (5, 3), (6, 3), (7, 4), (7, 6), (6, 7), (5, 7), (4, 7), (3, 6), (3, 4), (4, 3) },
+            imps.Select(c => (c.Tile.X, c.Tile.Y)));
+        Assert.All(imps, c =>
+        {
+            Assert.Equal(ImpStates.AfterDrop, c.Dk2StateId);
+            Assert.Equal(0, c.PosZ);
+            Assert.False(c.JustDropped);
+            Assert.False(c.HasRoute);
+            Assert.Equal(-1, c.TargetTileIndex);
+            Assert.Equal(ImpTaskKind.None, c.LastTaskKind);
+        });
+
+        // The first landing handler asks the Imp Birth Trail on the activation tick itself, once
+        // per received imp, at the imp's point with the keeper's tag; only the birth effect is
+        // filtered, so the level-up 339s never match it.
+        SimEvent[] births = [.. sink.Events.Where(e => e.EffectRequest?.EffectId == ImpCreationRules.BirthEffect)];
+        Assert.All(births, e => Assert.Equal(activation, e.Tick.Value));
+        Assert.Equal(10, births.Length);
+        Assert.All(imps, imp =>
+            Assert.Contains(births, birth =>
+                birth.EffectRequest!.Value.Owner == new PlayerId(keeper)
+                && birth.EffectRequest.Value.Position.X.Raw == imp.PosX
+                && birth.EffectRequest.Value.Position.Y.Raw == imp.PosY
+                && birth.EffectRequest.Value.Position.Z.Raw == 0));
+
+        // The 11 to 10 handover sets the one-shot look before any task is selected, and the live
+        // sink shows no second trail was asked on that tick.
+        sim.Tick();
+        Assert.All(imps, c =>
+        {
+            Assert.Equal(ImpStates.TaskSelection, c.Dk2StateId);
+            Assert.True(c.JustDropped);
+            Assert.Equal(ImpTaskKind.None, c.LastTaskKind);
+            Assert.Equal(-1, c.TargetTileIndex);
+        });
+        Assert.Equal(10, sink.Events.Count(e => e.EffectRequest?.EffectId == ImpCreationRules.BirthEffect));
     }
 
     [Fact]
