@@ -187,10 +187,13 @@ public class DefeatTests
         StatePlacement.Place(goblin, state);
         goblin.UtilityNewState = CreatureStateMachine.Idle;
         goblin.LeavingDungeon = marked;
+        goblin.ActionUntilTick = 1000;
 
         sim.Tick();
 
         Assert.Equal(kept ? state : LeavingRules.ChoosingState, goblin.Dk2StateId);
+        // Only a marked one that was stopped has its action ended (0x004DADC6).
+        Assert.Equal(marked && !kept ? 0 : 1000, goblin.ActionUntilTick);
     }
 
     /// <summary>With no entrance left a fallen keeper's creature wanders, and goes on wandering.</summary>

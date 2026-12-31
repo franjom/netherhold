@@ -14,7 +14,7 @@ namespace DK2.Simulation;
 /// A slap is the writer of that vector for an ordinary object (<see cref="ObjectSlapRules"/>, Q949); an Egg keeps its
 /// own pass (<see cref="EggLaunchRules"/>).</summary>
 /// <remarks>Gravity (an object with mass above its floor, <c>0x004B7230</c>, <c>0x004B2069</c>) is built for the Bat,
-/// made in the air, and for no other: ours keeps no height for most objects, and nothing but an Egg writes an object's
+/// made in the air, and the Rat, and for no other: ours keeps no height for most objects, and nothing but an Egg writes an object's
 /// vertical vector, so the floor's vertical response (<c>0x0049CD70</c>) is not built. The temporary vector has no object writer here.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/object-drawing.md#8-furniture-eggs-and-chickens")]
 public static class ObjectPhysicsRules
@@ -39,7 +39,7 @@ public static class ObjectPhysicsRules
 
     public static void Step(SimulationContext context, ObjectState thing)
     {
-        if (thing.ObjectTypeId == BatRules.BatObjectId
+        if (thing.ObjectTypeId is RatRules.RatObjectId or BatRules.BatObjectId
             && thing.PosZ > FloorHeightRules.At(context.World, context.Database, thing.PosX, thing.PosY))
         {
             thing.PhysicalVelocityZ -= context.Database[VariableTypeId.GravityConstant] * 0x100;

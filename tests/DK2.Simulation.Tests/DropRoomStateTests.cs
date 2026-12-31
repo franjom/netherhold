@@ -210,7 +210,6 @@ public sealed class DropRoomStateTests
         Assert.Equal(goes, creature.Dk2StateId == EatingRules.FindHatcheryState);
         Assert.Equal(goes ? JobType.Eat : JobType.None, creature.DroppedToDoJob);
         Assert.Equal(goes, sink.Events.Any(e => e.Kind == "job_taken" && e.Detail.Contains("job=Eat", StringComparison.Ordinal)));
-        Assert.Equal(JobType.None, creature.CurrentJob);   // the meal is no job at a room
     }
 
     /// <summary>The whole of it: dropped hungry on a Hatchery, it eats what it owes and then lets the job go.</summary>

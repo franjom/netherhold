@@ -205,6 +205,12 @@ public static class DefeatRules
                 continue;
             }
 
+            // Only one already marked, stopped on its way, has its action ended first (0x004DADC6; not at 0x004DAE0D).
+            if (state.LeavingDungeon)
+            {
+                CreatureStateMachine.EndAction(state);
+            }
+
             CombatRules.Disengage(context.Hooks, state);
             if (LeavingRules.Start(context, state, SystemName))
             {

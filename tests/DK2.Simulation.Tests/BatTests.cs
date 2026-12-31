@@ -143,6 +143,36 @@ public class BatTests
         }
     }
 
+    /// <summary>A Graveyard's floor is lower than the ground beside it, 0x1000: a step's height 0 is raised to the floor
+    /// under it, and what stands above a lower floor falls to it. The Rat the same.</summary>
+    [Theory]
+    [InlineData(BatRules.BatObjectId)]
+    [InlineData(RatRules.RatObjectId)]
+    public void ItsHeightFollowsTheFloorItCrosses(byte animal)
+    {
+        WorldState world = World();
+        Paint(world, RoomTypeId.Graveyard, 1, 1, 3, 3);
+        for (int i = 0; i < 9; i++)
+        {
+            world.Tile(4 + (i % 3), 1 + (i / 3)).TerrainId = Dk2TerrainFixture.ClaimedPath;
+            world.Tile(4 + (i % 3), 1 + (i / 3)).OwnerPlayerId = Keeper;
+        }
+
+        ObjectState thing = world.SpawnObject(Db, animal, Keeper, world.TileIndex(new TilePos(3, 2)));
+        thing.PosZ = 0x1000;
+        var simulation = new GameSimulation(Db, world, 5, [new ObjectMovementSystem()]);
+        var heights = new HashSet<int>();
+        for (int t = 0; t < 250; t++)
+        {
+            simulation.Tick();
+            Assert.Equal(FloorHeightRules.At(world, Db, thing.PosX, thing.PosY), thing.PosZ);
+            heights.Add(thing.PosZ);
+        }
+
+        Assert.Contains(0x1000, heights);
+        Assert.Contains(heights, z => z < 0x1000);
+    }
+
     /// <summary>Process 11 as the Rat's, at the Bat's own speed, 0x3000 a second, and 300 turns of life.</summary>
     [Fact]
     public void ABatWandersItsKeepersGroundAtItsOwnSpeedAndDiesAfterThreeHundredTurns()

@@ -80,7 +80,7 @@
 #           **16 of 100, so `Leave`** — the ranges are `[0,50]` and `[50,100]`,
 #           inclusive at both ends, which is the original's own off-by-one and
 #           makes the coin toss 51/49 rather than 50/50. Leaving is a walk to
-#           the nearest portal the keeper owns (Q116), and **this map has no
+#           anybody's nearest portal (`0x00459DE0`), and **this map has no
 #           portal**, so what follows is `creature_leave_blocked ...
 #           reason=no_portal` and an angry goblin wandering the dungeon (state
 #           87, `0x00459FAC`), marked as leaving: it asks for no bed or meal
@@ -112,7 +112,7 @@
 #     and starts attacking the dungeon and its creatures." The binary since
 #     refined that: `Rebel` is not keyed on alignment at all - it tries the same
 #     portal `Leave` does and only turns the creature Good when there is none
-#     (ADR-0172). A deserter walks to the nearest portal its keeper owns and only
+#     (ADR-0172). A deserter walks to anybody's nearest portal and only
 #     goes when it arrives, which means **this map has no portal and so nobody
 #     could leave it anyway** - the whole reason the run ends with a creature
 #     still standing in the dungeon.
@@ -185,7 +185,7 @@ expect:
   - event: creature_leave_blocked
     detail: "reason=no_portal"
     because: >
-      Leaving is a walk to the nearest portal the keeper owns (Q116) and this
+      Leaving is a walk to anybody's nearest portal (0x00459DE0) and this
       map has none, which is why the run ends with an angry goblin still
       standing. Desertion that completes is a different scenario.
   - event: creature_left
