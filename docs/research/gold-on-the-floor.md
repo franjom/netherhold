@@ -153,8 +153,8 @@ hands, and by death the purse is empty unless it skipped the dying window.
 
 **Implemented:** `FloorGold.DropFrom`, called from `CreatureHealthSystem.Collapse`
 when 216 took, and from the death path, with DK2's two draws per pile (`0x1000`,
-x then y, simulation stream); each pile lies at its drawn point, on the floor at once: the fall and what its
-landing does are Q2604. A Portal disposal and Q137 are covered in [creature-leaving.md section 2](creature-leaving.md#hand-drop-entry-and-direct-call-2026-10-31).
+x then y, simulation stream); each pile lies at its drawn point, on the floor at once. DK2 lets it
+fall by gravity and does nothing more at the landing (process 31, `0x0049F7C0`); the fall is Q2604. A Portal disposal and Q137 are covered in [creature-leaving.md section 2](creature-leaving.md#hand-drop-entry-and-direct-call-2026-10-31).
 
 ## 7. Sub-tile positions and Hand landing
 
