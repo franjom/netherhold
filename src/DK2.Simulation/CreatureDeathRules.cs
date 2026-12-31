@@ -385,7 +385,8 @@ public static class CreatureDeathRules
         creature.TargetTileIndex = -1;
         creature.TargetWork = default;
         creature.TimerTicks = 0;
-        // The entries put the creature through the position setter where it stands and clear the persistent
+        // The entries put the creature through the position setter (DeathFallRules.Enter moves it off a blocked
+        // edge first; a resync, which calls only this, leaves it where it stands) and clear the persistent
         // and temporary vectors (0x00459635-0x00459658): a push or a fall in progress stops dead.
         creature.PhysicalVelocityX = creature.PhysicalVelocityY = creature.CreationVelocityZ = 0;
         if (CreaturePhysicsRules.OwnsHeight(creature))

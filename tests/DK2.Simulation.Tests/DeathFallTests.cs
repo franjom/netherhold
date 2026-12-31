@@ -16,6 +16,7 @@ public class DeathFallTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte GoblinId = Dk2TerrainFixture.GoblinCreatureId;
+    private const int Margin = 453;
     private static readonly TilePos At = new TilePos(5, 5);
 
     // Level 5 seed 1, turn 1720: DK2 logs 29 draws at Creature.cpp line 6461 from this seed when the
@@ -101,6 +102,46 @@ public class DeathFallTests
         Assert.Equal((body, velocity), (goblin.Body.Pos, goblin.Body.Vel));
         // The entries clear the persistent and temporary vectors (0x00459635-0x00459658).
         Assert.Equal((0, 0, 0), (goblin.PhysicalVelocityX, goblin.PhysicalVelocityY, goblin.CreationVelocityZ));
+    }
+
+    // 0x0048F690: nearer to an edge than half the width plus 0x80, with that side blocked, the body goes to
+    // exactly that distance; a blocked diagonal moves it on both axes. The margin is the Goblin's: 651 / 2 + 0x80.
+    [Theory]
+    [InlineData(-1, 0, 0, 0x800, Margin, 0x800)]
+    [InlineData(-1, 0, Margin - 1, 0x800, Margin, 0x800)]
+    [InlineData(-1, 0, Margin + 1, 0x800, Margin + 1, 0x800)]
+    [InlineData(1, 0, 0xFFF, 0x800, 0x1000 - Margin, 0x800)]
+    [InlineData(1, 0, 0x1000 - Margin, 0x800, 0x1000 - Margin, 0x800)]
+    [InlineData(0, -1, 0x800, 5, 0x800, Margin)]
+    [InlineData(0, 1, 0x800, 0xFF0, 0x800, 0x1000 - Margin)]
+    [InlineData(-1, 0, 0, 0, Margin, 0)]
+    [InlineData(-1, -1, 1, 2, Margin, Margin)]
+    [InlineData(1, -1, 0xFFF, 2, 0x1000 - Margin, Margin)]
+    [InlineData(-1, 1, 1, 0xFFE, Margin, 0x1000 - Margin)]
+    [InlineData(1, 1, 0xFFF, 0xFFE, 0x1000 - Margin, 0x1000 - Margin)]
+    [InlineData(1, 1, 0xFFF, 0x800, 0xFFF, 0x800)]
+    [InlineData(1, 0, 1, 0x800, 1, 0x800)]
+    public void ACreatureFelledBesideAWallIsMovedOffIt(int rockX, int rockY, int x, int y, int expectedX, int expectedY)
+    {
+        (GameSimulation sim, CreatureState goblin, _) = Setup(5, open: AllAroundBut(rockX, rockY));
+        goblin.PosX = (At.X << 12) + x;
+        goblin.PosY = (At.Y << 12) + y;
+        goblin.LastPosX = goblin.PosX - 100;
+        goblin.LastPosY = goblin.PosY - 100;
+        goblin.LastPosZ = goblin.PosZ - 100;
+        goblin.Health = 0;
+        goblin.CollapseDue = true;
+        sim.Tick();
+
+        Assert.Equal(CreatureDeathRules.FallingState, goblin.Dk2StateId);
+        Assert.Equal((expectedX, expectedY), (goblin.PosX - (At.X << 12), goblin.PosY - (At.Y << 12)));
+        // 0x00459774-0x0045978C: the previous position follows, so nothing slides across the turn.
+        Assert.Equal((goblin.PosX, goblin.PosY, goblin.PosZ), (goblin.LastPosX, goblin.LastPosY, goblin.LastPosZ));
+    }
+
+    private static (int Dx, int Dy)[] AllAroundBut(int x, int y)
+    {
+        return [.. from dy in Enumerable.Range(-1, 3) from dx in Enumerable.Range(-1, 3) where (dx, dy) != (x, y) select (dx, dy)];
     }
 
     // A diagonal is open only when its own tile and both orthogonal tiles beside it are.

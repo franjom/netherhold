@@ -17,11 +17,72 @@ public static class DeathFallRules
 {
     private const int HeadingRange = 0x800;
 
-    /// <summary>The two picks of a state-216 entry, in DK2's order: the heading, then <c>+0x102</c>.</summary>
+    /// <summary>What <c>0x0048F690</c> adds to half the width: a thirty-second of a tile.</summary>
+    private const int EdgeGap = 0x80;
+
+    /// <summary>The two picks of a state-216 entry, in DK2's order: the heading, then <c>+0x102</c>. Then the
+    /// position (<c>0x00459759</c>) and, asked again from there, the previous position (<c>0x0045976F</c>).</summary>
     public static void Enter(SimulationContext context, CreatureState creature)
     {
         creature.Heading = Pick(context, creature);
         Pick(context, creature);
+
+        (creature.PosX, creature.PosY) = OffBlockedEdges(context, creature);
+        if (CreaturePhysicsRules.OwnsHeight(creature))
+        {
+            CreaturePhysicsRules.SetHeight(context.World, context.Database, creature, creature.PosZ);
+        }
+
+        (creature.LastPosX, creature.LastPosY) = OffBlockedEdges(context, creature);
+        creature.LastPosZ = creature.PosZ;
+    }
+
+    /// <summary><c>0x0048F690</c>: where a creature lies once it is off the blocked edges of its tile. Nearer
+    /// to an edge than half its width plus <c>0x80</c>, it goes to exactly that distance when the tile beyond
+    /// is blocked, or the diagonal one past the other edge it is near. It never leaves its tile.</summary>
+    internal static (int X, int Y) OffBlockedEdges(SimulationContext context, CreatureState creature)
+    {
+        int margin = ((ushort)context.Database.CreatureById(creature.CreatureTypeId).FootprintRadius.Raw >> 1) + EdgeGap;
+        int x = creature.PosX, y = creature.PosY;
+        int sideX = NearSide(x, margin), sideY = NearSide(y, margin);
+        if (sideX == 0 && sideY == 0)
+        {
+            return (x, y);
+        }
+
+        TilePos at = creature.Tile;
+        int mode = Mode(context, context.World.TileIndex(at));
+        bool corner = sideX != 0 && sideY != 0 && Blocked(context, at.X + sideX, at.Y + sideY, mode);
+        if (sideX != 0 && (corner || Blocked(context, at.X + sideX, at.Y, mode)))
+        {
+            x = OffEdge(x, margin, sideX);
+        }
+
+        if (sideY != 0 && (corner || Blocked(context, at.X, at.Y + sideY, mode)))
+        {
+            y = OffEdge(y, margin, sideY);
+        }
+
+        return (x, y);
+    }
+
+    /// <summary>The edge of its tile a position is too near to: -1 the low one, which DK2 asks about first, 1
+    /// the high one, 0 neither.</summary>
+    private static int NearSide(int position, int margin)
+    {
+        int inTile = position & (Fp32.One - 1);
+        if (inTile < margin)
+        {
+            return -1;
+        }
+
+        return inTile > Fp32.One - margin ? 1 : 0;
+    }
+
+    private static int OffEdge(int position, int margin, int side)
+    {
+        int tile = position & ~(Fp32.One - 1);
+        return side < 0 ? tile + margin : tile + Fp32.One - margin;
     }
 
     /// <summary>State 216's handler (<c>0x00459850</c>): it waits for the action, enters 217 and steps
