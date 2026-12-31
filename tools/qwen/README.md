@@ -184,6 +184,47 @@ Prefer a new run for a final rejection or a new task. The legacy `attempt` /
 attempts. Do not copy source backups already preserved in Git or clean an interim
 blocked checkout merely to continue it. Keep one active Qwen checkout.
 
+### Compiler preflight
+
+For connected edit tasks, the optional task-profile field
+`"compiler_preflight_project": "tests/DK2.Simulation.Tests/DK2.Simulation.Tests.csproj"`
+enables compiler preparation before the first trusted validation cycle. It must
+name one literal `tests/<Name>.Tests/<Name>.Tests.csproj` owning allowed test
+paths. The controller runs only `dotnet build -c Release <project>`; neither the
+worker nor the control request supplies command arguments or test commands.
+Worker-modified build configuration is refused. Hold edits during compilation.
+
+After the worker finishes its draft, the supervisor requests a build:
+
+```powershell
+python tools/qwen/delegate.py compiler-preflight --output "$qwenOutput"
+```
+
+At most two compiler attempts are allowed across resumes, before cycle 1. A
+second failed compile terminates the task for fixer handoff; do not grant a
+third compile or another paid repair. Compiler receipts and redacted logs stay
+in the runtime. The CLI returns `compiler_errors` to the supervisor: only errors
+in the worker's edited C# files, at most 10 lines capped at 400 UTF-8 bytes each.
+For the one permitted repair, the supervisor forwards only those capped,
+redacted errors through the normal Concord channel, never the full log/receipt.
+Preflight uses the task's existing command timeout and remaining activity-backstop time; it creates or
+resets no deadline and consumes no validation cycle.
+
+A green receipt binds the exact current inputs before a `completed` baseline
+report can start validation; changed drafts require another available preflight.
+Compilation establishes no semantic validity. The supervisor reviews the green
+draft, establishes a genuine failing baseline against original production, then
+freezes tests. The existing limit of three validation cycles remains unchanged;
+`blocked` and `failed` reports still follow their normal paths.
+
+The compile gate applies only to cycle 1: a resumed task after a blocked or
+failed first cycle can run a later completed cycle without it, and preflight
+is then unavailable. Hand off that task rather than bypass compile-first
+review. Editing a green draft aborts validation instead of returning revision
+feedback; obtain another available preflight before submitting. The CLI waits only
+the configured command timeout, so a near-limit client timeout can leave a consumed
+attempt; inspect the controller receipt before retrying.
+
 ### Connected progress watchdog
 
 The connected watchdog warns after 40 read/search/native/memory lookups without

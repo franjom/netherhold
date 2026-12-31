@@ -24,6 +24,18 @@
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## Current coordination
+- Coordinator `e69aed50` released the hold: master is `8d0c38cc47bff60878827b85fbc96e7b0d541dd6`, hash/save 682. Tooling is rebased onto it and independently approved, with b47 checkpoint review finding no blockers and 88/88 adapter tests passing (64.7s); final exact-head approval and merge remain pending. Next nomination is Q1885 Rat Prison build-chain choice, provisionally 683 after core review, with no version reserved. Q1828/Q1390 were not selected for 086/087.
+- Tool contract: [compiler preflight](../../tools/qwen/README.md#compiler-preflight). Source-review evidence and 88 passing adapter tests (62.061s): `%TEMP%\qwen-compiler-preflight-proof\source-review-receipt.json`; that folder also owns `counterfactual-receipt.json` (three red/restored probes) and `live-compiler-receipt.json` (compiler exits 1 then 0, no test commands). Tooling changes no gameplay hash or accepted count.
+
+## 087 held gold
+- Q1522 SDK rejected: partial tests only, with no executed genuine baseline or production change. Fixer work for Q1522 is merged in 682. Count remains 43/100 through 085.
+- Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-087-q1522-bb0c286ddae2\run`; canonical `changes.diff` SHA-256 `67dfaba14ee765b4afb960fe46a8339583436ee0494622bfd63f9533102ecb98`. Worker child CLOSED; owned checkout/branch/admin/ref/log removed.
+
+## 086 rescue start
+- Q1940 SDK rejected after 475s: 50 reads, zero edits and zero validation cycles. Fixer work for Q1940 is merged in 682; Qwen count unchanged.
+- Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-086-q1940-eeafe5e8e5d6\run`. Owned checkout/branch/admin/ref/log removed; worker child remains stale active because closing it requires owner authority.
+
 ## 085 Receive Imps landing
 - Q1712 SDK accepted; independent premise reviewer approved the bounded fix, frozen regressions and amended worker prose. Code/protocol checkpoint `ec5da01556c5906c547e0f7b45b84778dca3f71d`, tree `cef5ce5ee8aeb13d004758d8485242495c96d692`, rebased once onto held master679 `f1016195aea8610e98886562927ebf66f39d5e47`. Hash/save680; b47 APPROVE `f2b84f8b-bf7d-49f6-9e3e-b09f7f11cf46` accepted exact head `8d9bf3d8d1b4c4683fd8691def25b680cf4f31cd`, now FF-merged; count43/100. Final Tools293 and proof23 passed. Owned worktree/branch/admin/ref/log were removed after the9156-path inventory; no push.
 - Scope: Receive Imps uses the existing creation initializer and managed zero floor; four level-ups, circle placement and heading RNG order are unchanged. Q1712 is built; the corrected constructor/Portal rationale and deferred low Q2472 are in [portal-creature-action.md](../research/portal-creature-action.md). Other gaps and confidence levels are retained.
@@ -440,8 +452,8 @@
 |083|676|Q1826; [00460FE0](../research/functions/00460FE0.md)|accepted/merged after b47 approval; owned checkout removed; count41; [state](#083-victory-without-a-body)|
 |084|678|Q1708; [00519F90](../research/functions/00519F90.md)|accepted/merged after b47 approval; owned checkout removed; count42; [state](#084-hero-party-arrival-health)|
 |085|680|Q1712; [004A4980](../research/functions/004A4980.md)|merged `8d9bf3d8d`; count43; owned cleanup complete; [state](#085-receive-imps-landing); prior Q1201 remains unselected|
-|086|slice-20|Q1828; [00461130](../research/functions/00461130.md)|candidate|
-|087|slice-12|Q1390; [00474CC0](../research/functions/00474CC0.md)|candidate|
+|086|--|Q1940 rescue start|rejected stalled; fixer merged 682; [state](#086-rescue-start)|
+|087|--|Q1522 held gold|rejected tests-only; fixer merged 682; [state](#087-held-gold)|
 |088|slice-23|Q1923; [004EDF20](../research/functions/004EDF20.md)|candidate|
 |089|slice-24|Q1304; [004F2370](../research/functions/004F2370.md)|candidate|
 |090|slice-03|Q455; [00453AC0](../research/functions/00453AC0.md)|candidate|

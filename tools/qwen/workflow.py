@@ -71,11 +71,12 @@ def compact_feedback(command, log):
     return '\n'.join(line.encode('utf-8')[:1500].decode('utf-8', errors='ignore') for line in selected)
 
 
-def validate_cycle(api, task, worktree, summary, output, cycle, allowed_ignored, checkpoint=None):
-    report = api['validate_summary'](json.loads(summary.read_text(encoding='utf-8')))
+def validate_cycle(api, task, worktree, summary, output, cycle, allowed_ignored, checkpoint=None,
+                   submitted_report=None, required_inputs=None):
+    raw_report = summary.read_bytes() if submitted_report is None else submitted_report
+    report = api['validate_summary'](json.loads(raw_report.decode('utf-8')))
     folder = output / ('cycle-' + str(cycle))
     folder.mkdir(exist_ok=False)
-    raw_report = summary.read_bytes()
     if api['redact'](raw_report.decode('utf-8')) != raw_report.decode('utf-8'):
         raise ValueError('Worker report contains a configured credential')
     (folder / 'worker-report.json').write_bytes(raw_report)
@@ -97,6 +98,8 @@ def validate_cycle(api, task, worktree, summary, output, cycle, allowed_ignored,
                'input_coverage': 'supervisor-declared' if task.get('validation_inputs') else 'all-repository-files',
                'external_inputs_attested': False, 'commands': [], 'passed': False}
     receipt['input_blobs'] = input_manifest(api, worktree, summary, task.get('validation_inputs'))
+    if required_inputs is not None and input_manifest(api, worktree, summary) != required_inputs:
+        raise ValueError('Compiled inputs changed before validation')
     feedback = []
     if report['status'] == 'completed':
         for index, command in enumerate(task.get('validation_commands', [])):
@@ -128,6 +131,105 @@ def validate_cycle(api, task, worktree, summary, output, cycle, allowed_ignored,
         receipt['passed'] = not feedback
     api['save'](folder / 'receipt.json', receipt)
     return receipt, '\n'.join(feedback), ignored_snapshot(api, worktree)
+
+
+def require_compiler_preflight(api, task, worktree, summary, state):
+    if not task.get('compiler_preflight_project'):
+        return
+    attempts = state.get('compiler_preflights', [])
+    if not attempts or not attempts[-1].get('passed'):
+        raise ValueError('Current test draft needs a passing compiler preflight before review and baseline')
+    receipt = json.loads(Path(attempts[-1]['path']).read_text(encoding='utf-8'))
+    if receipt['input_blobs'] != input_manifest(api, worktree, summary):
+        raise ValueError('Compiler preflight is stale: the draft changed before freezing')
+    return receipt['input_blobs']
+
+
+def handle_compiler_preflight(api, task, worktree, summary, output, control, state,
+                             checkpoint, remaining_seconds):
+    module = api['compiler_preflight']
+    request_path = control / module.REQUEST
+    if not request_path.exists():
+        return None
+    response = {'request_id': None, 'status': 'refused'}
+    fatal = None
+    try:
+        request = json.loads(request_path.read_text(encoding='utf-8'))
+        if not isinstance(request, dict):
+            raise ValueError('Compiler preflight request must be an object')
+        request_id = request.get('request_id')
+        response['request_id'] = request_id if isinstance(request_id, str) else None
+        if (set(request) != {'request_id', 'task_sha256'} or not isinstance(request_id, str)
+                or not re.fullmatch(r'[0-9a-f]{32}', request_id)
+                or request.get('task_sha256') != state['task_sha256']):
+            raise ValueError('Compiler preflight request may contain only its identity, never command arguments')
+        command = module.build_command(task)
+        if command is None:
+            raise ValueError('Compiler preflight is not enabled for this task')
+        if state['cycles_started'] != 0:
+            raise ValueError('Compiler preflight is refused after trusted validation starts')
+        attempts = state.setdefault('compiler_preflights', [])
+        if len(attempts) >= module.MAX_ATTEMPTS:
+            raise ValueError('Two compiler preflights exhausted')
+        project = worktree / command[-1]
+        if not project.is_file() or project.is_symlink() or not project.resolve().is_relative_to(worktree.resolve()):
+            raise ValueError('Compiler project must be a regular file inside this checkout')
+        before = snapshot(api, worktree, summary)
+        if any(not api['in_scope'](name, task['allowed_paths']) for name in before):
+            raise ValueError('Unauthorized source changes before compiler preflight')
+        if any(name.lower().endswith(('.csproj', '.props', '.targets', '.sln', '.slnx', '.rsp', '.user'))
+               or Path(name).name.lower() in ('global.json', 'nuget.config') for name in before):
+            raise ValueError('Compiler preflight cannot execute worker-modified build configuration')
+        prefix = project.parent.relative_to(worktree).as_posix() + '/'
+        changed_tests = [name for name in before if name.startswith('tests/') and name.endswith('.cs')]
+        if not changed_tests or any(not name.startswith(prefix) for name in changed_tests):
+            raise ValueError('Compiler preflight requires a draft in exactly the configured test project')
+        if ignored_snapshot(api, worktree) != state['ignored_artifact_hashes']:
+            raise ValueError('Unattested ignored artifacts before compiler preflight')
+        timeout = min(task.get('timeout_seconds', 300), remaining_seconds)
+        if timeout <= 0:
+            raise ValueError('No task time remains for compiler preflight')
+        attempt = len(attempts) + 1
+        folder = output / ('compiler-preflight-' + str(attempt))
+        folder.mkdir(exist_ok=False)
+        receipt_path = folder / 'receipt.json'
+        entry = {'attempt': attempt, 'passed': False, 'status': 'running', 'path': str(receipt_path)}
+        attempts.append(entry)
+        api['save'](output / 'workflow-state.json', state)
+        inputs = input_manifest(api, worktree, summary)
+        started = time.monotonic()
+        try:
+            code, log = api['execute'](command, worktree, timeout, api['validation_environment']())
+        except (TimeoutError, OSError) as error:
+            code, log = 124, str(error)
+        finally:
+            checkpoint(ignored_snapshot(api, worktree))
+        log = api['redact'](log)
+        seconds = round(time.monotonic() - started, 3)
+        (folder / 'compiler.log').write_text(log, encoding='utf-8')
+        if snapshot(api, worktree, summary) != before or input_manifest(api, worktree, summary) != inputs:
+            code = 1
+            fatal = 'Compiler preflight changed inputs; do not edit during compilation'
+        errors = module.error_lines(log, worktree, {p for p in before if p.endswith('.cs')})
+        receipt = {'kind': 'compiler-only', 'attempt': attempt, 'argv': command, 'exit_code': code,
+                   'seconds': seconds, 'timeout_seconds': timeout, 'input_blobs': inputs,
+                   'passed': code == 0, 'compiler_errors': errors, 'external_inputs_attested': False}
+        api['save'](receipt_path, receipt)
+        entry.update(passed=code == 0, status='passed' if code == 0 else 'failed', seconds=seconds)
+        if code and attempt == module.MAX_ATTEMPTS:
+            fatal = 'Second compiler preflight failed; hand the task to the fixer'
+        if fatal:
+            state['compiler_preflight_terminal'] = fatal
+        api['save'](output / 'workflow-state.json', state)
+        response.update(status=entry['status'], attempt=attempt, compiler_errors=errors,
+                        receipt=str(receipt_path), compiler_only=True, task_stopped=bool(fatal))
+        if fatal:
+            response['error'] = fatal
+    except (ValueError, OSError) as error:
+        response['error'] = api['redact'](str(error))
+    api['save'](control / module.RESPONSE, response)
+    request_path.unlink()
+    return fatal
 
 
 class Watchdog:
@@ -248,6 +350,8 @@ def execute_connected(api, task, worktree, summary, output, env, argv, resumed=F
     else:
         state = {'task_sha256': task_digest, 'worktree': str(worktree), 'cycles_started': 0,
                  'receipts': [], 'ignored_artifact_hashes': prior_ignored or {}}
+    if state.get('compiler_preflight_terminal'):
+        raise ValueError(state['compiler_preflight_terminal'])
     cycle_start = max(cycle_start, state['cycles_started'] + 1)
     if not 1 <= cycle_start <= 3:
         raise ValueError('Three validation cycles exhausted; supervisor must rescope the task')
@@ -284,16 +388,31 @@ def execute_connected(api, task, worktree, summary, output, env, argv, resumed=F
         process = subprocess.Popen(argv, cwd=worktree, env=env, stdout=log, stderr=subprocess.STDOUT, **kwargs)
         try:
             while process.poll() is None:
+                if (control / api['compiler_preflight'].REQUEST).exists():
+                    now = clock()
+                    remaining = min(600 - (now - guard.last_activity),
+                                    1800 - (now - guard.last_concrete_activity))
+                    fatal = handle_compiler_preflight(api, task, worktree, summary, output, control,
+                                                     state, checkpoint, remaining)
+                    if fatal:
+                        block(fatal)
+                        break
                 ready = control / 'ready.json'
                 if ready.exists():
                     cycle = json.loads(ready.read_text())['cycle']
                     if cycle != state['cycles_started'] + 1 or cycle > 3:
                         raise ValueError('Untrusted validation cycle number')
+                    submitted = summary.read_bytes()
+                    report = api['validate_summary'](json.loads(submitted.decode('utf-8')))
+                    required_inputs = None
+                    if cycle == 1 and report['status'] == 'completed':
+                        required_inputs = require_compiler_preflight(api, task, worktree, summary, state)
                     state['cycles_started'] = cycle
                     state.setdefault('cycle_receipt_paths', {})[str(cycle)] = str(control / ('cycle-' + str(cycle)) / 'receipt.json')
                     api['save'](state_path, state)
                     receipt, feedback, allowed_ignored = validate_cycle(api, task, worktree, summary, output=control,
-                        cycle=cycle, allowed_ignored=allowed_ignored, checkpoint=checkpoint)
+                        cycle=cycle, allowed_ignored=allowed_ignored, checkpoint=checkpoint,
+                        submitted_report=submitted, required_inputs=required_inputs)
                     state['receipts'].append({'cycle': cycle, 'passed': receipt['passed'], 'commands': receipt['commands'],
                                               'path': str(control / ('cycle-' + str(cycle)) / 'receipt.json')})
                     checkpoint(allowed_ignored)
@@ -347,6 +466,7 @@ def execute_connected(api, task, worktree, summary, output, env, argv, resumed=F
     blocked = (control / 'blocked.json').exists() or not state['receipts'] or not state['receipts'][-1]['passed']
     return {'exit_code': 3 if blocked else process.returncode, 'log_path': str(log_path),
             'receipts': state['receipts'], 'cycles_started': state['cycles_started'],
+            'compiler_preflights': state.get('compiler_preflights', []),
             'control': str(control), 'ignored_artifact_hashes': allowed_ignored}
 
 
