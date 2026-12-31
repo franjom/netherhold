@@ -154,6 +154,7 @@ public sealed class ScenePresenter
             FireFeet = creature.FireFeet;
             HeadFire = creature.HeadFire;
             ChairCrackle = creature.ChairCrackle;
+            Trails = creature.Trails;
             WhiteTint = creature.WhiteTint;
             FloorHeight = creature.FloorHeight;
         }
@@ -188,6 +189,8 @@ public sealed class ScenePresenter
         public bool HeadFire { get; }
         /// <summary>The seated chair victim's crackle (<see cref="ChairVictimArcs"/>), read by the scene frame each draw.</summary>
         public bool ChairCrackle { get; }
+        /// <summary>The marks of the point trails (<see cref="PointTrails"/>), read by the scene frame each draw.</summary>
+        public TrailMarks Trails { get; }
         public int FloorHeight { get; }
         public bool WhiteTint { get; }
 
@@ -218,6 +221,7 @@ public sealed class ScenePresenter
             && FireFeet == other.FireFeet
             && HeadFire == other.HeadFire
             && ChairCrackle == other.ChairCrackle
+            && Trails == other.Trails
             && FloorHeight == other.FloorHeight
             && WhiteTint == other.WhiteTint;
         }
@@ -233,7 +237,7 @@ public sealed class ScenePresenter
             Mesh, Animation, PosX, PosY, OwnerPlayerId, GoldHeld,
             HashCode.Combine(Height, MeshYaw, Pitch, Roll, PreviousPosX, PreviousPosY, PlaysAnimation,
                 HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight, Alpha)),
-            HashCode.Combine(FireFeet, FloorHeight, WhiteTint, HeadFire, ChairCrackle, AnimationPose, PreviousHeading));
+            HashCode.Combine(FireFeet, FloorHeight, WhiteTint, HeadFire, ChairCrackle, AnimationPose, PreviousHeading, Trails));
         }
     }
 

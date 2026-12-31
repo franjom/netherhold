@@ -415,6 +415,38 @@ public sealed class PossessionSessionTests
         Assert.False(rig.Session.FirstPersonMode);
     }
 
+    /// <summary>The Hand's light goes with the eye in first person (0x0043B9F3-0x0043BD71): over the camera's point at height
+    /// 0x1200, white on explored ground only; before the landing and after the move out starts it is the pick's again.</summary>
+    [InstallFact]
+    public void TheHandsLightGoesWithTheEyeInFirstPerson()
+    {
+        Rig rig = Level1(withOrdinaryCamera: true);
+        rig.Frame();
+        Assert.False(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, rig.Session, false, out _));
+        rig.Frame(3000);
+        rig.Frame();
+        rig.World.Tile(rig.Me.Tile).SetExploredBy(Viewer);
+        Assert.True(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, rig.Session, false, out ClassicPointLight? light));
+        Assert.Equal(new Vector3(rig.Session.View.X / 4096f, 0x1200 / 4096f, -rig.Session.View.Y / 4096f), light!.Value.Position);
+        Assert.Equal((511 / 255f, 255 / 128f, 1.75f), (light.Value.Colour.X, light.Value.Intensity, light.Value.Radius));
+
+        Vector3 before = light.Value.Position;
+        for (int i = 0; i < 20; i++)
+        {
+            rig.Frame(held: [GameAction.ScrollUp]);
+        }
+
+        Assert.True(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, rig.Session, false, out light));
+        Assert.Equal(rig.Session.View.X / 4096f, light!.Value.Position.X);
+        Assert.NotEqual(before, light.Value.Position);
+
+        rig.Me.Possessed = false;
+        rig.World.Player(Viewer).PossessedCreatureId = 0;
+        rig.Frame();
+        Assert.False(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, rig.Session, false, out _));
+        Assert.False(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, null, false, out _));
+    }
+
     [InstallFact]
     public void WithoutAnOrdinaryCameraTheViewCutsAndTheKeysAct()
     {

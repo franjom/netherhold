@@ -132,8 +132,52 @@ public sealed class PossessionForegroundTests
     [Fact]
     public void ScreenMeshUsesAuthoredXyAtTheScreenCentreWithWidthDerivedScale()
     {
-        Assert.Equal(new Vector2(1050, 1100), PossessionForeground.Project(new Vector3(.1f, .7f, -.2f), 1600, 1200));
+        Assert.Equal(new Vector2(1050, 1100), PossessionForeground.Project(new Vector3(.1f, 0, -.2f), 1600, 1200));
         Assert.Equal(new Vector2(1260, 1140), PossessionForeground.Project(new Vector3(.1f, 0, -.2f), 1920, 1080));
+    }
+
+    /// <summary>Q2416: x and y are divided by one and the model's z (<c>0x005787A7</c>), which is the render frame's -y.</summary>
+    [Theory]
+    [InlineData(.5f, 1300, 1600)] // half as near: twice as far out
+    [InlineData(-1f, 925, 850)]
+    public void AStreakNearerTheEyeIsLargerOnTheScreen(float up, float x, float y)
+    {
+        Assert.Equal(new Vector2(x, y), PossessionForeground.Project(new Vector3(.1f, up, -.2f), 1600, 1200));
+    }
+
+    /// <summary>Q2417: three clips author every face twice, once each way round, and add their colour; DK2 drops the one that
+    /// turns away (<c>0x0058BA43</c>).</summary>
+    [InstallTheory]
+    [InlineData(PossessionForegroundKind.ClawSlash)]
+    [InlineData(PossessionForegroundKind.MistressSlash)]
+    [InlineData(PossessionForegroundKind.Hypnotise)]
+    [InlineData(PossessionForegroundKind.SwordSlash)]
+    public void NoFaceOfAStreakIsDrawnTwice(PossessionForegroundKind kind)
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, database);
+        for (int at = 0; at <= 1000; at += 100)
+        {
+            var foreground = new PossessionForeground();
+            foreground.Begin(kind, 22, 0);
+            foreground.Sample(at);
+            var frame = new HudFrame();
+            foreground.Build(art, 640, 480, at, frame);
+            var faces = new HashSet<string>();
+            foreach (HudDraw draw in frame.Draws.ToArray().Where(d => d.Kind == HudDrawKind.Triangles))
+            {
+                HudVertex[] corners = frame.Vertices(draw).ToArray();
+                Assert.NotEmpty(corners);
+                for (int i = 0; i < corners.Length; i += 3)
+                {
+                    HudVertex a = corners[i], b = corners[i + 1], c = corners[i + 2];
+                    float cross = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
+                    Assert.True(cross >= 0);
+                    string face = draw.Image.Path + string.Join(";", new[] { a, b, c }.Select(v => $"{v.X},{v.Y}").Order());
+                    Assert.True(cross == 0 || faces.Add(face), $"{kind} at {at}: {face}");
+                }
+            }
+        }
     }
 
     [Fact]

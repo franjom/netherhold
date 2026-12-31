@@ -99,6 +99,7 @@ public partial class WorldScene : ISceneFrameHost
         in ResolvedAsset animation)
     {
         _frame.Remove(new CreatureId(creatureId), keepHead: true);
+        _trails.Forget(new CreatureId(creatureId));
         if (Model(mesh, lastFrame: false) is not ModelMesh model)
         {
             RemoveCreature(creatureId, keepHead: true);
@@ -128,6 +129,7 @@ public partial class WorldScene : ISceneFrameHost
         }
 
         _frame.Remove(new CreatureId(creatureId), keepHead);
+        _trails.Forget(new CreatureId(creatureId));
     }
 
     /// <summary>With the install, a creature it has no model for draws nothing, as an object

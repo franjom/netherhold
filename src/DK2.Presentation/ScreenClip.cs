@@ -50,7 +50,14 @@ public sealed class ScreenClip
         return new Vector3(render.X, -render.Z, -render.Y);
     }
 
-    /// <summary>Adds the projected triangles, one draw for each run that shares a material, in depth order;
+    /// <summary>DK2's triangle sink (<c>0x0058BA0E</c>-<c>0x0058BA43</c>, a clipped triangle's pieces too) drops one whose screen
+    /// cross product is negative, y down.</summary>
+    public static bool Faces(in HudVertex a, in HudVertex b, in HudVertex c)
+    {
+        return ((b.X - a.X) * (c.Y - a.Y)) - ((b.Y - a.Y) * (c.X - a.X)) >= 0;
+    }
+
+    /// <summary>Adds the projected triangles that face the viewer, one draw for each run that shares a material, in depth order;
     /// <paramref name="uniqueSkin"/> draws them in the unique skin (<see cref="UniqueCreatureSkin"/>).</summary>
     public void Draw(HudFrame frame, bool uniqueSkin = false)
     {
@@ -109,8 +116,18 @@ public sealed class ScreenClip
                 int index = indices[first + corner];
                 Vector3 at = Positions[index];
                 Vector2 uv = uvs[index];
-                _run[vertices++] = new HudVertex(at.X, at.Y, uv.X, uv.Y);
+                _run[vertices + corner] = new HudVertex(at.X, at.Y, uv.X, uv.Y);
             }
+
+            if (Faces(_run[vertices], _run[vertices + 1], _run[vertices + 2]))
+            {
+                vertices += 3;
+            }
+        }
+
+        if (vertices == 0)
+        {
+            return;
         }
 
         string texture = material.TextureNames[0];

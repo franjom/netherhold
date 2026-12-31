@@ -5,6 +5,7 @@
 using System.Numerics;
 using DK2.Art;
 using DK2.Assets;
+using DK2.Art.Kmf;
 using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
@@ -134,6 +135,33 @@ public sealed class HeldCreatureDangleTests
         var later = new HudFrame();
         dangle.Build(art, world, db, Keeper, 800, 600, 1200, 1f, 500, later);
         Assert.NotEqual(frame.Vertices(draws[0]).ToArray(), later.Vertices(later.Draws.ToArray()[0]).ToArray());
+    }
+
+    [InstallFact]
+    public void NoFaceTurnedAwayIsDrawn()
+    {
+        (GameDatabase? db, WorldState? world, CreatureState? goblin) = PressFixture.Goblin();
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, db);
+        goblin.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
+        var frame = new HudFrame();
+        new HeldCreatureDangle().Build(art, world, db, Keeper, 800, 600, 1200, 1f, 0, frame);
+        int faces = 0;
+        foreach (HudDraw draw in frame.Draws)
+        {
+            ReadOnlySpan<HudVertex> corners = frame.Vertices(draw);
+            for (int i = 0; i < corners.Length; i += 3, faces++)
+            {
+                HudVertex a = corners[i], b = corners[i + 1], c = corners[i + 2];
+                Assert.True(((b.X - a.X) * (c.Y - a.Y)) - ((b.Y - a.Y) * (c.X - a.X)) >= 0);
+            }
+        }
+
+        // The side towards the eye is there: about half the mesh.
+        Assert.True(art.TryResolve(AssetRef.ForCreature("Goblin", AssetKind.Animation, HeldCreatureDangle.Animation), out ResolvedAsset asset));
+        Assert.True(art.TryLoadModel(asset, out KmfModel model));
+        int all = new RenderAnimation(model).Mesh.Triangles.Sum(indices => indices.Length / 3);
+        Assert.InRange(faces, all / 3, all * 2 / 3);
     }
 
     [InstallFact]

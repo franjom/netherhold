@@ -345,6 +345,7 @@ public partial class WorldScene
         _phaseStart = GC.GetAllocatedBytesForCurrentThread();
         PresentEffects();
         BeginLightning();
+        _trails.BeginFrame(_frameMilliseconds);
         _frame.Draw(tick, fraction);
         _drawn = null;
         _flames?.Draw(_frameMilliseconds);
@@ -371,6 +372,7 @@ public partial class WorldScene
         long started = System.Diagnostics.Stopwatch.GetTimestamp(), allocated = GC.GetAllocatedBytesForCurrentThread();
         DrawEffects();
         DrawLightning();
+        DrawTrailItems();
         started = ItemTime(ItemStep.Effects, started);
         _flames?.AddItems();
         if (PreviewPose.HasValue)
@@ -651,14 +653,15 @@ public partial class WorldScene
     }
 
     /// <summary>What the hover overlay asks of one model this frame: the gold texture swap, and the red pass over its
-    /// materials made from opaque and from blended KMF ones (<see cref="HoverOverlayPlan.Submesh"/>).</summary>
-    private readonly record struct HoverLooks(bool Swap, bool RedOpaque, bool RedBlended)
+    /// materials made from opaque and from blended KMF ones (<see cref="HoverOverlayPlan.Submesh"/>), and the full light of
+    /// the thing the Hand is over (<see cref="ModelInstanceLook.Hovered"/>), which a burning creature does not get.</summary>
+    private readonly record struct HoverLooks(bool Swap, bool RedOpaque, bool RedBlended, bool FullLight)
     {
         public bool Any
         {
             get
             {
-                return Swap || RedOpaque || RedBlended;
+                return Swap || RedOpaque || RedBlended || FullLight;
             }
         }
 
@@ -666,7 +669,8 @@ public partial class WorldScene
         /// (<see cref="HoverOverlayPlan"/>), so the two never ask for the same material.</summary>
         public HoverLooks With(HoverLooks other)
         {
-            return new HoverLooks(Swap || other.Swap, RedOpaque || other.RedOpaque, RedBlended || other.RedBlended);
+            return new HoverLooks(Swap || other.Swap, RedOpaque || other.RedOpaque, RedBlended || other.RedBlended,
+                FullLight || other.FullLight);
         }
     }
 
@@ -1121,8 +1125,7 @@ public partial class WorldScene
                 if (Hover.Swap && pass.Submesh < _shown.Model.Materials.Count
                     && ObjectMaterialLook.HoverTwin(_shown.Model.Materials[pass.Submesh]) is ObjectMaterialLook twin)
                 {
-                    look = twin with { QueueOffset = 0 };
-                    own = false;
+                    look = instance.Shape(twin with { QueueOffset = 0 });
                 }
                 bool alphaBlended = look.Blend == KmfBlend.AlphaBlend;
                 _alphaBlended |= alphaBlended;
@@ -1145,10 +1148,12 @@ public partial class WorldScene
             _appliedHover = Hover;
         }
 
-        /// <summary>The drawn thing's instance uniforms (Shaders/World.gdshaderinc) from <paramref name="instance"/>, each
-        /// written only when it changed.</summary>
-        private void SetInstanceLook(in ModelInstanceLook instance)
+        /// <summary>The drawn thing's instance uniforms (Shaders/World.gdshaderinc) from <paramref name="own"/>, white-tinted
+        /// under the Hand's hover, each written only when it changed.</summary>
+        private void SetInstanceLook(in ModelInstanceLook own)
         {
+            _own = own;
+            ModelInstanceLook instance = own.Hovered(Hover.FullLight);
             if (instance.Tint != _instance.Tint)
             {
                 Node.SetInstanceShaderParameter(TintParameter, ToGodot(instance.Tint));
@@ -1196,6 +1201,8 @@ public partial class WorldScene
         }
 
         private ModelInstanceLook _effectLook = ModelInstanceLook.None;
+        // The slot's own look, and the look its uniforms hold (the own one, or white under the hover).
+        private ModelInstanceLook _own = ModelInstanceLook.None;
         private ModelInstanceLook _instance = ModelInstanceLook.None;
         private Vector2 _red;
         // Whether a surface is alpha-blended: its red draws as a next pass, which a material change brings.
@@ -1232,6 +1239,7 @@ public partial class WorldScene
             }
             else
             {
+                SetInstanceLook(_own);
                 SetRed(Hover);
                 _appliedHover = Hover;
             }

@@ -302,6 +302,9 @@ public readonly struct CreatureView
     /// (<see cref="ChairVictimArcs"/>), beside any lightning strike's crackle.</summary>
     public bool ChairCrackle { get; init; }
 
+    /// <summary>What the creature's clip marks for its point trails when it is installed (<see cref="PointTrails"/>).</summary>
+    public TrailMarks Trails { get; init; }
+
     /// <summary>Drawn with a white tint (RenderInfo <c>+0x48..+0x4A</c> = 255): <c>Creature_Construct</c> (<c>0x0048797B</c>) gives
     /// every creature white and <c>Creature_UpdateTimedEffects</c> sets it to black each turn (<c>0x0048E649</c>), but skips
     /// an IsHorny kind (<c>0x0048E187</c>), so only the Horned Reaper keeps it: its draw words start at full light
@@ -555,6 +558,8 @@ public sealed partial class WorldView
     private readonly Dictionary<byte, AssetRef> _creatureMeshes = [];
     private readonly Dictionary<byte, AssetRef> _creatureCorpses = [];
     private readonly Dictionary<byte, Dictionary<string, AssetRef>> _creatureAnimations = [];
+    private readonly Dictionary<byte, AssetRef> _meleePreviews = [];
+    private readonly CreatureTrailMarks _trailMarks;
     private readonly Dictionary<int, (CreatureState Creature, GameTick JoiningTick, GameTick? ExitTick)> _portalPoses = [];
     private readonly List<int> _stalePortalPoseIds = [];
     private WorldState? _portalPoseWorld;
@@ -658,7 +663,10 @@ public sealed partial class WorldView
             }
 
             _creatureAnimations[entry.Key] = animations;
+            _meleePreviews[entry.Key] = AssetRef.ForCreature(entry.Value.Name, AssetKind.Animation, AssetCatalogue.CreaturePreviewAnimation(5));
         }
+
+        _trailMarks = new CreatureTrailMarks(database);
 
         _batArt = database.Objects.TryGetValue(BatId, out ObjectDef? bat) ? AssetRef.ForObject(bat.Name, AssetKind.Mesh) : null;
         _chickenArt = database.Objects.TryGetValue(ChickenId, out ObjectDef? chicken)
@@ -2420,9 +2428,16 @@ public sealed partial class WorldView
                 FireFeet = HornyFireFeet.KindOf(creature, definition, _database.TerrainById(world.Tile(position).TerrainId)),
                 HeadFire = FireyHead.CreatureBurns(creature),
                 ChairCrackle = ChairVictimArcs.Shows(creature),
+                Trails = _trailMarks.Of(creature, definition, IsClip(creature, animation, "fighting") || animation == _meleePreviews[creature.CreatureTypeId],
+                    IsClip(creature, animation, "casting"), world.CurrentTick),
                 FloorHeight = FloorHeightRules.At(world, _database, creature.PosX, creature.PosY),
             };
         }
+    }
+
+    private bool IsClip(CreatureState creature, AssetRef animation, string clip)
+    {
+        return animation == _creatureAnimations[creature.CreatureTypeId][clip];
     }
 
     /// <summary>Objects attached through the native drag slot share art 19 with bodies (0x0048BE50).

@@ -113,9 +113,13 @@ public sealed class PossessionForeground
         return sample;
     }
 
+    /// <summary>A model point on the screen, in perspective (<c>0x0057879A</c>-<c>0x005787CC</c>): x and y are divided by one
+    /// and the model's own z (<see cref="ScreenClip.ToDk2"/>), which grows away from the eye.</summary>
     public static Vector2 Project(Vector3 renderPosition, int width, int height)
     {
-        return new Vector2(width / 2 + renderPosition.X * (width * 1000 / 640), height / 2 - renderPosition.Z * (width * 1000 / 640));
+        Vector3 point = ScreenClip.ToDk2(renderPosition);
+        float scale = width * 1000 / 640 * (1f / (1f + point.Z));
+        return new Vector2(width / 2 + point.X * scale, height / 2 + point.Y * scale);
     }
 
     public void Build(InstallArtProvider art, int width, int height, long milliseconds, HudFrame frame)
@@ -152,16 +156,32 @@ public sealed class PossessionForeground
                 clip.Triangles = new HudVertex[indices.Length];
             }
 
-            for (int i = 0; i < indices.Length; i++)
+            int kept = 0;
+            for (int i = 0; i + 2 < indices.Length; i += 3)
             {
-                int index = indices[i];
-                Vector2 xy = Project(clip.Positions[index], width, height), uv = clip.Animation.Mesh.Uvs[index];
-                clip.Triangles[i] = new HudVertex(xy.X, xy.Y, uv.X, uv.Y);
+                for (int corner = 0; corner < 3; corner++)
+                {
+                    int index = indices[i + corner];
+                    Vector2 xy = Project(clip.Positions[index], width, height), uv = clip.Animation.Mesh.Uvs[index];
+                    clip.Triangles[kept + corner] = new HudVertex(xy.X, xy.Y, uv.X, uv.Y);
+                }
+
+                // Several clips author each face twice, once each way round; only one of the two is drawn.
+                if (ScreenClip.Faces(clip.Triangles[kept], clip.Triangles[kept + 1], clip.Triangles[kept + 2]))
+                {
+                    kept += 3;
+                }
             }
+
+            if (kept == 0)
+            {
+                continue;
+            }
+
             int textureFrame = Math.Clamp((int)(texture.TextureNames.Count * sample.Phase), 0, texture.TextureNames.Count - 1);
             byte color = sample.Brightness;
             // The native type6 path consumes RGB, not the fourth fade byte.
-            frame.AddTriangles(new HudImage(texture.TextureNames[textureFrame]), clip.Triangles.AsSpan(0, indices.Length),
+            frame.AddTriangles(new HudImage(texture.TextureNames[textureFrame]), clip.Triangles.AsSpan(0, kept),
                 new HudColor(color, color, color, 255), texture.Blend == KmfBlend.Additive ? HudBlend.Additive : HudBlend.Alpha);
         }
     }

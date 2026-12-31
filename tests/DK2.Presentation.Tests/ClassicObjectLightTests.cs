@@ -129,6 +129,10 @@ public class ClassicObjectLightTests
         Assert.Null(ClassicPointLight.FromHand(0.5f, 6, raised: false, explored: true, 16, 16));
         Assert.Null(ClassicPointLight.FromHand(5, 15.5f, raised: false, explored: true, 16, 16));
         Assert.NotNull(ClassicPointLight.FromHand(14.5f, 1.5f, raised: false, explored: true, 16, 16));
+        // In first person the same lamp hangs lower, over the camera's point (0x0043BA47), black in the same places.
+        Assert.Equal(hand.Position with { Y = 1.125f }, ClassicPointLight.FromFirstPerson(5.25f, 5.5f, explored: true, 16, 16)!.Value.Position);
+        Assert.Null(ClassicPointLight.FromFirstPerson(5.25f, 5.5f, explored: false, 16, 16));
+        Assert.Null(ClassicPointLight.FromFirstPerson(5.25f, 15.5f, explored: true, 16, 16));
 
         var cache = new ClassicWorldLightCache(16, 16);
         var tile = new TilePos(5, 5);

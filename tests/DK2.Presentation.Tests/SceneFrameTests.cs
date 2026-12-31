@@ -24,6 +24,7 @@ public class SceneFrameTests
         public bool TakesGemSparkles { get; set; } = true;
         public long Clock;
         public RenderEuler LastTurn;
+        public readonly List<int> Trails = [];
 
         private void Log(string call)
         {
@@ -76,6 +77,11 @@ public class SceneFrameTests
         public void DrawCrackle(CreatureId creature, in CreatureView pose, GameTick tick)
         {
             Log($"crackle {creature.Value} {tick.Value}");
+        }
+
+        public void DrawTrails(CreatureId creature, in CreatureView pose)
+        {
+            Trails.Add(creature.Value);
         }
 
         public bool TryGetControlPoint(CreatureId creature, uint point, out Vector3 render)
@@ -262,6 +268,20 @@ public class SceneFrameTests
             "point 4 5000", "point 4 8000", "point 4 0", "point 4 10001", "clock 0", "sparkle 16384 24576 4096", "objects 8 0.5", "torches",
         ], host.Calls);
         Assert.Equal(2.125, frame.DrawSeconds);
+    }
+
+    [Fact]
+    public void EveryDrawnCreatureButTheHiddenOneIsAskedForItsTrails()
+    {
+        RecordingHost host = Staged();
+        var frame = new SceneFrame(host) { HiddenCreature = new CreatureId(4) };
+        foreach (CreatureView pose in Cast)
+        {
+            frame.Add(new CreatureId(pose.Id), pose);
+        }
+
+        frame.Draw(new GameTick(8), .5f);
+        Assert.Equal(Cast.Select(pose => pose.Id).Where(id => id != 4 && !host.WithoutModel.Contains(id)), host.Trails);
     }
 
     [Fact]

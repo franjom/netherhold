@@ -1085,8 +1085,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         {
             _world!.PlaceCamera();
         }
-        // The pick is last frame's. Resolve the new hover after drawing the HUD.
+        // The pick is last frame's. Resolve the new hover after drawing the HUD. In first person the light is at the eye.
         started = PartStamp();
+        if (HoverCursorResolver.TryFirstPersonLight(_simulation!.World, _viewer, _possession, cheapLighting: false, out ClassicPointLight? eye))
+        {
+            _handLight = eye;
+        }
+
         _world!.SetHandLight(_handLight);
         _world!.FinishFrame();
         PartSpent(FrameTelemetryPart.Lights, started);

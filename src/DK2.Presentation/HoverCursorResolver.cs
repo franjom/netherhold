@@ -127,8 +127,8 @@ public sealed class HoverCursorResolver
     }
 
     /// <summary>The Hand's light at <paramref name="point"/> (map x, y) for the hover <paramref name="hit"/>: raised over anything
-    /// but a tile, black over an unexplored tile. The possession and follow arms (height 0x1200) and the player gates are not
-    /// modelled.</summary>
+    /// but a tile, black over an unexplored tile. First person has its own arm (<see cref="TryFirstPersonLight"/>); the
+    /// player gates are not modelled.</summary>
     public static ClassicPointLight? HandLight(WorldState world, PlayerId viewer, in WorldHoverHit hit, Vector2 point,
         bool cheapLighting)
     {
@@ -140,6 +140,29 @@ public sealed class HoverCursorResolver
         bool explored = !world.FogOfWarEnabled || world.Tile(hit.Tile).IsExploredBy(viewer);
         return ClassicPointLight.FromHand(point.X, point.Y, hit.Kind != WorldHoverKind.Tile, explored, world.Width, world.Height,
             cheapLighting);
+    }
+
+    /// <summary>The Hand's light goes with the eye while the camera is in first person
+    /// (<see cref="ClassicPointLight.FromFirstPerson"/>); false in any other view, where it follows the pick.</summary>
+    public static bool TryFirstPersonLight(WorldState world, PlayerId viewer, PossessionSession? possession, bool cheapLighting,
+        out ClassicPointLight? light)
+    {
+        if (world is null)
+        {
+            throw new ArgumentNullException(nameof(world));
+        }
+
+        light = null;
+        if (possession is not { FirstPersonMode: true })
+        {
+            return false;
+        }
+
+        float x = possession.View.X / (float)Fp32.One, y = possession.View.Y / (float)Fp32.One;
+        var tile = new TilePos((int)MathF.Floor(x), (int)MathF.Floor(y));
+        bool explored = !world.FogOfWarEnabled || (world.Contains(tile) && world.Tile(tile).IsExploredBy(viewer));
+        light = ClassicPointLight.FromFirstPerson(x, y, explored, world.Width, world.Height, cheapLighting);
+        return true;
     }
 
     /// <summary>A world click posted <paramref name="command"/>: a cast plays the cast hand unless the hover refused it. DK2's

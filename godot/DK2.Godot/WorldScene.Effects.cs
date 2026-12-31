@@ -426,6 +426,7 @@ public partial class WorldScene : ISimulationEventSink
         // The draws first: they hold the sheets' materials and the quad.
         FreeItems();
         FreeLightning();
+        FreeTrails();
         FreeFlowers();
         foreach (EffectSpriteBatch? batch in _effectBatches.Values)
         {

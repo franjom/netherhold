@@ -43,6 +43,11 @@ public interface ISceneFrameHost
     /// chair victim's (<see cref="CreatureView.ChairCrackle"/>).</summary>
     void DrawCrackle(CreatureId creature, in CreatureView pose, GameTick tick);
 
+    /// <summary>The ribbons behind the creature's points (<see cref="PointTrails"/>); not asked for a hidden creature.</summary>
+    void DrawTrails(CreatureId creature, in CreatureView pose)
+    {
+    }
+
     /// <summary>The drawn clip's tagged point in the renderers' frame (<see cref="RenderWorld"/>); false without a clip
     /// or without that point.</summary>
     bool TryGetControlPoint(CreatureId creature, uint point, out Vector3 render);
@@ -218,6 +223,11 @@ public sealed class SceneFrame
             if (pose.FireFeet != FireFeetKind.None && _host.TakesGemSparkles && _fireFeet.TryPass(creature, _host.EffectClock()))
             {
                 HornyFireFeet.Emit(_host, creature, pose, _fireFeetPoints);
+            }
+
+            if (creature != HiddenCreature)
+            {
+                _host.DrawTrails(creature, pose);
             }
         }
         _host.DrawObjects(tick, fraction);

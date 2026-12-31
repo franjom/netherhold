@@ -112,6 +112,19 @@ public readonly record struct ClassicPointLight
     public static ClassicPointLight? FromHand(float x, float y, bool raised, bool explored, int mapWidth, int mapHeight,
         bool cheapLighting = false)
     {
+        return HandAt(x, y, raised ? 0x1E00 : 0x1C00, explored, mapWidth, mapHeight, cheapLighting);
+    }
+
+    /// <summary>The Hand's light while the camera is in first person (mode 2): the same light at the camera's point and
+    /// height <c>0x1200</c> (<c>0x0043B9F3</c>-<c>0x0043BA47</c>), black where <see cref="FromHand"/> is.</summary>
+    public static ClassicPointLight? FromFirstPerson(float x, float y, bool explored, int mapWidth, int mapHeight,
+        bool cheapLighting = false)
+    {
+        return HandAt(x, y, 0x1200, explored, mapWidth, mapHeight, cheapLighting);
+    }
+
+    private static ClassicPointLight? HandAt(float x, float y, int height, bool explored, int mapWidth, int mapHeight, bool cheapLighting)
+    {
         int tileX = (int)Math.Floor(x), tileY = (int)Math.Floor(y);
         if (!explored || tileX <= 0 || tileY <= 0 || tileX >= mapWidth - 1 || tileY >= mapHeight - 1)
         {
@@ -119,7 +132,7 @@ public readonly record struct ClassicPointLight
         }
 
         const float channel = 511 / 255f;
-        return new ClassicPointLight(new Vector3(x, (raised ? 0x1E00 : 0x1C00) / (float)Fp32.One, -y),
+        return new ClassicPointLight(new Vector3(x, height / (float)Fp32.One, -y),
             new Vector3(channel, channel, channel), intensity: 255 / 128f, radius: 0x1C00 / (float)Fp32.One,
             cheapLighting ? ClassicLightFlags.CheapObject : ClassicLightFlags.NormalObject);
     }

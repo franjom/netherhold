@@ -118,7 +118,19 @@ public partial class WorldScene : IHoverPickScene
     /// <see cref="CommitHoverOverlay"/> until the next frame asks again.</summary>
     public void DrawHoverOverlay(WorldHoverHit hit, bool coversBlended = false)
     {
-        if (!HoverOverlayPlan.Overlays(hit.Kind) || !_hoverOverlay.TryBegin(hit, coversBlended, out HoverOverlayDraw plan))
+        DrawOverlay(hit, coversBlended, hovered: true);
+    }
+
+    // The hovered thing also draws at full light, one already red from burning included; a burning one alone does not.
+    private void DrawOverlay(WorldHoverHit hit, bool coversBlended, bool hovered)
+    {
+        if (!HoverOverlayPlan.Overlays(hit.Kind))
+        {
+            return;
+        }
+
+        bool draws = _hoverOverlay.TryBegin(hit, coversBlended, out HoverOverlayDraw plan);
+        if (!draws && !hovered)
         {
             return;
         }
@@ -136,14 +148,17 @@ public partial class WorldScene : IHoverPickScene
         }
 
         bool swap = hit.Kind == WorldHoverKind.Object && HoverOverlayPlan.Swaps(plan, slot.Pose.HoverTexture);
-        slot.Hover = slot.Hover.With(new HoverLooks(swap, HoverOverlayPlan.Submesh(plan, false, blended: false).Red,
-            HoverOverlayPlan.Submesh(plan, false, blended: true).Red));
+        slot.Hover = slot.Hover.With(new HoverLooks(swap, draws && HoverOverlayPlan.Submesh(plan, false, blended: false).Red,
+            draws && HoverOverlayPlan.Submesh(plan, false, blended: true).Red, FullLight: hovered));
         if (!_hoverSlots.Contains(slot))
         {
             _hoverSlots.Add(slot);
         }
 
-        _hoverOverlay.Drawn(plan);
+        if (draws)
+        {
+            _hoverOverlay.Drawn(plan);
+        }
     }
 
     /// <summary>Shows the frame's hover looks on each model whose looks changed, after every <see cref="DrawHoverOverlay"/>
@@ -174,6 +189,6 @@ public partial class WorldScene : IHoverPickScene
     // Apply the hover overlay's red pass to burning creatures.
     void ISceneFrameHost.DrawBurningRed(CreatureId creature, in CreatureView pose)
     {
-        DrawHoverOverlay(new WorldHoverHit(WorldHoverKind.Creature, pose.Tile, creature.Value));
+        DrawOverlay(new WorldHoverHit(WorldHoverKind.Creature, pose.Tile, creature.Value), coversBlended: false, hovered: false);
     }
 }

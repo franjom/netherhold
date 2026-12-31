@@ -67,6 +67,22 @@ public sealed class ModelInstanceLookTests
         Assert.Equal(ModelInstanceLook.None, ModelInstanceLook.Structure(128, plan: true));
     }
 
+    /// <summary>The hovered thing's tint is 255, 255, 255 for its draw (0x0043BF31-0x0043BF39) and its own again after
+    /// (0x0043C194): a creature with none, an object at its room's tint, a built door at 0x80, each at its own fade.</summary>
+    [Fact]
+    public void AHoveredThingIsAtFullLightWhateverItsOwnTintAndKeepsItsFade()
+    {
+        foreach (ModelInstanceLook own in new[]
+        {
+            ModelInstanceLook.Creature(255), ModelInstanceLook.Creature(90), ModelInstanceLook.Object(Tints[1], 200),
+            ModelInstanceLook.Structure(128, plan: false), ModelInstanceLook.Structure(0, plan: false),
+        })
+        {
+            Assert.Equal(new ModelInstanceLook(Vector3.One, own.Alpha, own.FadeMode), own.Hovered(true));
+            Assert.Equal(own, own.Hovered(false));
+        }
+    }
+
     [Fact]
     public void TheEnvironmentPassDrawsOnlyWhileUnfaded()
     {

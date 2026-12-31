@@ -42,6 +42,13 @@ public readonly record struct ModelInstanceLook(Vector3 Tint, float Alpha, Model
         return plan ? None : new ModelInstanceLook(ObjectMaterialLook.InstanceTintLight(instanceTint, instanceTint, instanceTint), 1f);
     }
 
+    /// <summary>This instance under the Hand's hover: DK2 paints the hovered thing's tint white for its one draw
+    /// (<c>0x0043BF31</c>-<c>0x0043BF39</c>, put back at <c>0x0043C194</c>), whatever tint it had, and leaves its fade.</summary>
+    public ModelInstanceLook Hovered(bool hovered)
+    {
+        return hovered ? this with { Tint = Vector3.One } : this;
+    }
+
     /// <summary>Whether the model fades: its looks blend (<see cref="Shape"/>).</summary>
     public bool Faded
     {
