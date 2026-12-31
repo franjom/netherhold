@@ -1,4 +1,4 @@
-# Qwen reviewer-fix implementation plan
+﻿# Qwen reviewer-fix implementation plan
 
 > Execute sequentially through delegate-qwen; no parallel Qwen implementation.
 
@@ -24,6 +24,12 @@
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## 080 payday, pit and lava baseline
+- SDK rejected after3/3 cycles; no production implementation, accepted count40/100. Cycles1/2 Simulation did not compile (IDE0007 then IDE0008); Water each ran6pass/1intended red. Cycle3 ran Simulation62pass/2intended reds and Water6pass/1intended red. The required original-rule baseline was established only after the budget was exhausted; no reset, extra validation or retry under another ordinal.
+- Canonical runtime `C:\Users\franj\AppData\Local\Temp\qwen-batch100-080-rules-f49bc1e5d5fa\run` retains `changes.diff`, `result.json` and all cycle receipts. Patch SHA-256 `43303a41b1b6461bdbf3b6be138bd27bc7485515180a6367d9beffb3b47a4b06`; only the three test files changed against base `041f87d512f72a2214e978a438b7fde6d6d12807`.
+- Coordinator `ceca51c6-14fe-4d55-8eca-c0137a4a3732` assigns Q1480/Q1852/Q1959 to the fixer, who may reuse that patch;675 is released. No question closed. Next Qwen candidate is Q1573 alone; the economy group remains outside this lane.
+- Owned rejected checkout, branch and Git administration/ref/reflog removed:8702paths/135753239bytes,731ignored build files,0links/0native captures. Canonical runtime retained. Worker child closure is queued after its receiver closed; `supervisor-audit/pending-worker-claim.json` records the administrative follow-up, with no reassignment while idle or away.
+
 ## 079 Temple sacrifice cleanup
 - Q1651/Q1652 gameplay fixes accepted and fast-forward merged at `3dacec09c39ab4a0d083f86d11c76973622cfdea`, after b47 APPROVE `26b1604c-37d6-4e01-b048-87c1b18428ea`; hash/save673, accepted count40/100. [00487C70](../research/functions/00487C70.md) owns the cleanup facts and Q2471 tool-only qualification; whole-function HYPOTHESIS/PARTIAL/not-ok remains.
 - Clean source/protocol checkpoint `99652f2ddb06d320cde11c56ba940227c2e166b1`, tree `e7b3b9fe94ef8441d4ac3b20e149112186492a06`, base/held master `01fbe10c95adffca34886b79313ec711e6632d3d`; pin in [hash/save673](../research/hash-versions.md#versions). SDK accepted2cycles/0manualresumes. Existing Temple fixtures: original36tests,34pass/2genuine final-cleanup reds; fixed36green plus4Behavior/4style/3license. Supervisor matched673:37Temple/pin plus4Behavior/4style/3license passed. Frozen test SHA-256 `b1f25207d2e4d42eb9a2c64b5564f70763ae9f972d667ac1389963f2e10f0eec`.
@@ -31,7 +37,7 @@
 - b47 full-run receipt `691f1f9a-2163-4de2-8c3a-5a879448cea1` is evidence, not approval: fresh clean build0warnings/0errors; Simulation7365, AI1111, Presentation4462, Data577, Tools292, Convert227, Assets70, Core60 all passed; Oracle3pass/25skip; Behavior928pass/1expected stale672-proof-metadata failure/5skip. Level1 player3 seeds1–3 Completed/Won/ReachedPickup with byte-equal replays; measured outcomes, timings and hashes are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml), tuning800 unchanged.
 - Runtime audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-079-temple-affec3dc47cd\run\supervisor-audit`; `verified-campaign-receipt.json` points to external `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q079-campaign\campaign-receipt.json`, SHA-256 `99f3bae2dc346bbd197b6a1cf303be3096ead1c5e2ed8c2d7b0879086818550a`. The campaign receipt is not copied into the audit folder; `removal-caller-audit.json` owns the caller audit.
 - Final metadata checks passed:23PlaybookFile/WatchedPlayer tests,292Tools tests, build0warnings/0errors, docs/KB4194no findings(stale0/unverified1)/diff clean. The full-run receipt carried because source/tests/tools/data stayed unchanged.
-- Next080 is the coordinator-assigned candidate batch Q1480/Q1852/Q1959 (payday reserved players, Combat Pit damage units, lava speed cap); existing fixtures, not started. Q229 stays an unselected reservoir item; DoorSystem/ManufactureRules/shots/trigger44 remain with the fixer. No candidate question closes here.
+- Next attempt and its outcome: [080](#080-payday-pit-and-lava-baseline). Q229 remains an unselected reservoir item; no candidate question closes here.
 - Owned merged checkout, branch, Git administration/ref/reflog removed:9148paths/193607720bytes,1106ignored build files,0links/0native captures. Canonical runtime receipts remain; owner bytes/index preserved.
 - The finished worker left its Concord editing claim active after its receiver closed; official administrative closure waits for owner archival (`pending-worker-claim.json` in the audit). No reassignment while away.
 
@@ -391,8 +397,8 @@
 |077|671|Q1532/Q1531; [004B0620](../research/functions/004B0620.md)|accepted/merged after b47 approval; owned checkout removed; count37; [state](#077-held-creatures-and-corpses-in-area-counts)|
 |078|672|Q1814; [004A55F0](../research/functions/004A55F0.md)|accepted/merged after b47 approval; owned checkout removed; count38; [state](#078-held-creature-door-opening)|
 |079|673|Q1651/Q1652; Temple sacrifice only|accepted/merged after b47 approval; owned checkout removed; count40; [state](#079-temple-sacrifice-cleanup)|
-|080|—|Q1480/Q1852/Q1959; payday/Combat Pit/lava|coordinator-assigned candidate batch, existing fixtures; not started; Q229 remains unselected reservoir|
-|081|slice-11|Q1342; [004F4090](../research/functions/004F4090.md)|candidate|
+|080|—|Q1480/Q1852/Q1959; payday/Combat Pit/lava|rejected3/3 tests-only; owned checkout removed; fixer owns all three; count40; [state](#080-payday-pit-and-lava-baseline)|
+|081|—|Q1573; [00462D00](../research/functions/00462D00.md)|coordinator-assigned Guard patrol counter; preparing; Q1342 remains an unselected candidate|
 |082|slice-16|Q1560; [004C53F0](../research/functions/004C53F0.md)|candidate|
 |083|slice-23|Q1943; [005146B0](../research/functions/005146B0.md)|candidate|
 |084|slice-26|Q2078; [00568E30](../research/functions/00568E30.md)|candidate|
