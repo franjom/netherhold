@@ -165,12 +165,12 @@ public sealed class PossessionSessionTests
     }
 
     /// <param name="levelFlags">The LEVEL flag word in place of Level1's own, which has bit 2 set.</param>
-    private static Rig Level1(bool withOrdinaryCamera, ushort? levelFlags = null, string creature = "Goblin")
+    private static Rig Level1(bool withOrdinaryCamera, ushort? levelFlags = null, string creature = "Goblin", bool fogOfWar = false)
     {
         LevelDef level = GameDatabaseLoader.LoadCampaignLevel(Dk2InstallGate.Path, "Level1")!;
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path).ForLevel(null, level with { Flags = levelFlags ?? level.Flags });
         var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
-            [1, 3, 4], fogOfWarEnabled: false);
+            [1, 3, 4], fogOfWarEnabled: fogOfWar);
         // A plain open tile with plain open ground on all four sides.
         TilePos open = default;
         for (int y = 2; y < world.Height - 2 && open == default; y++)
@@ -445,6 +445,23 @@ public sealed class PossessionSessionTests
         rig.Frame();
         Assert.False(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, rig.Session, false, out _));
         Assert.False(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, null, false, out _));
+    }
+
+    /// <summary>Over ground the viewer has not explored the eye carries no light, and the pick's does not come back (0x0043BF31).</summary>
+    [InstallFact]
+    public void TheEyesLightIsBlackOverUnexploredGround()
+    {
+        Rig rig = Level1(withOrdinaryCamera: true, fogOfWar: true);
+        rig.Frame();
+        rig.Frame(3000);
+        rig.Frame();
+        Assert.True(rig.Session.FirstPersonMode);
+        rig.World.Tile(rig.Me.Tile).SetExploredBy(Viewer);
+        Assert.True(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, rig.Session, false, out ClassicPointLight? light));
+        Assert.NotNull(light);
+        rig.World.Tile(rig.Me.Tile).ClearExploredBy(Viewer);
+        Assert.True(HoverCursorResolver.TryFirstPersonLight(rig.World, Viewer, rig.Session, false, out light));
+        Assert.Null(light);
     }
 
     [InstallFact]

@@ -120,6 +120,21 @@ public class PointTrailTests
     }
 
     [Fact]
+    public void ARunLeftOutOfAFrameStartsAfreshWhileTheOthersGoOn()
+    {
+        const TrailMarks both = TrailMarks.Attack | TrailMarks.SpeedBlur;
+        var trails = new PointTrails();
+        Assert.Equal(6, Run(trails, 4, both).Count);
+        trails.BeginFrame(4 * Period);
+        Assert.True(trails.Wants(Id, 1, both));
+        trails.Draw(Id, Points(4)[..2]);
+        Assert.Equal(4, trails.Cells.Count);
+        // The body points are back: the sword's five cells, and none of the body's yet.
+        Assert.All(Run(trails, 1, both, from: 5), cell => Assert.Equal(0, cell.A.Y));
+        Assert.Equal(5, trails.Cells.Count);
+    }
+
+    [Fact]
     public void AFastPictureKeepsTheRowsAtTheNativePaceAndTheNewestAtThePoints()
     {
         var trails = new PointTrails();
@@ -203,6 +218,23 @@ public class PointTrailTests
         wizard.SwingInProgress = true;
         wizard.SwingKind = SpellRules.SpellCast;
         Assert.Equal(TrailMarks.Attack, MarksOf(database, world, wizard));
+    }
+
+    /// <summary>A burning creature keeps its rows without a ribbon, and a body has no marks at all, whatever it was doing.</summary>
+    [InstallFact]
+    public void BurningOnlyKeepsTheRowsAndABodyHasNoMarks()
+    {
+        (GameDatabase database, WorldState world, CreatureState knight) = Spawn("Knight");
+        var marks = new CreatureTrailMarks(database);
+        CreatureDef definition = database.CreatureById(knight.CreatureTypeId);
+        Assert.Equal(TrailMarks.None, marks.Of(knight, definition, melee: false, cast: false, world.CurrentTick));
+        knight.BurningTicks = 10;
+        Assert.Equal(TrailMarks.Kept, marks.Of(knight, definition, melee: false, cast: false, world.CurrentTick));
+        Assert.Equal(TrailMarks.Kept | TrailMarks.Attack, marks.Of(knight, definition, melee: true, cast: false, world.CurrentTick));
+
+        knight.Dk2StateId = CreatureStateMachine.NoState;
+        Assert.True(CreatureDeathRules.IsCorpse(knight));
+        Assert.Equal(TrailMarks.None, marks.Of(knight, definition, melee: true, cast: false, world.CurrentTick));
     }
 
     [InstallTheory]
