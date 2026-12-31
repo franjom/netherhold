@@ -159,6 +159,65 @@ public sealed class BottomPanelHudTests
             : [GuiButtonTarget.Trap(key.Value).ToString(), kind.ToString().ToLowerInvariant() + " " + key.Value], calls);
     }
 
+    /// <summary>Q2193: a room the keeper owns but may not build (availability 4) is crossed out over its icon (0x0041416D), and its
+    /// slot is in state 1 (0x00410A08): grey when too dear, lit under the pointer in front of the icon and behind the slash.</summary>
+    [InstallFact]
+    public void ARoomOwnedButNotForBuildingIsCrossedOutGreyedAndLit()
+    {
+        const string slash = "GUI\\Icons\\slash", hilight = "GUI\\Icons\\hilight";
+        GameDatabase db = GameDatabaseLoader.LoadForCampaignLevel(Dk2InstallGate.Path, "Level4");
+        PlayerId keeper = PlayerIds.FirstKeeper;
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level4")!,
+            [PlayerIds.FirstKeeper], fogOfWarEnabled: false);
+        RoomTypeId guard = RoomTypeId.GuardRoom;
+        string name = "icon " + (byte)guard;
+        Assert.Equal(4, world.Availability(keeper, AvailabilityKind.Room, (byte)guard));   // as the level ships it
+        world.SetAvailability(keeper, AvailabilityKind.Room, (byte)RoomTypeId.Lair, 3);
+        HudDraw[] none = Rooms(db, world, out _, out _);
+        Assert.Contains(none, d => d.Image.Path == "icon " + (byte)RoomTypeId.Lair);
+        Assert.DoesNotContain(none, d => d.Image.Path == slash || d.Image.Path == name);
+
+        RoomRules.Place(db, ref world.Tile(1, 1), db.Room(guard), keeper);
+        ref TileState vault = ref world.Tile(2, 1);
+        RoomRules.Place(db, ref vault, db.Room(RoomTypeId.Treasury), keeper);
+        vault.GoldHeld = 100000;
+        HudDraw[] draws = Rooms(db, world, out BottomPanelHud hud, out BottomPanelView view);
+        HudDraw icon = draws.Single(d => d.Image.Path == name);
+        Assert.Equal(icon.Rect, Assert.Single(draws, d => d.Image.Path == slash).Rect);
+        Assert.Equal(HudColor.White, icon.Tint);
+
+        hud.PointerMove(icon.Rect.X + icon.Rect.Width / 2, icon.Rect.Y + icon.Rect.Height / 2);
+        draws = Build(hud).Draws.ToArray();
+        int at = Array.FindIndex(draws, d => d.Image.Path == name);
+        int lit = Array.FindIndex(draws, d => d.Image.Path == hilight && d.Rect == icon.Rect), crossed = Array.FindIndex(draws, d => d.Image.Path == slash);
+        Assert.True(at >= 0 && at < lit && lit < crossed);
+
+        hud.FlashTarget = new HudFlashTarget((ushort)(1 | (byte)guard << 8));
+        Assert.NotEqual(HudColor.White, Build(hud, 500).Draws.ToArray().Single(d => d.Image.Path == name).Tint);
+        Assert.Equal(HudColor.White, Build(hud, 1000).Draws.ToArray().Single(d => d.Image.Path == name).Tint);
+        // The click still only drops the tool.
+        Click(hud, icon.Rect);
+        Assert.Null(view.Selection.Choice);
+
+        vault.GoldHeld = 0;
+        Assert.Equal(HudColor.Grey(100), Rooms(db, world, out _, out _).Single(d => d.Image.Path == name).Tint);
+    }
+
+    /// <summary>The Rooms panel as a fresh HUD draws it: a view keeps the gold and the owned rooms of a turn.</summary>
+    private static HudDraw[] Rooms(GameDatabase db, WorldState world, out BottomPanelHud hud, out BottomPanelView view)
+    {
+        view = new BottomPanelView(db, PlayerIds.FirstKeeper, (_, name) => name);
+        view.Capture(world);
+        hud = new BottomPanelHud(new Art(), view);
+        Build(hud);
+        if (!hud.OpenPanel.Contains(BottomPanelCategory.Rooms))
+        {
+            Click(hud, RoomsTab);
+        }
+
+        return Build(hud).Draws.ToArray();
+    }
+
     /// <summary>Q2168: a slot's status line is its description; an unknown (<c>?</c>) slot writes nothing (<c>0x0042D84E</c>).</summary>
     [InstallFact]
     public void HoveringASpellSlotWritesItsDescription()

@@ -32,7 +32,7 @@ public sealed class BottomPanelHud
     // page (13 x 2 128-unit cells, 0x00417470). Slot action p * PanelSlots + k is panel p's page slot k.
     private const int MaxPanels = 2, PanelSlots = 26, SlotCount = MaxPanels * PanelSlots;
     private const int TabAction = 100, PageAction = 200, ReaperAction = 300, ResizeAction = 400;
-    private const string Hilight = "GUI\\Icons\\hilight";
+    private const string Hilight = "GUI\\Icons\\hilight", Slash = "GUI\\Icons\\slash";
 
     private struct Element
     {
@@ -50,7 +50,7 @@ public sealed class BottomPanelHud
     private readonly Element[] _elements;
     private readonly int[] _fills = new int[64], _rail = new int[16], _tabs = new int[4], _tabSelected = new int[4],
         _tabLock = new int[4], _tabHover = new int[4], _icons = new int[SlotCount], _progress = new int[SlotCount],
-        _selection = new int[SlotCount], _slotHover = new int[SlotCount], _research = new int[SlotCount],
+        _selection = new int[SlotCount], _slotHover = new int[SlotCount], _research = new int[SlotCount], _slash = new int[SlotCount],
         _previous = new int[MaxPanels], _next = new int[MaxPanels], _timerImages = new int[2],
         _sparkles = new int[BottomPanelSparkles.Count];
     private readonly int _railMetal, _railEnd, _resize, _reaperBackground, _reaper, _reaperBlink, _workshopProgress;
@@ -78,7 +78,7 @@ public sealed class BottomPanelHud
     {
         _art = art ?? throw new ArgumentNullException(nameof(art));
         _view = view ?? throw new ArgumentNullException(nameof(view));
-        _elements = new Element[64 + 16 + 2 + 4 * 4 + 1 + SlotCount * 5 + MaxPanels * 2 + 4 + 2 + BottomPanelSparkles.Count];
+        _elements = new Element[64 + 16 + 2 + 4 * 4 + 1 + SlotCount * 6 + MaxPanels * 2 + 4 + 2 + BottomPanelSparkles.Count];
         for (int i = 0; i < _fills.Length; i++)
         {
             _fills[i] = Picture("GUI\\Windows\\Panel-BG");
@@ -119,12 +119,12 @@ public sealed class BottomPanelHud
         }
         // Order is draw order: recharge/manufacture sector (depth 0.7/0.6) over the icon, the selection
         // (layer 5) over it, the hover (layer 4) over that, and the research sector (depth 0.4) in front
-        // (panel-indicators.md §5).
+        // (panel-indicators.md §5); the slash of a room that may not be built last (layer 3, 0x004141B0).
         for (int i = 0; i < SlotCount; i++)
         {
             _icons[i] = Interactive(default, i);
             _progress[i] = Sector(); _selection[i] = Picture(default); _slotHover[i] = Picture(Hilight, HudBlend.Additive);
-            _research[i] = Sector();
+            _research[i] = Sector(); _slash[i] = Picture(Slash);
         }
         for (int p = 0; p < MaxPanels; p++)
         {
@@ -496,9 +496,9 @@ public sealed class BottomPanelHud
             ref Element icon = ref _elements[_icons[i]];
             icon.Show = choice != null;
             _elements[_selection[i]].Show = choice is { Selected: true };
-            // A hovered slot in state 1 (Selectable) draws catalogue 121 hilight with render flag 8
+            // A hovered slot in state 1 draws catalogue 121 hilight with render flag 8
             // (0x00412FC0, panel-indicators.md §5), or for an upgraded spell 262 hilight-2 without the flag.
-            bool hovered = choice != null && _allowInput && _hovered == i && choice.Selectable;
+            bool hovered = choice != null && _allowInput && _hovered == i && choice.InStateOne;
             ref Element hover = ref _elements[_slotHover[i]];
             hover.Show = hovered;
             if (hovered)
@@ -510,6 +510,7 @@ public sealed class BottomPanelHud
             int progress = marks.RechargePercent ?? marks.ManufacturePercent ?? 0;
             _elements[_progress[i]].Show = progress != 0;
             _elements[_research[i]].Show = marks.ResearchPercent.HasValue;
+            _elements[_slash[i]].Show = choice is { CrossedOut: true };
             if (choice == null)
             {
                 continue;
@@ -525,7 +526,7 @@ public sealed class BottomPanelHud
             // 0x00412FC0: a recharging spell skips the unaffordable tint and the flash; the
             // manufacture tint overwrites the flash and unaffordable tints, and no-Workshop overwrites it.
             bool recharging = marks.RechargePercent.HasValue;
-            bool flashing = choice.Selectable && flash.Slot == choice.Key && !recharging;
+            bool flashing = choice.InStateOne && flash.Slot == choice.Key && !recharging;
             if (flashing)
             {
                 sparkleOn = cell; sparkleSize = BottomPanelSparkles.SizeFor(grid.WidgetBank);
@@ -538,8 +539,9 @@ public sealed class BottomPanelHud
                 : choice.NeedsWorkshop ? HudColor.Grey(128)
                 : marks.ManufacturePercent.HasValue ? ManufactureTint
                 : flashing && flash.Dark ? Dark
-                : !choice.Selectable || choice.Affordable ? HudColor.White : HudColor.Grey(100);
+                : !choice.InStateOne || choice.Affordable ? HudColor.White : HudColor.Grey(100);
             icon.Rect = cell;
+            _elements[_slash[i]].Rect = cell;
             if (hovered)
             {
                 hover.Rect = cell;

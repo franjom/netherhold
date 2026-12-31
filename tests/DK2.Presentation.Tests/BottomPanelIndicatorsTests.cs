@@ -160,7 +160,7 @@ public sealed class BottomPanelIndicatorsTests
     }
 
     [InstallFact]
-    public void ResearchOnAnAvailabilityFourRoomIsStateTwo()
+    public void ResearchOnAnAvailabilityFourRoomIsStateOne()
     {
         (GameDatabase db, WorldState world, PlayerId keeper) = Level1();
         var lair = new BottomPanelChoiceKey(BottomPanelChoiceKind.Room, (byte)RoomTypeId.Lair);
@@ -175,7 +175,7 @@ public sealed class BottomPanelIndicatorsTests
         Assert.True(room.Visible);
         Assert.False(room.Unknown);
         Assert.Equal((byte?)50, room.Indicators.ResearchPercent);
-        Assert.True(room.Indicators.ResearchOnUnknown);
+        Assert.False(room.Indicators.ResearchOnUnknown);   // the gold frame: only availability 2 is state 2 (0x00410A08)
     }
 
     private static (GameDatabase, WorldState, PlayerId) Level1()

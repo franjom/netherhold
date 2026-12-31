@@ -16,10 +16,15 @@ public sealed class CreatureQueryHudTests
     /// <summary>One 2x2 glyph 'A' at full coverage, 3 wide with its spacing, in a 10-pixel line.</summary>
     private static readonly BitmapFont Font = new BitmapFont(10, [new BitmapGlyph('A', 2, 2, 0, 0, 3, [15, 15, 15, 15])]);
 
-    /// <summary>What is drawn over the frame.</summary>
+    /// <summary>What is drawn over the frame, but the tick.</summary>
     private static HudDraw[] Build(CreatureQueryHud hud, string text, bool otherPanelOpen = false)
     {
-        return [.. BuildAll(hud, text, otherPanelOpen).Where(d => !IsFrame(d))];
+        return [.. BuildAll(hud, text, otherPanelOpen).Where(d => !IsFrame(d) && !IsTick(d))];
+    }
+
+    private static bool IsTick(HudDraw draw)
+    {
+        return draw.Image.Path?.StartsWith("GUI\\Tabs\\Messages\\mt-tick", StringComparison.Ordinal) == true;
     }
 
     private static bool IsFrame(HudDraw draw)
@@ -65,7 +70,7 @@ public sealed class CreatureQueryHudTests
     {
         HudDraw[] draws = BuildAll(new CreatureQueryHud(_ => Font), "AA");
         int frames = draws.TakeWhile(IsFrame).Count();
-        Assert.Equal(draws.Length - 1, frames);
+        Assert.Equal(draws.Length - 2, frames);   // the text and the tick over it
         Assert.Equal(9, draws.Take(frames).Select(d => d.Image.Path).Distinct().Count());
         // The pieces stand 16 device pixels outside the rectangle inset by 10: 6 pixels out, 1.6 units each.
         Assert.Equal(1020 - 6 * 1.6f, draws[0].Rect.X, 2);
@@ -73,6 +78,33 @@ public sealed class CreatureQueryHudTests
         Assert.Equal(1020 + 1200 + 6 * 1.6f, draws.Take(frames).Max(d => d.Rect.X + d.Rect.Width), 2);
         Assert.Equal(980 + 440 + 6 * 1.6f, draws.Take(frames).Max(d => d.Rect.Y + d.Rect.Height), 2);
         Assert.Empty(BuildAll(new CreatureQueryHud(_ => Font), ""));
+    }
+
+    /// <summary>Q2352: widget 0x00691F68, 88 square at 88 from the menu's left and 20 above its bottom, lit under the pointer.</summary>
+    [Fact]
+    public void TheTickStandsInTheBoxAndLightsUnderThePointer()
+    {
+        var hud = new CreatureQueryHud(_ => Font);
+        HudDraw tick = Assert.Single(BuildAll(hud, "AA"), IsTick);
+        Assert.Equal("GUI\\Tabs\\Messages\\mt-tick-00", tick.Image.Path);
+        Assert.Equal(new HudRect(1020 + 88, 980 + 440 - 20 - 88, 88, 88), tick.Rect);
+        Assert.Contains(CreatureQueryHud.Images(), i => i.Path == "GUI\\Tabs\\Messages\\mt-tick-01");
+
+        Assert.True(hud.OverTick(1110, 1314, Shown));
+        Assert.False(hud.OverTick(1100, 1314, Shown));
+        Assert.False(hud.OverTick(1110, 1314, new HudVisibility(true, false)));
+        Assert.Equal("GUI\\Tabs\\Messages\\mt-tick-01", Pointed(hud, 1110, 1314).Image.Path);
+        Assert.Equal("GUI\\Tabs\\Messages\\mt-tick-00", Pointed(hud, 1100, 1314).Image.Path);
+
+        BuildAll(hud, "AA", otherPanelOpen: true);
+        Assert.False(hud.OverTick(1110, 1314, Shown));
+    }
+
+    private static HudDraw Pointed(CreatureQueryHud hud, float x, float y)
+    {
+        var frame = new HudFrame();
+        hud.Build(FullHd, new CreatureQuerySnapshot(default, "AA", default), Shown, false, frame, (x, y));
+        return Assert.Single(frame.Draws.ToArray(), IsTick);
     }
 
     [Fact]

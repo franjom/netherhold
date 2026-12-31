@@ -90,6 +90,11 @@ public sealed class WorldPointerInputTests
 
         public ClassicHudAction PressMinimap(in HudPress press) { Calls.Add("hud minimap"); return ClassicHudAction.None; }
         public KeeperResourceKind Resource = KeeperResourceKind.None;
+        public bool OverQueryTick()
+        {
+            return false;
+        }
+
         public KeeperResourceKind ResourceAtPointer() { Calls.Add("resource"); return Resource; }
     }
 

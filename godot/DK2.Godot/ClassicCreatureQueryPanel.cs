@@ -59,7 +59,8 @@ public partial class ClassicCreatureQueryPanel : Node
 
     /// <summary>Lays the details out for the viewport and presents them; nothing shows for an empty snapshot.</summary>
     /// <param name="otherPanelOpen">A modal panel is open, which hides the details.</param>
-    public void Draw(CreatureQuerySnapshot snapshot, HudVisibility visibility, bool otherPanelOpen = false)
+    /// <param name="pointer">The pointer in screen pixels, which lights the tick under it.</param>
+    public void Draw(CreatureQuerySnapshot snapshot, HudVisibility visibility, bool otherPanelOpen, Vector2 pointer)
     {
         if (_hud == null || _canvas == null)
         {
@@ -79,7 +80,7 @@ public partial class ClassicCreatureQueryPanel : Node
         // Bottom-docked (ClassicHudScaling.Apply), as the bottom panel: the panel's bottom stays on the screen's bottom.
         _origin = new Vector2(0, _layout.BottomOriginPixels);
         _frame.Clear();
-        _hud.Build(screen, snapshot, visibility, otherPanelOpen, _frame);
+        _hud.Build(screen, snapshot, visibility, otherPanelOpen, _frame, Local(pointer));
         _canvas.Visible = _frame.Count > 0;
         _canvas.Present(_frame, _origin, _scale, _layout.Factor);
     }
@@ -91,9 +92,27 @@ public partial class ClassicCreatureQueryPanel : Node
         {
             return false;
         }
-        // Use the same rounded origin for pointer coordinates and drawing.
-        float x = (screenPosition.X - _origin.X) / _layout.Factor / _scale, y = (screenPosition.Y - _origin.Y) / _layout.Factor / _scale;
+
+        (float x, float y) = Local(screenPosition);
         return _hud.ContainsPointer(x, y, visibility);
+    }
+
+    /// <summary>Whether the last drawn details showed and a screen pixel is over the tick that ends the query.</summary>
+    public bool OverTick(Vector2 screenPosition, HudVisibility visibility)
+    {
+        if (_hud == null || _layout.Height <= 0)
+        {
+            return false;
+        }
+
+        (float x, float y) = Local(screenPosition);
+        return _hud.OverTick(x, y, visibility);
+    }
+
+    // The same rounded origin for pointer coordinates and drawing.
+    private (float X, float Y) Local(Vector2 screen)
+    {
+        return ((screen.X - _origin.X) / _layout.Factor / _scale, (screen.Y - _origin.Y) / _layout.Factor / _scale);
     }
 
     public override void _Notification(int what)

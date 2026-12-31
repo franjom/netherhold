@@ -565,7 +565,11 @@ public static class AssetCatalogue
         }
     }
 
-    /// <summary>An object's file art <paramref name="slot"/> (5 to 8, the definition's extra arts;
+    /// <summary>The art of an object in the hand, hanging from the pointer (<c>0x0040D816</c>). Beds and the Call to Arms
+    /// flag name one too, but the hand never takes them.</summary>
+    public const int HeldSlot = 3;
+
+    /// <summary>An object's file art <paramref name="slot"/> (<see cref="HeldSlot"/>, or 5 to 8, the definition's extra arts;
     /// object-drawing.md §2). Slot 0 is the object's <see cref="AssetKind.Mesh"/>.</summary>
     public static AssetRef ObjectArt(string objectName, int slot)
     {
@@ -573,7 +577,7 @@ public static class AssetCatalogue
     }
 
     /// <summary>The extra arts a view switches an object to: Gold Pile 1's urns by fill
-    /// (<c>0x004F4440</c>) and the Book Case's three variants (<c>0x004EE6A5</c>).</summary>
+    /// (<c>0x004F4440</c>), the Book Case's three variants (<c>0x004EE6A5</c>), and the Chicken's art in the hand.</summary>
     public static IReadOnlyList<int> ObjectArtSlots(byte objectId)
     {
         return objectId switch
@@ -584,14 +588,15 @@ public static class AssetCatalogue
             14 or 35 or 47 or 109 => ReactionSlots,
             23 => MistressBedSlots,
             64 => BookCaseSlots,
-            95 => ChickenSlots,
+            95 => CasinoLeverSlots,
             _ => [],
         };
     }
 
     private static readonly int[] GoldPileSlots = [5, 6];
     private static readonly int[] MistressBedSlots = [7];
-    private static readonly int[] ChickenSlots = [5, 6];
+    private static readonly int[] ChickenSlots = [HeldSlot, 5, 6];
+    private static readonly int[] CasinoLeverSlots = [5, 6];
     private static readonly int[] ReactionSlots = [5];
     private static readonly int[] CallToArmsSlots = [5, 6, 7];
     private static readonly int[] BookCaseSlots = [5, 6, 7];

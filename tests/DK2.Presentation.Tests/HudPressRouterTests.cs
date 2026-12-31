@@ -27,7 +27,7 @@ public sealed class HudPressRouterTests
         }
 
         public readonly List<string> Calls = [];
-        public bool OverviewTakes;
+        public bool OverviewTakes, OverTick;
         public CreatureOverviewRequest Request;
         public ClassicHudAction Minimap;
         public KeeperResourceKind Resource;
@@ -66,6 +66,11 @@ public sealed class HudPressRouterTests
             Calls.Add("focus");
         }
 
+        public bool OverQueryTick()
+        {
+            return OverTick;
+        }
+
         public ClassicHudAction PressMinimap(in HudPress press) { Calls.Add("minimap"); return Minimap; }
         public KeeperResourceKind ResourceAtPointer() { Calls.Add("resource"); return Resource; }
     }
@@ -82,6 +87,7 @@ public sealed class HudPressRouterTests
         public readonly WorldView View;
         public readonly PickupFlow Pickups;
         public readonly Host Host;
+        public readonly CreatureQueryView Query;
         public readonly HudPressRouter Router;
         public readonly List<PlayerCommand> Output = [];
 
@@ -96,7 +102,8 @@ public sealed class HudPressRouterTests
             View = new WorldView(database, Keeper);
             Pickups = new PickupFlow(View, null);
             Host = new Host(Controls);
-            Router = new HudPressRouter(Controls, Tools, Input, PressFixture.Query(database), Overview, Panel, Pickups, Keeper, Host);
+            Query = PressFixture.Query(database);
+            Router = new HudPressRouter(Controls, Tools, Input, Query, Overview, Panel, Pickups, Keeper, Host);
         }
 
         public bool Route(HudPress press)
@@ -176,6 +183,31 @@ public sealed class HudPressRouterTests
         Assert.True(rig.Route(new HudPress(true, false)));
 
         Assert.Equal(["overview"], rig.Host.Calls);
+        Assert.Empty(rig.Output);
+    }
+
+    /// <summary>Q2352: the tick of the query details runs the tool cancel (0x00424710 to 0x004094C0) after its press sound, the
+    /// options category's 0x30D (its record's slot 23); only the left button presses it.</summary>
+    [InstallFact]
+    public void ThePressOnTheQueryTickEndsTheQuery()
+    {
+        (GameDatabase db, WorldState world, CreatureState goblin) = PressFixture.Goblin();
+        var rig = new Rig(db, world);
+        rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, rig.Panel);
+        rig.Query.Query(new CreatureQueryTarget(goblin.Id));
+        Assert.True(rig.Query.Shown);
+
+        rig.Host.OverTick = true;
+        Assert.False(rig.Route(new HudPress(false, true)));
+        Assert.True(rig.Tools.QueryTool);
+
+        Assert.True(rig.Route(new HudPress(true, false)));
+        Assert.False(rig.Tools.QueryTool);
+        Assert.Equal(ClassicHudAction.None, rig.Tools.SelectedCorner);
+        Assert.Equal(DungeonToolMode.Hand, rig.Tools.Tool);
+        Assert.False(rig.Query.Shown);
+        Assert.Equal(CreatureQueryTarget.None, rig.Query.Target);
+        Assert.Equal(new SoundRequest(new SoundCategory("options"), new SoundId(0x30D)), Assert.Single(rig.Controls.Sounds.Pending));
         Assert.Empty(rig.Output);
     }
 

@@ -85,6 +85,86 @@ public sealed class HeldCreatureDangleTests
         gold.InHand = true;
         world.Player(Keeper).Hand.Add(HandItem.Of(gold));
         Assert.Null(HeldCreatureDangle.Held(world, db, Keeper));
+        Assert.Null(HeldCreatureDangle.HeldObject(world, db, Keeper));
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, db);
+        Assert.Empty(Dangle(new HeldCreatureDangle(), art, world, db, 0).Draws.ToArray());
+    }
+
+    /// <summary>Q897: a Chicken on top of the hand hangs its file art 3, the swing, from the pointer (0x0040D816-0x0040D8CD).</summary>
+    [InstallFact]
+    public void AHeldChickenSwingsFromThePointer()
+    {
+        (GameDatabase db, WorldState world, CreatureState goblin) = PressFixture.Goblin();
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, db);
+        Assert.True(art.TryResolve(AssetCatalogue.ObjectArt("Chicken", AssetCatalogue.HeldSlot), out ResolvedAsset asset));
+        Assert.Contains("Chicken-swing", asset.InstallEntry!, StringComparison.OrdinalIgnoreCase);
+
+        // Over a creature already held: the last thing taken hangs, alone.
+        Hold(world, goblin);
+        HoldChicken(world, db);
+        var dangle = new HeldCreatureDangle();
+        HudFrame frame = Dangle(dangle, art, world, db, 0);
+        HudDraw[] draws = frame.Draws.ToArray();
+        Assert.NotEmpty(draws);
+        Assert.All(draws, draw => Assert.Contains("chicken", draw.Image.Path!, StringComparison.OrdinalIgnoreCase));
+        Assert.All(draws, draw => Assert.DoesNotContain("unique", draw.Image.Path!, StringComparison.OrdinalIgnoreCase));
+        foreach (HudDraw draw in draws)
+        {
+            foreach (HudVertex vertex in frame.Vertices(draw))
+            {
+                Assert.InRange(vertex.X, 300, 1300);
+                Assert.InRange(vertex.Y, 100, 1100);
+            }
+        }
+
+        // It swings: half a second on, the mesh stands elsewhere.
+        HudFrame later = Dangle(dangle, art, world, db, 500);
+        Assert.NotEqual(frame.Vertices(draws[0]).ToArray(), later.Vertices(later.Draws.ToArray()[0]).ToArray());
+    }
+
+    /// <summary>Only a creature writes the texture row of the hand's RenderInfo (0x0040D7EB-0x0040D7F5), so a Chicken keeps the
+    /// one the last creature left.</summary>
+    [InstallFact]
+    public void AChickenWearsTheRowTheLastHeldCreatureLeft()
+    {
+        (GameDatabase db, WorldState world, CreatureState goblin) = PressFixture.Goblin();
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, db);
+        var dangle = new HeldCreatureDangle();
+        goblin.IsMercenary = true;
+        Hold(world, goblin);
+        Dangle(dangle, art, world, db, 0);
+        world.Player(Keeper).Hand.Clear();
+        HoldChicken(world, db);
+        Assert.All(Dangle(dangle, art, world, db, 0).Draws.ToArray(),
+            draw => Assert.StartsWith(UniqueCreatureSkin.Prefix, draw.Image.Path!, StringComparison.Ordinal));
+
+        goblin.IsMercenary = false;
+        world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
+        Dangle(dangle, art, world, db, 0);
+        world.Player(Keeper).Hand.RemoveAt(1);
+        Assert.All(Dangle(dangle, art, world, db, 0).Draws.ToArray(),
+            draw => Assert.DoesNotContain("unique", draw.Image.Path!, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static HudFrame Dangle(HeldCreatureDangle dangle, InstallArtProvider art, WorldState world, GameDatabase db, long milliseconds)
+    {
+        var frame = new HudFrame();
+        dangle.Build(art, world, db, Keeper, 800, 600, 1200, 1f, milliseconds, frame);
+        return frame;
+    }
+
+    private static void Hold(WorldState world, CreatureState creature)
+    {
+        creature.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(creature));
+    }
+
+    private static void HoldChicken(WorldState world, GameDatabase db)
+    {
+        ObjectState chicken = world.SpawnObject(db, db.Objects.Values.Single(o => o.Name == "Chicken").ObjectId, Keeper,
+            world.TileIndex(new TilePos(1, 1)));
+        chicken.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(chicken));
     }
 
     [InstallFact]

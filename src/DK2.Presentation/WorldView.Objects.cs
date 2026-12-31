@@ -927,7 +927,7 @@ public sealed partial class WorldView
         return index == 0 ? null : _rooms[index - 1];
     }
 
-    /// <summary>An object's art: file art 0, or one of 5 to 8 (<see cref="AssetCatalogue.ObjectArt"/>).</summary>
+    /// <summary>An object's art: file art 0, or one of its others (<see cref="AssetCatalogue.ObjectArt"/>).</summary>
     private AssetRef ObjectArt(byte objectTypeId, int slot)
     {
         if (slot == 0)

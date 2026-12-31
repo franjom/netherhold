@@ -46,6 +46,8 @@ public interface IHudPressHost
     bool TryPressOverview(in HudPress press, out CreatureOverviewRequest request);
     /// <summary>The overview's focus: the camera moves to <paramref name="position"/>.</summary>
     void FocusCreature(FpPosition3 position);
+    /// <summary>The query details' tick is under the pointer (<see cref="CreatureQueryHud.OverTick"/>).</summary>
+    bool OverQueryTick();
     /// <summary>The minimap's press under the pointer (<see cref="MinimapHud.Press"/>, or its corners alone without a
     /// camera), None when it does not act.</summary>
     ClassicHudAction PressMinimap(in HudPress press);
@@ -57,7 +59,7 @@ public interface IHudPressHost
 /// to the HUD in its order, the first taker ending it. The open full map takes every frame (a left press moves the camera,
 /// any press closes it); the open options menu takes every frame (the Game Options pages poll the keys, otherwise a left
 /// press applies its entry, <see cref="PressOptions"/>); then the creature overview's press (the armed tool
-/// cancelled and a pickup through <see cref="PickupFlow"/>, or a camera focus), the minimap's, a left press on the gold (a withdraw,
+/// cancelled and a pickup through <see cref="PickupFlow"/>, or a camera focus), the query tick's (the tool cancelled), the minimap's, a left press on the gold (a withdraw,
 /// which leaves the armed tool, <c>0x00416730</c>) and a right press on the heart (its navigation).</summary>
 public sealed class HudPressRouter
 {
@@ -142,6 +144,13 @@ public sealed class HudPressRouter
                 _host.FocusCreature(selected.Position);
             }
 
+            return true;
+        }
+        if (press.Primary && _host.OverQueryTick())
+        {
+            // The tick's press sound (its record's slot 23), then 0x00424710 runs the tool cancel 0x004094C0.
+            _controls.Sounds.AddIfAny(GuiSoundSlots.Press(GuiSoundSlot.OptionsExit));
+            _tools.CancelAnyTool(_input, _query, _panel);
             return true;
         }
         ClassicHudAction minimap = _host.PressMinimap(press);

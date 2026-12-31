@@ -7,13 +7,20 @@ using DK2.Data.Model;
 namespace DK2.Presentation;
 
 /// <summary>The engine-free creature query details (ADR-0805): menu 40's frame and text widget over the bottom panel,
-/// showing the queried creature's text, with its scroll bar when the text is taller than the widget.</summary>
+/// showing the queried creature's text, with its scroll bar when the text is taller than the widget, and the tick that ends the
+/// query.</summary>
 public sealed class CreatureQueryHud
 {
     /// <summary>The text widget: 1040,1000, 1096 x 288 virtual.</summary>
     private static readonly HudRect Text = new HudRect(1040, 1000, 1096, 288);
     /// <summary>Menu 40: what 0x00417EA0 frames, and the area that keeps the pointer from the world while the details show.</summary>
     private static readonly HudRect Menu = new HudRect(1020, 980, 1200, 440);
+
+    /// <summary>The tick, widget <c>0x00691F68</c>: 88 square, 88 in from the menu's left and 20 up from its bottom, as a
+    /// message's buttons stand; shown in Query mode only (<c>0x004246E0</c>).</summary>
+    private static readonly HudRect Tick = new HudRect(1108, 1312, 88, 88);
+
+    private static readonly HudImage TickArt = "GUI\\Tabs\\Messages\\mt-tick-00", TickHovered = "GUI\\Tabs\\Messages\\mt-tick-01";
 
     // Menu40's text widget owns a bar (0x0052A0D0) at menu-local (1116,20) 64x288: up arrow, track, thumb,
     // down arrow (0x00414400).
@@ -35,11 +42,13 @@ public sealed class CreatureQueryHud
 
     public static IEnumerable<HudImage> Images()
     {
-        return [.. TextBoxFrame.Images, Up, Track, Thumb, Down];
+        return [.. TextBoxFrame.Images, Up, Track, Thumb, Down, TickArt, TickHovered];
     }
 
     /// <param name="otherPanelOpen">A modal panel is open: the details hide.</param>
-    public void Build(HudScreen screen, CreatureQuerySnapshot snapshot, HudVisibility visibility, bool otherPanelOpen, HudFrame frame)
+    /// <param name="pointer">The pointer in virtual units, which lights the tick; null when it is elsewhere.</param>
+    public void Build(HudScreen screen, CreatureQuerySnapshot snapshot, HudVisibility visibility, bool otherPanelOpen, HudFrame frame,
+        (float X, float Y)? pointer = null)
     {
         _visible = visibility.ShowNormalHud && !otherPanelOpen && !string.IsNullOrEmpty(snapshot.Text);
         if (!_visible)
@@ -55,6 +64,7 @@ public sealed class CreatureQueryHud
         TextBoxFrame.Build(frame, Menu, screen);
         var text = new HudRect(Text.X, Text.Y, screen.Virtual(_size.Width), screen.Virtual(_size.Height));
         HudQuads.Clipped(frame, HudImage.Of(_text!), text, Text, HudColor.White);
+        Quad(frame, pointer is (float px, float py) && OverTick(px, py, visibility) ? TickHovered : TickArt, Tick);
         if (!_overflow)
         {
             return;
@@ -95,6 +105,13 @@ public sealed class CreatureQueryHud
     private static void Quad(HudFrame frame, HudImage image, HudRect rect)
     {
         frame.Add(new HudDraw(HudDrawKind.Quad, image, rect, HudColor.White));
+    }
+
+    /// <summary>Whether the last built frame showed the details and the pointer is over their tick, whose press cancels the query
+    /// (<c>0x00424710</c>).</summary>
+    public bool OverTick(float x, float y, HudVisibility visibility)
+    {
+        return ContainsPointer(x, y, visibility) && Tick.Contains(x, y);
     }
 
     /// <summary>Whether the last built frame showed the details and the pointer is over them.</summary>

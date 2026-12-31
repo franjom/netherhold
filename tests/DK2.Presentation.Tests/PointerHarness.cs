@@ -275,6 +275,11 @@ internal sealed class PointerHarness : IWorldPointerHost, IHudPressHost, IHoverP
         return ClassicHudAction.None;
     }
 
+    bool IHudPressHost.OverQueryTick()
+    {
+        return false;
+    }
+
     KeeperResourceKind IHudPressHost.ResourceAtPointer()
     {
         return KeeperResourceKind.None;

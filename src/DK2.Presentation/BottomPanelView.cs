@@ -111,6 +111,27 @@ public sealed class BottomPanelChoice
     /// <c>-2</c> art, and its hover <c>gui\icons\hilight-2</c> (0x00412FC0, panel-indicators.md section 5).</summary>
     public bool Upgraded { get; internal set; }
     public bool ClearsToolOnClick { get; internal set; }
+    /// <summary>A room whose tiles the keeper owns but may not build (availability 4): its icon is crossed out with
+    /// <c>gui\icons\slash</c> (<c>0x004131BA</c>, drawn at <c>0x0041416D</c>).</summary>
+    public bool CrossedOut
+    {
+        get
+        {
+            return ClearsToolOnClick;
+        }
+    }
+
+    /// <summary>The slot widget is in state 1: it greys when too dear, lights under the pointer and flashes. Only
+    /// availability 2 puts a room's slot in state 2 (<c>0x00410A08</c>), so a <see cref="CrossedOut"/> one is in it too,
+    /// though a click does not choose it.</summary>
+    public bool InStateOne
+    {
+        get
+        {
+            return Selectable || CrossedOut;
+        }
+    }
+
     /// <summary>The stored box of a <see cref="BottomPanelChoiceKind.Special"/> choice; zero otherwise.</summary>
     public int ObjectId { get; internal set; }
     /// <summary>Recharge, manufacture and research sectors (panel-indicators.md).</summary>
@@ -439,8 +460,8 @@ public sealed class BottomPanelView
         }
     }
 
-    /// <summary>The sector selection of 0x00412FC0. Slot state 1 is <see cref="BottomPanelChoice.Selectable"/>
-    /// and state 2 is a visible slot at availability 2 or 4 (the update callbacks' <c>+0x61</c>).</summary>
+    /// <summary>The sector selection of 0x00412FC0. Slot state 1 is <see cref="BottomPanelChoice.InStateOne"/>
+    /// and state 2 any other visible slot (the update callbacks' <c>+0x61</c>).</summary>
     private BottomPanelSlotIndicators Indicators(WorldState world, BottomPanelChoice choice, int available,
         List<AvailabilityState>? rows, ManufactureOrder? head, byte manufacture, ResearchEntry? target, byte research)
     {
@@ -449,7 +470,7 @@ public sealed class BottomPanelView
             return BottomPanelSlotIndicators.None;
         }
 
-        bool normal = choice.Selectable, unknown = available is 2 or 4;
+        bool normal = choice.InStateOne, unknown = available is 2 or 4;
         byte? recharge = null, made = null, studied = null;
         if (normal && choice.Kind == BottomPanelChoiceKind.Spell &&
             _database.KeeperSpellById(choice.Key.Value) is KeeperSpellDef spell)

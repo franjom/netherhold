@@ -22,7 +22,7 @@ public enum GuiSoundSlot : byte
     OptionsRow = 21,
     /// <summary><c>options</c>: an in-game list and its child scroll bar (thumb 22, up part 25, down part 26).</summary>
     OptionsList = 22,
-    /// <summary><c>options</c>: an in-game page's Continue and Back.</summary>
+    /// <summary><c>options</c>: an in-game page's Continue and Back, and the tick of the query details.</summary>
     OptionsExit = 23,
     /// <summary><c>object_fe_parchment</c>: every front-end slider but Speech, and the Movies and results scroll bars.</summary>
     Parchment = 27,

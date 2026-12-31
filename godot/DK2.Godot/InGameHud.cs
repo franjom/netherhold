@@ -1150,7 +1150,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _gameOptionsPanel!.Draw(_pointer);
         // Draw the full map last. The options menu hides it.
         CreatureQuerySnapshot queried = _queryView!.Capture(_simulation!.World);
-        _queryPanel!.Draw(queried, visibility, modal || !_queryView.Shown);
+        _queryPanel!.Draw(queried, visibility, modal || !_queryView.Shown, _pointer);
         DrawPossessionHud(milliseconds);
     }
 
@@ -2211,6 +2211,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
         _world.Focus = CameraFocus.Over(position.X, position.Y, _world.Focus.Y);
         _glide.Stop();
+    }
+
+    bool IHudPressHost.OverQueryTick()
+    {
+        return _queryPanel != null && _queryPanel.OverTick(_pressPointer, _pressVisibility);
     }
 
     ClassicHudAction IHudPressHost.PressMinimap(in HudPress press)

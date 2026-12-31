@@ -13,7 +13,7 @@ public partial class InGameHud
     private readonly HudFrame _dangleFrame = new HudFrame();
     private HudCanvas? _dangleCanvas;
 
-    /// <summary>The creature on top of the hand, hanging from the pointer under the hand's own sprite
+    /// <summary>The creature or Chicken on top of the hand, hanging from the pointer under the hand's own sprite
     /// (<see cref="HeldCreatureDangle"/> has the rule and the mesh; this only blits it).</summary>
     private void DrawHeldDangle(bool shown, long milliseconds)
     {
