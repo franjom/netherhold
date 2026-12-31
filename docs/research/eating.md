@@ -114,12 +114,12 @@ sets off to eat does not also consider its bed this tick.
 2. `fill` is `def.HungerFill` scaled by the creature's level through stat row 9.
    If `fill` is zero, the whole hunger block is skipped.
 3. **Accumulation.** When `now >= LastAteTime + def.HungerRateTicks` (unsigned,
-   `0x00477D13`) and the state's flags lack bit `8` (the Casino), `LastAteTime`
+   `0x00477D13`) and the state's flags lack bit `8` (Casino only: a dying one's runs), `LastAteTime`
    becomes `now` (`0x00477D2D`) and `fill` is **added** to `HungerNeed`; nothing
    caps it. It starts as the constructor's staggered stamp (`creature-needs-routine.md` §3).
 4. **Attempt.** When `HungerNeed >= fill`, the category is not 8 (8 = already
    eating) and `now >= LastAttemptedHunger + 4`, `LastAttemptedHunger` becomes
-   `now` and `FUN_004633d0` is tried; if it succeeds — the creature goes to
+   `now` and, unless the creature is busy, `FUN_004633d0` is tried; if it succeeds — the creature goes to
    eat — the routine returns 1.
 5. Otherwise the sleep block follows, then pay.
 

@@ -281,8 +281,8 @@ gold — dispatched by `FUN_00478800(job)`.
 **Hero and neutral creatures skip all of this** — the decision routine sends
 them to their own routines by owner id before needs are looked at.
 
-**Built 2026-09-05 — ADR-0061.** The angry chooser's half is in
-`CreatureAngerSystem`: the five-second gate, the lair attempt before the roll
+**Built 2026-09-05 — ADR-0061; one place since version 686.** Both choosers are in
+`CreatureJobSystem.TryChooseByMood`: the five-second gate, the lair attempt before the roll
 (through `LairSeeker`), the cumulative ranges and the fall-through. Two
 arithmetic quirks that only show under a second reading — the ranges are
 inclusive at both ends, and the "sort" cannot reorder anything — are in

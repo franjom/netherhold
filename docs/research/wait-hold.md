@@ -6,7 +6,7 @@ systems: [creatures, heroes, rooms]
 | | |
 |---|---|
 | Source(s) | `DKII.EXE` v1.70, read 2026-11-13: the dispatcher `0x00476FC0`, `Job_Dispatch` `0x00478800` (13 call sites), `Job_EnterWait` `0x00486CC0`, chooser 89 `0x004778E0`, state 1 `0x004773D0`, state 114 `0x00473130`, `Room_DropCreature` `0x004E8DA0`, the Prison handler record at `0x006A2062`. `StoreAt` census of `+0x44`, `+0x6E` and `+0x2BC` over `.text` and `cseg` |
-| Implementation | None. `HeroJobRules.Wait` has no hold, and ours has no Prison drop arm (`DropLandingRules.AfterGettingUp` idles). Q499, Q674(c) |
+| Implementation | The hold: `HeroJobRules.Hold` sets `CreatureState.SuspendTicks`, `CreatureUpdateSystem` counts it down before anything else and the state does not age, and any `TrySetState` clears it (version 686, Q499). Not built: the Prison drop arm of §3 (`DropLandingRules.AfterGettingUp` idles), so no keeper's creature gets job 22 |
 | Confidence | **STRONGLY INFERRED** for every step below, from the reads cited. The keeper path as a whole has not been seen in a native run |
 
 ## 1. The hold

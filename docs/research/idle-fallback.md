@@ -97,9 +97,8 @@ through 89.
 - Raw 1 (`DispatchIdle`, ADR-0574) is the prelude, the Fleeing clear and the fight return,
   then 5, 238 or 89, and ends the turn; 89's body runs on a later turn. A Horny that is not
   fleeing still chooses inside state1; that role-diversion boundary remains despite
-  the [implemented238 controller](special-role-idle.md#implementation-boundary). Angry selection
-  is `CreatureAngerSystem`, which runs first and marks the creature so the prelude does not
-  run the angry chooser a second time.
+  the [implemented238 controller](special-role-idle.md#implementation-boundary). The mood
+  prelude is `CreatureNeedsSystem`'s, before any state's handler (version 686).
 - **The refusal log** now reports every refusal, since passes are rare.
 - Actions43/44 use the [counted non-worker clock](idle-action-clock.md) and resolved-art availability (ADR-0701).
 - **The Heart walk's draws are built** (ADR-0656, `HeartWalkDraws`): in state 89 only, for a

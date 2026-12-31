@@ -1,7 +1,9 @@
 # The unaided keeper's retreat of the wounded on a stock map: Level 17 gives its player 5
 # BARetreatHealth 10 from its own PLAYERS record and a Lair at (70..74, 11..15). A Black Knight of
 # player 5's stands on the floor west of its heart with 60 of its 4000 health. Far below
-# CreatureSleepsWhenBelowPercentHealth, it seeks its bed at once; while it walks there its
+# CreatureSleepsWhenBelowPercentHealth, it seeks its bed as soon as its needs routine gets that
+# far: on turn 0 the due pay try ends the routine (0x00477F87), so the keeper lifts it once on
+# tick 1, still standing. While it walks to its bed its
 # category through the walk is the Lair's (6), which the retreat's fourth branch passes over, as
 # DK2's does. Once it lies down asleep (category 9) it holds no room id, is not held, landing or
 # stunned, and the game turn is not yet past 300, so the dropped-counter guard is inactive: the

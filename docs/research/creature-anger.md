@@ -302,12 +302,11 @@ states and returns success unconditionally: finding a portal is the *leaving
 state's* problem, not the chooser's. So a keeper with no portal keeps a creature
 that has decided to go (Q116).
 
-**A quirk not reproduced**, because nothing here has an unhappy chooser's jobs
-yet: the *unhappy* chooser, on a successful lair attempt, stamps the **angry**
+**A quirk that is reproduced:** the *unhappy* chooser, on a successful lair attempt, stamps the **angry**
 chooser's timestamp (`+0x101`) rather than its own (`+0xf9`), which its
 job-selection path stamps correctly. So in DK2 an unhappy creature that goes for
-a lair delays its *angry* chooser by five seconds. Recorded so that whoever
-builds unhappy jobs does not tidy it away.
+a lair delays its *angry* chooser by five seconds. Do not tidy it away
+(`CreatureJobSystem.TryChooseDispatchedMood`).
 
 **Job ids** are the record's own and match this project's `JobType` enum, checked
 at the dispatcher's restricted branch: when the creature's state byte is `0x16`
@@ -323,10 +322,10 @@ how an angry Goblin walks out.
 ## Implementation
 
 `CreatureAngerRules` + `CreatureAnger` (the six-bucket struct, `AngerBucket`) +
-`CreatureAngerSystem`, once a game second, a step of `CreatureUpdateSystem` after sleep — so a
-creature that claimed a bed this tick is not charged for the second it arrived — and before
-the health system, so one that collapses this second can still be charged
-([creature-update-order.md](creature-update-order.md) §2).
+`CreatureAngerSystem.ChargeNeeds`, every turn, before the needs routine and the choosers
+(`CreatureNeedsSystem`, version 686). `Apply` stores the mood band with every add. The choosers
+are `CreatureJobSystem.TryChooseByMood`; the lair's cooling is `LairRules.Effect`, in the category
+hook, once a second ([creature-update-order.md](creature-update-order.md) §2).
 `Ceiling` is 32767, `Saturation` 0xFFFD, `UnhappyAt` the record's percentage,
 `MoodOf` the band, `CanBeAngered` the Q210 flag, `Slap` and `Held` the two
 discrete deltas, `ReselectionGateTicks` the five-second gate, `RollPercent` /

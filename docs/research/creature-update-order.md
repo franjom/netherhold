@@ -47,11 +47,11 @@ the worker prelude, before combat, and advances after the creature's trigger roo
 
 ### Where ours still differs
 
-- Ours charges the need-anger after the needs routine, not before it, and before the health
-  system. So a creature that claims a bed this tick is not charged `AngerNoLair` that second, and
-  a creature that collapses this tick can still be charged.
-- The angry chooser runs only on the last tick of a game second.
-- Successful Sulk entry defers its handler ([scope](job-selection.md#sulking-implementation-hashsave546)); there is no general chooser-success dispatch barrier.
+- The dispatcher's order is built (version 686): `CreatureUpdateSystem.BeginDispatch` (hold, category
+  hook), then `CreatureNeedsSystem` (need anger, needs, choosers), then the handlers' steps, which a
+  choice or a held turn skips. Still apart: the Temple's hook runs after the need anger (Q1449).
+- The `+0x14` stamp after a handler (`0x004772F9`) and a worker's rescue choice, kept for the turn in
+  `+0x105` to `+0x117` (`0x0046D810`), are not modelled.
 - The Imp hold keys on the state at the start of the update, where DK2 keys on the state at the
   handler call. The two differ when the fight scan moves an Imp out of state 6 and back within one
   update. States 7 and 265 are not held, and their handlers are unread.

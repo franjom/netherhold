@@ -168,20 +168,19 @@ one-second throttle for autonomous lair attempts.
 - **The hunger clock is a stamp** (ADR-0782, hash/save 497): `CreatureState.LastAteTick`
   replaces the age counter, a helping falls due when now minus it reaches `HungerRate`, and
   the check stamps now (`0x00477D2D`), as eating does (`0x004639B8`). It runs in
-  `CreatureEatSystem.Clock`, at the top of the eat step, before the job chooser
+  `CreatureEatSystem.Clock`, called by the needs step right before the attempt
   (`0x00477C20` under `0x00476FC0`), and no longer in the health pass. Prisoners still
   accrue. A held or possessed creature is not swept, but the stamp keeps elapsed time, so a
   helping falls due on its first update after release (PLAUSIBLE: native held and possessed
   updates not read). The spawn stamps are built (§3), and `+0x50`, the retry, is a stamp too.
-- **Remaining clock gaps (Q674):** the clock and the eat attempt are not gated on
-  `NeedRules.IsAsked`, where native `0x00476FC0` runs `0x00477C20` only for non-workers owned by
-  a keeper (neither the hero player `[0x006F254C]` nor the neutral `[0x006F2548]`);
-  native returns early in `0x00476FC0` while SuspendTime `+0x44` is
-  non-zero. That is Q499's Wait hold, armed only by job 22 (`0x00486CC0`). A keeper's
-  non-worker can reach it through the Prison drop's `DroppedToDoJobId` 22 (STRONGLY INFERRED,
-  [wait-hold.md](wait-hold.md); not seen in play).
-- Need attempts run eat, then sleep, then pay, as steps of `CreatureUpdateSystem`
-  inside each creature's update (ADR-0554); the payday clock's own call skips the stamp and
+- **One order (version 686):** `CreatureNeedsSystem` is one step of each creature's update
+  (ADR-0554), for a keeper's non-workers only and not while SuspendTime `+0x44` holds the
+  creature ([wait-hold.md](wait-hold.md)). It charges need anger, then runs hunger, tired sleep,
+  pay and wounded sleep, each clock right before its own attempt, then the angry and unhappy
+  choosers. A need served, or a pay try due, passes the choosers by; a choice ends the turn. The
+  eat, sleep and pay steps after it hold the state handlers only. A lair attempt's success is
+  dropped (`0x0046F472`), so the chooser still runs, while the pay try is refused by the state
+  just set, which the mask reads anew (`0x00477F22`); the payday clock's own call skips the stamp and
   runs before the creatures ([payday.md](payday.md) §2).
 - **The cannot-sleep drain** (ADR-0199), `NeedRules.CannotSleepHealthPerSecond`: variable
   82 ÷ variable 19 a turn, truncated as `IDIV` does (`0x00477E74`), so −5 is −1 a turn
@@ -192,14 +191,9 @@ one-second throttle for autonomous lair attempts.
 
 - **Pay every fourth turn, and the drop grace** (ADR-0202). `+0x60` is
   `CreatureState.NextPayTryTick`, stamped four turns on before the decision whether or
-  not anything is owed, then the busy test. `NeedRules.IsBusy` is the drop grace: a
-  creature dropped on a room tile is not asked for five seconds; the eat, sleep and pay
-  attempts test it after their own stamps.
+  not anything is owed, then the busy test. `NeedRules.IsBusy` is the whole of `0x00477B40`
+  but the speed timer (Q1783); the attempts test it after their own stamps.
 
-**Not built:** the alert timer, possession, rebels and the big winner in
-the busy test (the Call To Arms is built, ADR-0279) (each is one of our activities or unbuilt).
 ADR-0702 builds the [bedless sleep-need gate](bedless-sleep-need.md), including the
 eligible wounded researcher. ADR-0703 adds the shared acquisition service's
-[stored-resume80 refusal](lair-resume-gate.md); other adapters remain bounded. Creatures still
-on our own activities (combat, leaving, fleeing) are asked by none of the three, as
-before.
+[stored-resume80 refusal](lair-resume-gate.md); other adapters remain bounded.

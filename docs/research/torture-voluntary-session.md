@@ -54,10 +54,9 @@ the binary paths read here.
 
 ## Ours
 
-`TortureSystem.Act` and `TorturerStep.Choose` agree with items 1 and 5. **Gap:** `CreatureAngerRules.PerSecond`
-and `CreatureAngerSystem.Update` skip need anger and the angry chooser only for `PrisonRules.IsImprisoned`, never
-for the state flag, so a self-strapped Mistress is charged hunger anger and rebels (Level 6a run, creature 17:
-strapped at tick 1483, rebels at 3043). The 1232 in the log is the threshold; reaching it did nothing, as in
+`TortureSystem.Act` and `TorturerStep.Choose` agree with items 1 and 5. Need anger and both choosers ask the state
+flag (`NeedRules.MindsItsNeeds`, version 686). Before that a self-strapped Mistress was charged hunger anger and
+rebelled (Level 6a run, creature 17: strapped at tick 1483, rebels at 3043). The 1232 in the log is the threshold; reaching it did nothing, as in
 DK2. Ours has no chair death arm (item 2).
 
 ## Open
