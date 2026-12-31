@@ -574,8 +574,8 @@ public struct PlayerState
     public int PossessedCreatureId;
 
     /// <summary>The keeper's own Chicken it possesses, 0 for none. DK2 has one word for both, so at most one of
-    /// this and <see cref="PossessedCreatureId"/> is set. The bird's own bit (<c>+0x146</c> bit 3) is this
-    /// field read from the other end.</summary>
+    /// this and <see cref="PossessedCreatureId"/> is set. The bird's own bit (<c>+0x146</c> bit 3) is not
+    /// kept: in DK2 it outlives the word when trigger action 21 replaces the bird (Q2615).</summary>
     public int PossessedObjectId;
 
     /// <summary>DK2's <c>player+0x134</c> is not zero: a creature or a Chicken is possessed.</summary>
@@ -1939,7 +1939,8 @@ public sealed partial class WorldState
         return false;
     }
 
-    // 0x0049B6C1-0x0049B707: a possessed Chicken that goes ends the possession at once (action 0x15).
+    // 0x0049B6C1-0x0049B707: a possessed Chicken that goes ends the possession at once (action 0x15). DK2 names the bird's
+    // owner of that moment, ours the keeper possessing it: they differ for a bird captured meanwhile (Q2615).
     private void ReleasePossessedObject(int id)
     {
         for (int i = 0; i < PlayerCount; i++)
