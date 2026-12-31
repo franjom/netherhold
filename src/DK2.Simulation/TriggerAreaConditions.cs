@@ -11,8 +11,7 @@ namespace DK2.Simulation;
 /// The seven condition types an <b>action point's</b> own dispatcher computes
 /// (<c>0x004B0D70</c>, base 39, range <c>0x1F</c>). Every one measures something over
 /// that point's inclusive rectangle; every other type the dispatcher hands to the world.
-/// <para>All seven have an implemented path. Type 70's object branch is declined because
-/// object possession is not simulation state (Q280). Evidence and confidence per type:
+/// <para>All seven have an implemented path. Evidence and confidence per type:
 /// docs/research/trigger-dispatch-tables.md.</para>
 /// </summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/trigger-semantics.md")]
@@ -81,9 +80,9 @@ public static class TriggerAreaConditions
                 Tagged(area, world, Byte(p, "PlayerId")),
                 Taggable(area, world, database))),
 
-            70 when Byte(p, "ThingType") != ObjectThingType => Result(
-                PossessedCreatureExists(
-                    area, world, Byte(p, "PlayerId"), Byte(p, "TypeId"))),
+            70 => Result(Byte(p, "ThingType") == ObjectThingType
+                ? PossessedObjectExists(area, world, Byte(p, "PlayerId"), Byte(p, "TypeId"))
+                : PossessedCreatureExists(area, world, Byte(p, "PlayerId"), Byte(p, "TypeId"))),
 
             _ => TriggerConditionResult.NotEvaluated,
         };
@@ -184,8 +183,7 @@ public static class TriggerAreaConditions
     /// and subtype selectors — type 70's existence walk at <c>0x004B06D0</c>.</summary>
     /// <remarks>DK2 tests the creature's <c>Possessed</c> flag at <c>+0x3E6</c> bit 7.
     /// This simulation stores the other end of that relation on each player. Thing type 6
-    /// selects objects instead; that branch is declined because object possession is not
-    /// represented (Q280).</remarks>
+    /// selects objects instead (<see cref="PossessedObjectExists"/>).</remarks>
     private static bool PossessedCreatureExists(
         ActionPointState area, WorldState world, PlayerId player, byte typeId)
     {
@@ -212,6 +210,22 @@ public static class TriggerAreaConditions
                 {
                     return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The object side of type 70 (<c>0x004B0761</c>-<c>0x004B077B</c>): a possessed Chicken in the rectangle.</summary>
+    private static bool PossessedObjectExists(ActionPointState area, WorldState world, PlayerId player, byte typeId)
+    {
+        foreach (PlayerId playerId in world.PlayerIds)
+        {
+            if (world.ObjectById(world.Player(playerId).PossessedObjectId) is { } thing
+                && Contains(area, new TilePos(thing.TileIndex % world.Width, thing.TileIndex / world.Width))
+                && (player == 0 || thing.OwnerPlayerId == player) && (typeId == 0 || thing.ObjectTypeId == typeId))
+            {
+                return true;
             }
         }
 

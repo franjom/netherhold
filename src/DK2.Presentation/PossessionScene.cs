@@ -11,10 +11,10 @@ namespace DK2.Presentation;
 /// present: the possession cameras' latch before it, the roof after it (ADR-0805).</summary>
 public static class PossessionScene
 {
-    /// <summary>The possession cameras' latch as the hosts set it: while the viewer possesses a creature.</summary>
+    /// <summary>The possession cameras' latch as the hosts set it: while the viewer possesses a creature or a Chicken.</summary>
     public static bool Latched(WorldState world, PlayerId viewer)
     {
-        return world.Player(viewer).PossessedCreatureId != 0;
+        return world.Player(viewer).Possesses;
     }
 
     /// <summary>Gives the latch to the view, whose change presents every tile again, and to the

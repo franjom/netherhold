@@ -172,43 +172,67 @@ public sealed class KeeperSpellObjectTests
     }
 
     [Fact]
-    public void TheSpellSystemRefusesAnAdmittedObjectCastBeforePaymentWhileTheObjectHitIsUnbuilt()
+    public void TheSpellSystemTakesAnAdmittedObjectCast_AndItsShotStrikesTheObject()
     {
-        (GameDatabase db, WorldState world, ObjectState target) = Setup();
+        (GameDatabase db, WorldState world, ObjectState target) = Setup(process: PossessionRules.ProcessType);
         var simulation = new GameSimulation(db, world, 1, [new KeeperSpellSystem(), new ShotSystem()]);
         simulation.Run(7);
-        Assert.Equal(KeeperSpellRefusal.None, Permission(db, world, Command(target)));
 
         simulation.Tick(InputFrame.Of(Command(target)));
-        simulation.Run(20);
 
         Assert.Empty(world.Shots);
-        Assert.Equal(12000, world.Player(Keeper).Mana);
-        Assert.Equal(0, world.Player(Keeper).OneShotManaSpent);
-        AvailabilityState entry = Assert.Single(world.Player(Keeper).Availabilities);
-        Assert.Equal(0L, entry.LastCastTick);
-        Assert.NotNull(world.ObjectById(target.Id));
+        Assert.Equal(9000, world.Player(Keeper).Mana);
+        Assert.Equal(3000, world.Player(Keeper).OneShotManaSpent);
+        Assert.NotEqual(0L, Assert.Single(world.Player(Keeper).Availabilities).LastCastTick);
+        Assert.Equal(target.Id, world.Player(Keeper).PossessedObjectId);
     }
 
-    [Fact]
-    public void WithoutTheGateTheMirroredCastPaysAndItsForcedShotMissesTheObject()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnObjectOffTheMapWhenTheShotArrivesIsMissed(bool carried)
     {
-        // Why ObjectCastRefusal exists: ShotRules.FindHit's forced branch resolves only creatures, where
-        // DK2's 0x004ABD60 takes the tagged thing of any class. Remove with the gate.
-        (GameDatabase db, WorldState world, ObjectState target) = Setup();
-        var boundary = new Boundary();
-        var simulation = new GameSimulation(db, world, 1, [boundary, new ShotSystem()]);
+        // 0x004ABDAE: layer 2, in a hand or carried.
+        (GameDatabase db, WorldState world, ObjectState target) = Setup(process: PossessionRules.ProcessType);
+        var simulation = new GameSimulation(db, world, 1, [new Boundary(), new Lift(target, carried), new ShotSystem()]);
         simulation.Run(7);
 
         simulation.Tick(InputFrame.Of(Command(target)));
-        Assert.Equal(KeeperSpellRefusal.None, boundary.Refusal);
+
         Assert.Equal(9000, world.Player(Keeper).Mana);
-        // The shot system ran after the cast in the same tick: its forced branch found no creature and
-        // dropped the forced hit, so nothing struck the chicken.
+        Assert.Equal(0, world.Player(Keeper).PossessedObjectId);
         Assert.False(Assert.Single(world.Shots).ForcedCollision);
-        simulation.Run(20);
-        Assert.Equal(9000, world.Player(Keeper).Mana);
-        Assert.NotNull(world.ObjectById(target.Id));
+    }
+
+    private sealed class Lift : ISimulationSystem
+    {
+        private readonly ObjectState _thing;
+        private readonly bool _carried;
+
+        public Lift(ObjectState thing, bool carried)
+        {
+            _thing = thing;
+            _carried = carried;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "lift";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            if (context.World.Shots.Count == 0)
+            {
+                return;
+            }
+
+            _thing.InHand = !_carried;
+            _thing.CarriedByCreatureId = _carried ? 1 : -1;
+        }
     }
 
     [Fact]
@@ -339,7 +363,9 @@ public sealed class KeeperSpellObjectTests
             Name = "Object cast", ShotId = id,
             MeshResource = new KwdArtResource("", 0, default, 0, 0, 0, 0),
             Light = new KwdLight(0, 0, 0, 0, 0, 0, 0, 0, 0), SoundCategory = "",
-            Speed = 2048, Radius = 819, Health = 8, ProcessType = process
+            Speed = 2048, Radius = 819, Health = 8, ProcessType = process,
+            Flags = process == PossessionRules.ProcessType ? ShotRules.DiesOnThing : 0,
+            ShotProcessFlags = process == PossessionRules.ProcessType ? ShotRules.HitThingEvent : 0
         };
     }
 

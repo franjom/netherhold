@@ -872,12 +872,21 @@ public class TriggerExecutorTests
     /// compares then is the possessed creature's <c>+0x488</c>, which is unread (Q279).
     /// This test exists so that adding possession fails here rather than leaving type 73
     /// silently answering false forever.</summary>
-    [Fact]
-    public void ConditionSeventyThreeDeclinesRatherThanGuessOncePossessionExists()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConditionSeventyThreeDeclinesRatherThanGuessOncePossessionExists(bool chicken)
     {
         GameDatabase database = Dk2TerrainFixture.Database();
         WorldState world = CreatureWorld(database);
-        world.Player(Keeper).PossessedCreatureId = world.Creatures[0].Id;
+        if (chicken)
+        {
+            world.Player(Keeper).PossessedObjectId = world.SpawnObject(database, HatcheryRules.ChickenObjectId, Keeper, 0).Id;
+        }
+        else
+        {
+            world.Player(Keeper).PossessedCreatureId = world.Creatures[0].Id;
+        }
 
         TriggerRunResult result = RunPlayerCondition(
             world, database, type: 73, comparison: 5, value: 0, extra: null);
@@ -2395,6 +2404,26 @@ public class TriggerExecutorTests
         Assert.Equal(creature.Id, world.Player(Keeper).PossessedCreatureId);
         Assert.Equal((true, 0, 0L), (creature.Possessed, (int)creature.FollowerCount, (long)creature.NextPossessionInfluenceTick.Value));
         Assert.Equal((true, false), (old.Possessed, old.SniperMode));
+    }
+
+    /// <summary>The possessed thing is one word (<c>player+0x134</c>): action 21 replaces a possessed Chicken.</summary>
+    [Fact]
+    public void CreatureActionTwentyOneReplacesAPossessedChicken()
+    {
+        GameDatabase database = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(20, 20), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper]);
+        CreatureState creature = world.SpawnCreature(database, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(5, 5));
+        creature.TriggerId = 5;
+        world.Player(Keeper).PossessedObjectId = world.SpawnObject(database, HatcheryRules.ChickenObjectId, Keeper, 4 * world.Width + 4).Id;
+        TriggerRecord possess = new ActionTriggerRecord(new byte[16])
+        {
+            Body = new byte[8], TriggerId = 0xFFFF, Type = 21, Parameters = new Dictionary<string, long>(),
+        };
+
+        new TriggerExecutor(new TriggerTree([Condition(5, repeat: 1, child: 0xFFFF, next: 0, FlagEquals(5, 0)), possess], 0),
+            world.Triggers, world, database).Run(1);
+
+        Assert.Equal((creature.Id, 0), (world.Player(Keeper).PossessedCreatureId, world.Player(Keeper).PossessedObjectId));
     }
 
     /// <summary>A creature possessed already is left as it is (<c>0x0049ADD7</c>-<c>0x0049ADD9</c>).</summary>

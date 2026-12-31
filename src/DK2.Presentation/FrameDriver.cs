@@ -84,7 +84,7 @@ public sealed class FrameDriver
         }
 
         scriptedView.Update(nowMilliseconds, world.CurrentTick.Value + ticksPending + Math.Min(_pacer.Debt, 1d),
-            world.Player(viewer).PossessedCreatureId != 0 ? CameraModeId.Possession : CameraModeId.Dungeon);
+            world.Player(viewer).Possesses ? CameraModeId.Possession : CameraModeId.Dungeon);
     }
 
     /// <summary>The local pickups: dropped when the viewer changes, then advanced to <paramref name="milliseconds"/>.</summary>

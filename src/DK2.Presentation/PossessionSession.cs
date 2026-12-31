@@ -29,7 +29,7 @@ public readonly record struct PossessionUpdate(bool Entered, bool Ended, Vector3
 /// moves, and says what the host applies: the camera's pose, the creature whose model is left out,
 /// whether the pointer is held, the commands to queue and the sounds to play. A host only reads its
 /// input into <see cref="PossessionInput"/> and applies the result (ADR-0805).</summary>
-public sealed class PossessionSession : ITurnPoseSource
+public sealed partial class PossessionSession : ITurnPoseSource
 {
     private static readonly GameAction[] PressActions =
     [
@@ -78,7 +78,7 @@ public sealed class PossessionSession : ITurnPoseSource
     {
         get
         {
-            return _possessed != null;
+            return _possessed != null || _birdId != 0;
         }
     }
 
@@ -140,7 +140,7 @@ public sealed class PossessionSession : ITurnPoseSource
     {
         get
         {
-            return Possessing ? (_flight.Active ? 0 : _possessed!.Id)
+            return _possessed != null ? (_flight.Active ? 0 : _possessed.Id)
         : _ending is Ending.Dying or Ending.Dead ? _bodyId : 0;
         }
     }
@@ -197,6 +197,17 @@ public sealed class PossessionSession : ITurnPoseSource
         }
         int id = world.Player(viewer).PossessedCreatureId;
         CreatureState? creature = id != 0 ? world.CreatureById(id) : null;
+        if (world.ObjectById(world.Player(viewer).PossessedObjectId) is { } bird)
+        {
+            return UpdateBird(world, viewer, bird, input, ordinary, ordinaryFocus, commands);
+        }
+
+        if (_birdId != 0 && creature == null)
+        {
+            return EndBird(world, input, ordinary, ordinaryFocus);
+        }
+
+        _birdId = 0;
         if (creature == null)
         {
             bool ended = Possessing;
@@ -317,13 +328,7 @@ public sealed class PossessionSession : ITurnPoseSource
     private void Step(CreatureState creature, PlayerId viewer, in PossessionInput input, bool lookAllowed,
         ICollection<PlayerCommand> commands, ICollection<SoundRequest> sounds)
     {
-        // Hand_HandleSecondary posts the leave (action 0x15) on the right button's press, and only on a level whose flag word
-        // has bit 2 (global 0x006F2957 bit 0, 0x00408FE5-0x00408FF9; installed by 0x0051E781), the bit the upkeep reads too.
-        if (input.SecondaryPressed && ((_database.Level?.Flags ?? 0) & PossessionRules.UpkeepLevelFlag) != 0)
-        {
-            commands.Add(new LeavePossessionCommand(viewer));
-        }
-
+        RequestLeave(viewer, input, commands);
         if (_world!.Frozen)
         {
             return;
@@ -451,6 +456,16 @@ public sealed class PossessionSession : ITurnPoseSource
         }
     }
 
+    private void RequestLeave(PlayerId viewer, in PossessionInput input, ICollection<PlayerCommand> commands)
+    {
+        // Hand_HandleSecondary posts the leave (action 0x15) on the right button's press, and only on a level whose flag word
+        // has bit 2 (global 0x006F2957 bit 0, 0x00408FE5-0x00408FF9; installed by 0x0051E781), the bit the upkeep reads too.
+        if (input.SecondaryPressed && ((_database.Level?.Flags ?? 0) & PossessionRules.UpkeepLevelFlag) != 0)
+        {
+            commands.Add(new LeavePossessionCommand(viewer));
+        }
+    }
+
     private static void Footstep(PossessionFootstep? step, CreatureDef definition, ICollection<SoundRequest> sounds)
     {
         if (step.HasValue && PossessionFootsteps.For(definition.SoundCategory, step.Value) is SoundRequest request)
@@ -501,7 +516,7 @@ public sealed class PossessionSession : ITurnPoseSource
     }
 
     /// <summary>The mode-11 bridge request for an object or no surviving thing. Call after the
-    /// simulation clears possession; object-possession bridge delivery is not yet wired.</summary>
+    /// simulation clears possession: a possessed Chicken that is gone asks for it.</summary>
     public bool RequestObjectDeathView(WorldState world, long clockMilliseconds)
     {
         if (!Possessing || _flight.Active)
@@ -524,7 +539,7 @@ public sealed class PossessionSession : ITurnPoseSource
     /// host puts it first among the commands of the input frame about to be handed to a turn.</summary>
     public PlayerCommand? TurnPose(PlayerId viewer)
     {
-        return Possessing && !_flight.Active ? PossessionControls.Pose(viewer, _view, _world!.Body()) : null;
+        return _possessed != null && !_flight.Active ? PossessionControls.Pose(viewer, _view, _world!.Body()) : null;
     }
 
     /// <summary>The picture, when the camera is the possession's: the timed move's from the ordinary
@@ -559,6 +574,7 @@ public sealed class PossessionSession : ITurnPoseSource
         Foreground.Begin(PossessionForegroundKind.None, 0, 0);
         ObserveColours(null);
         _possessed = null;
+        _birdId = 0;
         _world = null;
         _boundWorld = null;
         _flight.Cancel();

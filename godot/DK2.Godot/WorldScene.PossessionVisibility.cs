@@ -60,9 +60,11 @@ public partial class WorldScene
             }
         }
 
-        foreach (ModelSlot slot in _objects.Values)
+        int hidden = Possession?.HiddenObjectId ?? 0;
+        foreach (KeyValuePair<int, ModelSlot> entry in _objects)
         {
-            slot.Node.Visible = visibility.Object(slot.Pose.Tile, slot.Pose.Alpha);
+            entry.Value.Node.Visible = (hidden == 0 || entry.Key != hidden)
+                && visibility.Object(entry.Value.Pose.Tile, entry.Value.Pose.Alpha);
         }
 
         foreach (ModelSlot slot in _structures.Values)

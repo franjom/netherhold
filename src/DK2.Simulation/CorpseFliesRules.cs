@@ -34,7 +34,7 @@ public static class CorpseFliesRules
         WorldState world = context.World;
         PlayerId viewer = world.LocalPlayerId;
         bool buzz = !ReferenceEquals(context.Events, NullEventSink.Instance) && world.HasPlayer(viewer)
-            && world.Player(viewer).PossessedCreatureId != 0;
+            && world.Player(viewer).Possesses;
 
         for (int i = 0; i < world.Creatures.Count; i++)
         {

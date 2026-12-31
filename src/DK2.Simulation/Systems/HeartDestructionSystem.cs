@@ -82,7 +82,7 @@ public sealed class HeartDestructionSystem : ISimulationSystem
         }
 
         context.RequestView(Name, new ScriptedViewRequest(ScriptedViewKind.Letterbox, player.PlayerId, 0, default, Flag: true));
-        if (CameraPathRules.TryStart(context.Database, ref player, player.PossessedCreatureId != 0, FallenHeartPath, context.Tick))
+        if (CameraPathRules.TryStart(context.Database, ref player, player.Possesses, FallenHeartPath, context.Tick))
         {
             context.RequestView(Name, new ScriptedViewRequest(
                 ScriptedViewKind.CameraPath, player.PlayerId, FallenHeartPath, heart, Flag: false, context.Tick.Value));

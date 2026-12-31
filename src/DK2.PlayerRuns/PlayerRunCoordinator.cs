@@ -319,7 +319,7 @@ public sealed class PlayerRunCoordinator
             return [];
         }
         // A possession that began inside a long advance: ask again within the possessed advance.
-        bool possessing = player.PossessedCreatureId != 0;
+        bool possessing = player.Possesses;
         if (possessing && _nextDecisionTick > completedTick.Value + _options.PossessedMaxAdvanceTicks)
         {
             _nextDecisionTick = completedTick.Value + _options.PossessedMaxAdvanceTicks;

@@ -96,6 +96,13 @@ public sealed class PossessionView
         _leftFootDue = 0x600; _rightFootDue = 0x200;
     }
 
+    /// <summary>Puts the camera at a point and a facing the caller worked out: a possessed Chicken's eye.</summary>
+    internal void Place(int x, int y, int z, int yaw, int pitch)
+    {
+        X = x; Y = y; Z = z;
+        Yaw = yaw & AngleMask; Pitch = pitch & AngleMask; Roll = 0;
+    }
+
     /// <summary>The pose game action 25 carries: the camera's X and Y, the definition's eye height as
     /// the height (never the camera's own), and the camera's yaw as the heading.</summary>
     public (int X, int Y, int Height, int Heading) Pose(in PossessedBody body)

@@ -66,6 +66,19 @@ public partial class WorldScene
         HideCreature(Possession?.HiddenCreatureId ?? 0);
     }
 
+    /// <summary>The view of a possessed Chicken follows the bird as just drawn (<see cref="PossessionSession.Follow"/>).
+    /// True when the camera must be placed again.</summary>
+    public bool FollowPossessedObject(float fraction)
+    {
+        if (Possession is not { PossessedObjectId: not 0 } session || !_objects.TryGetValue(session.PossessedObjectId, out ModelSlot? slot))
+        {
+            return false;
+        }
+
+        session.Follow(slot.Pose, fraction);
+        return true;
+    }
+
     /// <summary>The model hidden until now is shown again, and the frame hides the new one
     /// each time it is drawn (<see cref="ISceneFrameHost.HideCreatureModel"/>).</summary>
     private void HideCreature(int creatureId)

@@ -1245,7 +1245,7 @@ public sealed class TriggerExecutor
     /// silent wrong answer.</remarks>
     private static bool Possessing(WorldState world, PlayerId playerId)
     {
-        return world.Player(playerId).PossessedCreatureId != 0;
+        return world.Player(playerId).Possesses;
     }
 
     /// <summary>Condition type 19 — how many creatures this keeper owns

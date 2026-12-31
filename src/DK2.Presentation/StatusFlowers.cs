@@ -482,7 +482,7 @@ public sealed partial class StatusFlowers
             _hoverUntil[hovered.Value] = until;
         }
 
-        bool possessing = world.Player(_viewer).PossessedCreatureId != 0;
+        bool possessing = world.Player(_viewer).Possesses;
         // Before our first tick, DK2 is already on turn 1; afterwards the settled tick is its turn.
         uint flowerTurn = unchecked((uint)Math.Max(1, turn.Value));
         foreach (CreatureState creature in world.Creatures)

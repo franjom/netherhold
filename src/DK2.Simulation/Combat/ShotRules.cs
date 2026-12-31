@@ -198,6 +198,14 @@ public static partial class ShotRules
         return FindHit(world, database, shot, definition, out _);
     }
 
+    /// <summary>The object a forced shot strikes (<c>0x004ABD60</c>, <c>0x004ABD8C</c>-<c>0x004ABDBD</c>): any thing
+    /// takes a forced hit but one off the map, in a hand or carried. The caller's search clears the word.</summary>
+    internal static ObjectState? ForcedObject(WorldState world, ShotState shot)
+    {
+        return shot.ForcedCollision && shot.TargetKind == FightTargetKind.Object
+            && world.ObjectById(shot.TargetId) is { InHand: false, CarriedByCreatureId: < 0 } thing ? thing : null;
+    }
+
     /// <summary><see cref="FindHit(WorldState, GameDatabase, ShotState, ShotDef)"/>, with the found
     /// creature's place in the walk (a forced hit's is <see cref="long.MinValue"/>).</summary>
     public static CreatureState? FindHit(WorldState world, GameDatabase database, ShotState shot, ShotDef definition, out long bestOrder)
@@ -844,6 +852,15 @@ public static partial class ShotRules
         if (definition.ProcessType is ImpCreationRules.CreateCreatureProcess or ImpCreationRules.CreateSingleCreatureProcess)
         {
             ImpCreationRules.FromShot(context, shot);
+            return true;
+        }
+        if (definition.ProcessType == PossessionRules.ProcessType && struck is null && shot.TargetKind == FightTargetKind.Object)
+        {
+            if (world.ObjectById(shot.TargetId) is { } thing)
+            {
+                PossessionRules.StrikeObject(context, thing);
+            }
+
             return true;
         }
         CreatureState? target = struck ?? (shot.TargetKind == FightTargetKind.Creature ? world.CreatureById(shot.TargetId) : null);

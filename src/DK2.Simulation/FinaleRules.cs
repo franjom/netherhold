@@ -746,7 +746,7 @@ public static class FinaleRules
         player.Finale.Flags |= SequenceStarted;
         (ushort hx, ushort hy) = ManaRemovalLifecycle.HeartTile(world, context.Database, playerId);
         Glide(context, ref player, new TilePos(hx, hy));
-        player.Finale.FireworksTick = context.Tick.Value + (player.PossessedCreatureId != 0 ? 14 : 6);
+        player.Finale.FireworksTick = context.Tick.Value + (player.Possesses ? 14 : 6);
         View(context, ScriptedViewKind.Letterbox, playerId, 0, flag: true);
         View(context, ScriptedViewKind.HideGui, playerId, 0);
         foreach (CreatureState creature in world.CreatureOwnershipOrder)
@@ -886,7 +886,7 @@ public static class FinaleRules
     /// keeper possesses, or when the path does not load.</summary>
     private static void StartPath(SimulationContext context, ref PlayerState player, int pathId, TilePos tile)
     {
-        if (!CameraPathRules.TryStart(context.Database, ref player, player.PossessedCreatureId != 0, pathId, context.Tick))
+        if (!CameraPathRules.TryStart(context.Database, ref player, player.Possesses, pathId, context.Tick))
         {
             return;
         }

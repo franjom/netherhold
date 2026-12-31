@@ -339,15 +339,25 @@ public class TriggerAreaConditionsTests
         Assert.Equal(0, state.Read(Marker));
     }
 
-    [Fact]
-    public void TypeSeventyDeclinesObjectTargetsUntilObjectPossessionIsState()
+    [Theory]
+    [InlineData(true, 1, 9, 5, 1)]
+    [InlineData(false, 1, 9, 5, 0)]
+    [InlineData(true, 2, 9, 5, 0)]
+    [InlineData(true, 1, 4, 5, 0)]
+    [InlineData(true, 0, 0, 5, 1)]
+    [InlineData(true, 1, 9, 9, 0)]
+    public void TypeSeventyFindsAPossessedChicken(bool possessed, int owner, int typeId, int x, int marked)
     {
-        TriggerRunResult result = Execute(
+        TriggerState state = Run(
             Point(4, root: 1, 5, 5, 6, 6),
-            Area(1, 70, new Dictionary<string, long>() { ["PlayerId"] = 1, ["TypeId"] = 0, ["ThingType"] = 6 }),
-            arrange: null, new TriggerState());
+            Area(1, 70, new Dictionary<string, long>() { ["PlayerId"] = owner, ["TypeId"] = typeId, ["ThingType"] = 6 }),
+            world =>
+            {
+                ObjectState bird = world.SpawnObject(Dk2TerrainFixture.Database(), HatcheryRules.ChickenObjectId, 1, 5 * world.Width + x);
+                world.Player(1).PossessedObjectId = possessed ? bird.Id : 0;
+            });
 
-        Assert.Contains(result.Blocked, b => b.Tag == 213 && b.Type == 70);
+        Assert.Equal(marked, state.Read(Marker));
     }
 
     /// <summary>A type the area dispatcher does not own reaches the world evaluator with

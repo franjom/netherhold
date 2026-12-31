@@ -573,6 +573,20 @@ public struct PlayerState
     /// comparison remains unbuilt (Q279).</remarks>
     public int PossessedCreatureId;
 
+    /// <summary>The keeper's own Chicken it possesses, 0 for none. DK2 has one word for both, so at most one of
+    /// this and <see cref="PossessedCreatureId"/> is set. The bird's own bit (<c>+0x146</c> bit 3) is this
+    /// field read from the other end.</summary>
+    public int PossessedObjectId;
+
+    /// <summary>DK2's <c>player+0x134</c> is not zero: a creature or a Chicken is possessed.</summary>
+    public readonly bool Possesses
+    {
+        get
+        {
+            return PossessedCreatureId != 0 || PossessedObjectId != 0;
+        }
+    }
+
     /// <summary>The worker this keeper's possessed creature carries (<c>+0x136</c>), 0 for none, and whether it holds a
     /// book from a Book Case (<c>+0x76</c> bit 1): <see cref="PossessionCarryRules"/>.</summary>
     public int PossessionCarriedId;
@@ -813,6 +827,7 @@ public struct PlayerState
         hash.Add(HeroesDestroyed);
         hash.Add(SlapCount);
         hash.Add(PossessedCreatureId);
+        hash.Add(PossessedObjectId);
         hash.Add(PossessionCarriedId);
         hash.Add(PossessionHoldsBook);
         hash.Add(PendingLiftCreatureId);
@@ -1913,6 +1928,7 @@ public sealed partial class WorldState
             }
 
             ObjectRemoving?.Invoke(_objects[i]);
+            ReleasePossessedObject(id);
             ThingSlots.Release(_objects[i].NativeTag);
             _objects[i].NativeTag = NativeThingTag.None;
             _objects[i].LinkWorld = null;
@@ -1921,6 +1937,19 @@ public sealed partial class WorldState
             return true;
         }
         return false;
+    }
+
+    // 0x0049B6C1-0x0049B707: a possessed Chicken that goes ends the possession at once (action 0x15).
+    private void ReleasePossessedObject(int id)
+    {
+        for (int i = 0; i < PlayerCount; i++)
+        {
+            ref PlayerState player = ref PlayerAtIndex(i);
+            if (player.PossessedObjectId == id)
+            {
+                player.PossessedObjectId = 0;
+            }
+        }
     }
 
     public ObjectState? ObjectById(int id)

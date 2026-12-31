@@ -312,7 +312,7 @@ public static class PlacementCursor
     /// <summary>Keeper spell, mode 8 (<c>0x0040B7F0</c>, drawn by <c>0x0040D310</c>): no cage or price,
     /// the spell's own icon, and No Go where the simulation refuses the click's command.
     /// Thing spells ask <c>KeeperSpellRules.CanCast</c> for creatures or
-    /// <c>KeeperSpellRules.ObjectCastRefusal</c> for objects; place spells ask
+    /// <c>KeeperSpellRules.CanCastOnObject</c> for objects; place spells ask
     /// <c>KeeperSpellRules.CanCastAtPlace</c> at the hovered tile's centre.
     /// Permission is checked for the next tick against the last refreshed <paramref name="navigation"/>.
     /// Location selector 4 also asks for an explored tile (<see cref="KeeperSpellRules.ExploredForPointer"/>).</summary>
@@ -356,7 +356,7 @@ public static class PlacementCursor
             }
             else if (hit.Kind == WorldHoverKind.Object)
             {
-                valid = KeeperSpellRules.ObjectCastRefusal(world, database, navigation, world.CurrentTick,
+                valid = KeeperSpellRules.CanCastOnObject(world, database, navigation, world.CurrentTick,
                     new CastSpellOnObjectCommand(player, spellId, new ObjectId(hit.EntityId))) == KeeperSpellRefusal.None;
             }
         }

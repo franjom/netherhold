@@ -38,7 +38,7 @@ public static class PossessionStaging
         }
 
         ref PlayerState player = ref world.Player(viewer);
-        if (player.PossessedCreatureId != 0)
+        if (player.Possesses)
         {
             return null;
         }

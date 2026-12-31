@@ -46,7 +46,7 @@ public sealed class VisibilityEventSink : ISimulationEventSink
     public void Emit(in SimEvent simEvent)
     {
         WorldState current = _world();
-        _view.SetPossessionView(current.Player(_viewer).PossessedCreatureId != 0);
+        _view.SetPossessionView(current.Player(_viewer).Possesses);
         bool sight = _view.ApplySightRegion(simEvent, current);
         _downstream?.Emit(simEvent);
         if (sight && _downstream != null)

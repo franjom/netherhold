@@ -365,7 +365,7 @@ public sealed class HoverCursorResolver
     /// the drop cage instead (0x0040AE80).</summary>
     private PlacementFeedback HoverCaged(in PlacementFeedback feedback, WorldState world, GameDatabase database, TilePos at, bool dig)
     {
-        if (feedback.Cage is not null || _controls.Modal || world.Player(_viewer).PossessedCreatureId != 0
+        if (feedback.Cage is not null || _controls.Modal || world.Player(_viewer).Possesses
             || (_input.ExcavationPreviewTagged != null ? HoverCageTool.Hand : _tools.CageTool) is not HoverCageTool tool)
         {
             return feedback;

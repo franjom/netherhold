@@ -371,6 +371,7 @@ public static class WorldSnapshot
             w.Write(p.HeroesDestroyed);
             w.Write(p.SlapCount);
             w.Write(p.PossessedCreatureId);
+            w.Write(p.PossessedObjectId);
             w.Write(p.PossessionCarriedId);
             w.Write(p.PossessionHoldsBook);
             w.Write(p.PendingLiftCreatureId);
@@ -1494,6 +1495,7 @@ public static class WorldSnapshot
                 HeroesDestroyed = r.ReadInt32(),
                 SlapCount = r.ReadInt32(),
                 PossessedCreatureId = r.ReadInt32(),
+                PossessedObjectId = r.ReadInt32(),
                 PossessionCarriedId = r.ReadInt32(),
                 PossessionHoldsBook = r.ReadBoolean(),
                 PendingLiftCreatureId = r.ReadInt32(),

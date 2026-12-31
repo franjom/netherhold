@@ -41,6 +41,99 @@ public sealed class PossessionSessionTests
     }
 
     [InstallFact]
+    public void APossessedChickensViewRidesOnTheBirdBetweenItsTurns()
+    {
+        (Rig rig, ObjectState bird) = Chicken();
+        int eye = rig.Database.ObjectById(HatcheryRules.ChickenObjectId)!.Height.Raw;
+        Assert.True(eye > 0);
+
+        Assert.True(rig.Frame().Entered);
+        Assert.True(rig.Session.Possessing);
+        Assert.Equal(0, rig.Session.HiddenObjectId);
+        Assert.Equal((bird.PosX, bird.PosY, bird.Heading & 0x7FF, PossessionView.Horizon), (rig.Session.Flight.Target.X,
+            rig.Session.Flight.Target.Y, rig.Session.Flight.Target.Yaw, rig.Session.Flight.Target.Pitch));
+        Assert.Equal(FloorHeightRules.At(rig.World, rig.Database, bird.PosX, bird.PosY) + eye, rig.Session.Flight.Target.Z);
+        rig.Session.Follow(Drawn(bird.Id, 0, 0x7F0), 1f);
+        Assert.Equal(bird.PosX, rig.Session.View.X);   // the move in has not landed
+
+        Assert.False(rig.Frame(PossessionFlight.BetweenClasses).Entered);
+        Assert.Equal((bird.Id, 0), (rig.Session.HiddenObjectId, rig.Session.HiddenCreatureId));
+        rig.Session.Follow(Drawn(bird.Id + 1, 0, 0), 1f);
+        Assert.Equal(bird.PosX, rig.Session.View.X);
+        rig.Session.Follow(Drawn(bird.Id, 0x7F0, 0x10), 0.25f);
+        Assert.Equal((0x5400, 0x6400, 0x1100 + eye, 0x7F8),
+            (rig.Session.View.X, rig.Session.View.Y, rig.Session.View.Z, rig.Session.View.Yaw));
+
+        // No key, look or pose is the bird's; the right button leaves.
+        rig.Frame(pointer: new Vector2(50, 50), held: [GameAction.ScrollUp, GameAction.Fire, GameAction.Melee]);
+        Assert.Empty(rig.Commands);
+        Assert.Null(rig.Session.TurnPose(Viewer));
+        Assert.Equal((0x5400, 0x6400), (rig.Session.View.X, rig.Session.View.Y));
+        rig.Frame(allowed: false, secondary: true);
+        Assert.Empty(rig.Commands);
+        rig.Frame(secondary: true);
+        Assert.IsType<LeavePossessionCommand>(Assert.Single(rig.Commands));
+
+        static ObjectView Drawn(int id, int previousHeading, int heading)
+        {
+            return new ObjectView(id, HatcheryRules.ChickenObjectId, Viewer, default, default, 0, 0x6000, 0x7000, 0x1400, heading, 0x1000,
+                previousPosX: new Fp32(0x5000), previousPosY: new Fp32(0x6000), previousHeading: previousHeading,
+                previousHeight: 0x1000);
+        }
+    }
+
+    [InstallTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AChickenLetGoGivesTheCameraBack_AndOneThatIsGoneTheDeathView(bool gone)
+    {
+        (Rig rig, ObjectState bird) = Chicken();
+        rig.Frame();
+        rig.Frame(PossessionFlight.BetweenClasses);
+
+        if (gone)
+        {
+            rig.World.RemoveObject(bird.Id);
+        }
+        else
+        {
+            rig.World.Player(Viewer).PossessedObjectId = 0;
+        }
+
+        PossessionUpdate update = rig.Frame();
+        Assert.True(update.Ended);
+        Assert.False(rig.Session.Possessing);
+        Assert.Equal(0, rig.Session.HiddenObjectId);
+        Assert.True(rig.Session.CameraHeld);
+        Assert.Equal(gone, update.OrdinaryFocus is null);
+        Assert.Equal(gone, rig.Session.Flight.Target.Roll == 200);
+        rig.Frame(PossessionFlight.BetweenClasses);
+        Assert.Equal(gone, rig.Session.CameraHeld);
+    }
+
+    [InstallFact]
+    public void AChickenGoneBeforeTheViewLandsGivesTheCameraBack()
+    {
+        (Rig rig, ObjectState bird) = Chicken();
+        rig.Frame();
+        rig.World.RemoveObject(bird.Id);
+
+        Assert.NotNull(rig.Frame().OrdinaryFocus);
+        Assert.False(rig.Session.Possessing);
+    }
+
+    private static (Rig, ObjectState) Chicken()
+    {
+        Rig rig = Level1(withOrdinaryCamera: true);
+        rig.World.Player(Viewer).PossessedCreatureId = 0;
+        rig.Me.Possessed = false;
+        ObjectState bird = rig.World.SpawnObject(rig.Database, HatcheryRules.ChickenObjectId, Viewer, rig.World.TileIndex(rig.Me.Tile));
+        bird.Heading = 0x123;
+        rig.World.Player(Viewer).PossessedObjectId = bird.Id;
+        return (rig, bird);
+    }
+
+    [InstallFact]
     public void AReplacementWorldWithTheSameCreatureIdRebindsColourEvents()
     {
         Rig rig = Level1(withOrdinaryCamera: false);

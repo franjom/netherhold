@@ -1081,7 +1081,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // then the blended draws are sorted for it.
         System.Numerics.Vector3 focus = _world!.Focus;
         bool turnedToQuery = FollowQueriedCreature();
-        if (turnedToQuery || _world!.Focus != focus)
+        bool riding = _world!.FollowPossessedObject(drawFraction);
+        if (turnedToQuery || riding || _world!.Focus != focus)
         {
             _world!.PlaceCamera();
         }

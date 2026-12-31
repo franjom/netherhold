@@ -108,6 +108,7 @@ public sealed class ShotSystem : ISimulationSystem
         {
             ShotRules.RequestShotEffect(context, shot, new EffectId(TrainingTargetEffectId), shot.ViewPosition);
         }
+        ObjectState? objectHit = ShotRules.ForcedObject(world, shot);
         CreatureState? hit = ShotRules.FindHit(world, database, shot, definition, out long hitOrder);
         // A forced collision searches nothing; otherwise the first of the creature and the trap in the walk.
         long trapOrder = long.MaxValue;
@@ -127,6 +128,18 @@ public sealed class ShotSystem : ISimulationSystem
             ShotRules.Chain(context, shot, definition.HitThingShotId, onThing: true);
             ShotRules.Process(context, shot, definition, ShotRules.HitThingEvent, null);
             ShotRules.ContactDamageTrap(context, shot, definition, trapHit);
+            if ((definition.Flags & ShotRules.DiesOnThing) != 0)
+            {
+                shot.Health = 0;
+            }
+        }
+        else if (objectHit != null)
+        {
+            // The rest of 0x004ABD60 for an object: the effect, the chained shot and the hit event; the damage, the
+            // heading and the sounds are a creature's or a body's (0x004ABFE7, 0x004AC016).
+            ShotRules.RequestShotEffect(context, shot, new EffectId(definition.HitThingEffectId), shot.ViewPosition);
+            ShotRules.Chain(context, shot, definition.HitThingShotId, onThing: true);
+            ShotRules.Process(context, shot, definition, ShotRules.HitThingEvent, null);
             if ((definition.Flags & ShotRules.DiesOnThing) != 0)
             {
                 shot.Health = 0;

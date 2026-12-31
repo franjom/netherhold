@@ -32,7 +32,7 @@ public static partial class PossessionRules
     public static void Strike(SimulationContext context, CreatureState target)
     {
         ref PlayerState player = ref context.World.Player(target.OwnerPlayerId);
-        if (player.PossessedCreatureId != 0 || JackInTheBoxRules.IsJack(target)
+        if (player.Possesses || JackInTheBoxRules.IsJack(target)
             || target.Possessed)
         {
             return;
@@ -42,6 +42,19 @@ public static partial class PossessionRules
         target.FollowerCount = 0;   // the possession setter 0x0048DEA0, both ways
         target.NextPossessionInfluenceTick = new GameTick(0);
         player.PossessedCreatureId = target.Id;
+    }
+
+    /// <summary>The spell's shot on the keeper's own Chicken (<c>0x004AEEA0</c>, <c>0x004AF000</c>): the bird is the
+    /// possessed thing and keeps its own will. Its owner already possessing something is left alone.</summary>
+    internal static void StrikeObject(SimulationContext context, ObjectState target)
+    {
+        ref PlayerState player = ref context.World.Player(target.OwnerPlayerId);
+        if (player.Possesses || target.ObjectTypeId != HatcheryRules.ChickenObjectId)
+        {
+            return;
+        }
+
+        player.PossessedObjectId = target.Id;
     }
 
     /// <summary>Creature trigger action 21 (<c>0x0049ADCF</c>-<c>0x0049AE8D</c>): the creature is possessed by its owner, with
@@ -66,6 +79,7 @@ public static partial class PossessionRules
             CarryRules.DropWhatever(world, old);
         }
 
+        player.PossessedObjectId = 0;
         player.PossessedCreatureId = target.Id;
     }
 
@@ -123,6 +137,13 @@ public static partial class PossessionRules
             ObjectCarryRules.DropWhatever(context.World, target);
         }
         player.PossessedCreatureId = 0;
+        // 0x0051466E-0x00514690: a Chicken let go starts its process again (0x0049D080, 0x0049EF60).
+        if (context.World.ObjectById(player.PossessedObjectId) is { } bird)
+        {
+            ChickenMovementRules.SetProcess(bird, ChickenProcess.None);
+        }
+
+        player.PossessedObjectId = 0;
     }
 
     /// <summary>In the possessed creature's own update, after its move and its trigger walk
