@@ -145,11 +145,15 @@ public sealed class RoomPieceKeys
 
     internal RoomPieceKeys(RoomDef room, bool destroyedHeart = false, bool portalGemCreated = false)
     {
-        _pieces = new AssetRef[destroyedHeart ? 6 : AssetCatalogue.RoomPieceCount(room)];
+        FixedWalls = room.Construction == TileConstruction.HeroGate;
+        IntactPieces = AssetCatalogue.RoomPieceCount(room);
+        int destroyed = destroyedHeart ? 0 : AssetCatalogue.DestroyedGatePieceCount(room);
+        _pieces = new AssetRef[destroyedHeart ? 6 : IntactPieces + destroyed];
         for (int k = 0; k < _pieces.Length; k++)
         {
             _pieces[k] = destroyedHeart
-            ? AssetCatalogue.DestroyedHeartPiece(room.Name, k) : AssetCatalogue.RoomPiece(room.Name, k);
+            ? AssetCatalogue.DestroyedHeartPiece(room.Name, k)
+            : k < IntactPieces ? AssetCatalogue.RoomPiece(room.Name, k) : AssetCatalogue.DestroyedGatePiece(room.Name, k - IntactPieces);
         }
         // The ruined builder's piece 5 uses DUNGEON0 while room +0x63 is zero.
         if (destroyedHeart && !portalGemCreated)
@@ -157,6 +161,13 @@ public sealed class RoomPieceKeys
             _pieces[5] = AssetCatalogue.RoomPiece(room.Name, 0);
         }
     }
+
+    /// <summary>The number of intact pieces; a gate's destroyed piece k is <see cref="Piece"/> of this plus k.</summary>
+    internal int IntactPieces { get; }
+
+    /// <summary>The Hero Gate Final's walls stand by its own layout, not against a neighbour, so they take the room's tint
+    /// and no tag (<c>0x00445BD0</c>).</summary>
+    internal bool FixedWalls { get; }
 
     /// <summary>Piece <paramref name="k"/>; empty past the pieces the loader builds.</summary>
     public AssetRef Piece(int k)

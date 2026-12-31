@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Assets;
 using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
@@ -144,15 +145,117 @@ public class RoomFloorTests
     }
 
     [InstallFact]
-    public void PlainTerrainAndTheFinalHeroGateHaveNoRoomFloor()
+    public void PlainTerrainHasNoRoomFloor()
     {
         Room room = Carve(RoomTypeId.Treasury, 3, 4);
         Assert.True(Floor(room, X0, Y0).IsEmpty);
         Assert.Null(room.View.TileAt(room.World, X0, Y0).RoomKeys);
+    }
 
-        room.World.Tile(X0 + 2, Y0 + 2).TerrainId = room.Database.Room(RoomTypeId.HeroGateFinal).TerrainId;
-        Assert.True(Floor(room, X0 + 2, Y0 + 2).IsEmpty);
-        Assert.Null(room.View.TileAt(room.World, X0 + 2, Y0 + 2).RoomKeys);
+    /// <summary>Level 20's Hero Gate Final (<c>0x004464C0</c>, codes <c>0x0066DCC8</c>; walls <c>0x00445BD0</c>): every tile
+    /// draws the piece of its place, the cap stands at (1, 5), and the walls ask no neighbour.</summary>
+    [InstallFact]
+    public void TheFinalHeroGateDrawsItsOwnLayout()
+    {
+        (WorldState world, WorldView view) = Level("Level20");
+        RoomDef final = GameDatabaseLoader.LoadForCampaignLevel(Dk2InstallGate.Path, "Level20").Room(RoomTypeId.HeroGateFinal);
+        byte gate = final.TerrainId;
+        var tiles = new List<TilePos>();
+        for (int y = 0; y < world.Height; y++)
+        {
+            for (int x = 0; x < world.Width; x++)
+            {
+                if (world.Tile(x, y).TerrainId == gate)
+                {
+                    tiles.Add(new TilePos(x, y));
+                }
+            }
+        }
+
+        Assert.Equal(16, tiles.Count);
+        int x0 = tiles.Min(t => t.X), y0 = tiles.Min(t => t.Y);
+        TileView At(int dx, int dy)
+        {
+            return view.TileAt(world, x0 + dx, y0 + dy);
+        }
+
+        (int, int) Whole(int dx, int dy)
+        {
+            PieceSet floor = At(dx, dy).RoomFloor;
+            return (floor.WholePiece, floor.WholeRotation);
+        }
+
+        for (int dy = 0; dy < 5; dy++)
+        {
+            Assert.Equal((2, 0), Whole(0, dy));
+            Assert.Equal((dy == 0 ? 0 : 1, 0), Whole(1, dy));
+            Assert.Equal((2, 2), Whole(2, dy));
+        }
+
+        Assert.Equal((8, 0), Whole(1, 5));
+        Assert.Equal(FrontEndAssets.EntranceCap(final.Name), At(1, 5).ExtraRoomPiece);
+        Assert.True(At(1, 4).ExtraRoomPiece.IsEmpty);
+
+        // Rotation → piece, by place.
+        Assert.Equal([(0, 6), (3, 6)], Walls(At(0, 0)));
+        Assert.Equal([(3, 6)], Walls(At(0, 2)));
+        Assert.Equal([(2, 3), (3, 6)], Walls(At(0, 4)));
+        Assert.Equal([(0, 4)], Walls(At(1, 0)));
+        Assert.Empty(Walls(At(1, 3)));
+        Assert.Equal([(0, 5), (2, 5)], Walls(At(1, 5)));
+        Assert.Equal([(0, 6), (1, 6)], Walls(At(2, 0)));
+        Assert.Equal([(1, 6), (2, 7)], Walls(At(2, 4)));
+
+        static List<(int, int)> Walls(TileView tile)
+        {
+            return [.. Enumerable.Range(0, 4).Where(tile.Walls.HasWall)
+                .Select(side => (tile.Walls.WholeRotation(side), tile.Walls.WholePiece(side)))];
+        }
+    }
+
+    /// <summary>A gate that a level script collapsed (<c>0x004E91A6</c>) takes its floor from the destroyed set
+    /// (<c>0x00446823</c>) at the same number and rotation; a 3×1 gate's walls stay intact.</summary>
+    [InstallTheory]
+    [InlineData("Level8", RoomTypeId.HeroGate2By2, 19, 15)]
+    [InlineData("Level20", RoomTypeId.HeroGate3By1, 46, 11)]
+    public void ACollapsedHeroGateDrawsItsDestroyedFloor(string level, RoomTypeId type, int x, int y)
+    {
+        (WorldState world, WorldView view) = Level(level);
+        var at = new TilePos(x, y);
+        TileView intact = view.TileAt(world, at.X, at.Y);
+        Assert.True(intact.RoomFloor.HasWhole);
+        string name = GameDatabaseLoader.LoadForCampaignLevel(Dk2InstallGate.Path, level).Room(type).Name;
+        Assert.Equal(AssetCatalogue.RoomPiece(name, intact.RoomFloor.WholePiece), intact.RoomKeys!.Piece(intact.RoomFloor.WholePiece));
+
+        world.Tile(at.X, at.Y).RoomRuined = true;
+        TileView ruined = view.TileAt(world, at.X, at.Y);
+        Assert.Equal(AssetCatalogue.DestroyedGatePiece(name, intact.RoomFloor.WholePiece), ruined.RoomKeys!.Piece(ruined.RoomFloor.WholePiece));
+        Assert.Equal(intact.RoomFloor.WholeRotation, ruined.RoomFloor.WholeRotation);
+        Assert.Equal(intact.Walls, ruined.Walls);
+    }
+
+    /// <summary>The Mana Vault's floor (<c>0x0043FE59</c>-<c>0x0043FEAD</c>): plain while neutral, else the claimed piece.</summary>
+    [InstallFact]
+    public void AManaVaultTileDrawsAFloorByItsOwner()
+    {
+        (WorldState world, WorldView view) = Level("Level14");
+        int found = -1;
+        for (int i = 0; i < world.Width * world.Height && found < 0; i++)
+        {
+            found = world.TileAtIndex(i).TerrainId == AssetCatalogue.ManaVaultTerrainId ? i : -1;
+        }
+
+        Assert.True(found >= 0);
+        int x = found % world.Width, y = found / world.Width;
+        world.Tile(x, y).OwnerPlayerId = PlayerIds.Neutral;
+        TileView free = view.TileAt(world, x, y);
+        Assert.True(free.Pieces.HasFloor);
+        Assert.False(free.Pieces.HasClaimedFloor);
+        world.Tile(x, y).OwnerPlayerId = PlayerIds.FirstKeeper;
+        TileView claimed = view.TileAt(world, x, y);
+        Assert.True(claimed.Pieces.HasClaimedFloor);
+        Assert.False(claimed.Pieces.HasFloor);
+        Assert.False(claimed.PieceKeys!.ClaimedFloor.IsEmpty);
     }
 
     /// <summary>A 3×3 Portal (<c>0x004EF730</c>, <c>0x00446140</c>): each tile one whole piece,

@@ -28,9 +28,9 @@ public enum QuarterKind : byte
 /// </summary>
 public readonly struct TerrainPieces : IEquatable<TerrainPieces>
 {
-    // Bits 0-3 the faces, 4 a top, 6 a whole floor, 7-8 the quarter kind,
+    // Bits 0-3 the faces, 4 a top, 5 a claimed Mana Vault's floor, 6 a whole floor, 7-8 the quarter kind,
     // 9-20 four 3-bit quarter pieces, 21-23 the player set.
-    private const int TopBit = 1 << 4, FloorBit = 1 << 6;
+    private const int TopBit = 1 << 4, ClaimedFloorBit = 1 << 5, FloorBit = 1 << 6;
     private const int KindShift = 7, PieceShift = 9, SetShift = 21;
 
     // The rotation each quadrant's piece takes, NW, NE, SE, SW (0x004400E9's four arms).
@@ -69,6 +69,15 @@ public readonly struct TerrainPieces : IEquatable<TerrainPieces>
         get
         {
             return (_bits & FloorBit) != 0;
+        }
+    }
+
+    /// <summary>The Mana Vault's floor once a player owns it (<see cref="TerrainPieceKeys.ClaimedFloor"/>).</summary>
+    public bool HasClaimedFloor
+    {
+        get
+        {
+            return (_bits & ClaimedFloorBit) != 0;
         }
     }
 
@@ -119,6 +128,11 @@ public readonly struct TerrainPieces : IEquatable<TerrainPieces>
         return new TerrainPieces(_bits | FloorBit);
     }
 
+    internal TerrainPieces WithClaimedFloor()
+    {
+        return new TerrainPieces(_bits | ClaimedFloorBit);
+    }
+
     internal TerrainPieces WithQuarters(QuarterKind kind, int set, int pieces)
     {
         return new TerrainPieces(_bits | ((uint)kind << KindShift) | ((uint)pieces << PieceShift) | ((uint)set << SetShift));
@@ -162,8 +176,10 @@ public sealed class TerrainPieceKeys
     /// <param name="terrainName">The terrain's name.</param>
     /// <param name="heroLair">Whether the terrain is the Hero Lair (0x23), whose floor quarters
     /// are <see cref="AssetCatalogue.HeroLairPiece"/>.</param>
-    internal TerrainPieceKeys(string terrainName, bool heroLair = false)
+    /// <param name="manaVault">Whether the terrain is the Mana Vault (0x1F), which has a claimed floor.</param>
+    internal TerrainPieceKeys(string terrainName, bool heroLair = false, bool manaVault = false)
     {
+        ClaimedFloor = manaVault ? AssetCatalogue.TerrainPiece(terrainName, AssetCatalogue.TerrainClaimedFloor) : default;
         for (int k = 0; k < _beds.Length; k++)
         {
             _beds[k] = AssetCatalogue.TerrainBed(terrainName, k);
@@ -201,6 +217,7 @@ public sealed class TerrainPieceKeys
     public AssetRef Top { get; }
     public AssetRef TopTagged { get; }
     public AssetRef Floor { get; }
+    public AssetRef ClaimedFloor { get; }
 
     public AssetRef Quarter(int set, int piece)
     {
@@ -233,6 +250,11 @@ public sealed class TerrainPieceKeys
         yield return Side;
         yield return Top;
         yield return Floor;
+        if (!ClaimedFloor.IsEmpty)
+        {
+            yield return ClaimedFloor;
+        }
+
         foreach (AssetRef quarter in _quarters)
         {
             yield return quarter;

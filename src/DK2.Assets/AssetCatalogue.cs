@@ -315,6 +315,11 @@ public static class AssetCatalogue
             yield return TerrainPiece(terrain.Name, TerrainFloor);
         }
 
+        if (terrain.TerrainId == ManaVaultTerrainId)
+        {
+            yield return TerrainPiece(terrain.Name, TerrainClaimedFloor);
+        }
+
         if ((flags & (TerrainFlags.PlayerColouredPath | TerrainFlags.PlayerColouredWall)) != 0)
         {
             for (int set = 0; set < ClaimedSets; set++)
@@ -334,6 +339,10 @@ public static class AssetCatalogue
             }
         }
     }
+
+    /// <summary>Terrain 0x1F, the Mana Vault, whose floors are its own two pieces, "MANA_VAULT" and
+    /// "MANA_VAULT_CLAIMED" (<c>0x004F6DCB</c>; <c>0x0043FE59</c>).</summary>
+    public const byte ManaVaultTerrainId = 0x1F;
 
     /// <summary>Terrain 0x23, the Hero Lair, whose floor quarters are its own five pieces
     /// "hero_outpost_floor0..4" (world vtable +0x2AC, loaded by <c>0x004C2880</c> for the hero
@@ -361,7 +370,7 @@ public static class AssetCatalogue
 
     /// <summary>The variants <see cref="TerrainPiece"/> takes: art 1, 2, 3 and 0.</summary>
     public const string TerrainSide = "side", TerrainTop = "top", TerrainTopTagged = "toptagged",
-        TerrainFloor = "floor";
+        TerrainFloor = "floor", TerrainClaimedFloor = "claimedfloor";
 
     /// <summary>A plain terrain's whole piece: <see cref="TerrainSide"/>, <see cref="TerrainTop"/>,
     /// <see cref="TerrainTopTagged"/> or <see cref="TerrainFloor"/>.</summary>
@@ -403,7 +412,12 @@ public static class AssetCatalogue
                 yield return RoomPiece(room.Name, piece);
             }
 
-            if (room.Construction == TileConstruction.HeroGateFrontEndTile)
+            for (int piece = 0; piece < DestroyedGatePieceCount(room); piece++)
+            {
+                yield return DestroyedGatePiece(room.Name, piece);
+            }
+
+            if (room.Construction is TileConstruction.HeroGateFrontEndTile or TileConstruction.HeroGate)
             {
                 yield return FrontEndAssets.EntranceCap(room.Name);
             }
@@ -440,10 +454,22 @@ public static class AssetCatalogue
         return AssetRef.ForRoom(roomName, AssetKind.Mesh, "destroyedpiece" + piece);
     }
 
+    /// <summary>Piece k of a collapsed 2×2 or 3×1 hero gate (definition <c>+0x280</c>, <c>0x00446823</c>).</summary>
+    public static AssetRef DestroyedGatePiece(string roomName, int piece)
+    {
+        return AssetRef.ForRoom(roomName, AssetKind.Mesh, "destroyedgate" + piece);
+    }
+
+    /// <summary>How many destroyed pieces a gate has: as many as intact ones for the 2×2 and 3×1 gates, else none.</summary>
+    public static int DestroyedGatePieceCount(RoomDef room)
+    {
+        return room.Construction is TileConstruction.HeroGate2By2 or TileConstruction.HeroGate3By1 ? RoomPieceCount(room) : 0;
+    }
+
     /// <summary>How many numbered pieces DK2's loader builds for the room's construction, k = 0
     /// up (wall-pieces.md §1): Quad 4, 3×3 9, 3×3 rotated 3, Normal 10, DoubleQuad 15, the Heart 4,
-    /// the 2×2 hero gate 4 and the 3×1 hero gate 7. The Final and Tile gates' pieces
-    /// (numbered from 1, or the bare name) are not keyed yet. The destroyed Heart is keyed separately. The unused
+    /// the 2×2 hero gate 4, the 3×1 hero gate 7 and the Final gate 9. The Tile gate's piece
+    /// (the bare name) is not keyed yet. The destroyed Heart is keyed separately. The unused
     /// Mercenary Gate is a 2×2 gate too, but its art 2 is empty, so none of its pieces exist.</summary>
     public static int RoomPieceCount(RoomDef room)
     {
@@ -458,6 +484,7 @@ public static class AssetCatalogue
             TileConstruction.HeroGate2By2 when room.TypeId != RoomTypeId.MercenaryGate => 4,
             TileConstruction.HeroGate3By1 => 7,
             TileConstruction.HeroGateFrontEndTile => 16,
+            TileConstruction.HeroGate => 9,
             _ => 0,
         };
     }

@@ -223,6 +223,11 @@ public sealed class TerrainTileBuilder
             Add(geometry, _pieces.Piece(keys.Floor), 0, centre, tagged, tile.AmbientTint);
         }
 
+        if (pieces.HasClaimedFloor)
+        {
+            Add(geometry, _pieces.Piece(keys.ClaimedFloor), 0, centre, tagged, tile.AmbientTint);
+        }
+
         AddHeroFaces(geometry, tile, keys, centre, tagged);
         if (pieces.Quarters == QuarterKind.None)
         {
@@ -256,6 +261,16 @@ public sealed class TerrainTileBuilder
         RoomWalls walls = tile.Walls;
         for (int side = 0; side < 4; side++)
         {
+            if (keys.FixedWalls)
+            {
+                if (walls.HasWall(side))
+                {
+                    Add(geometry, _pieces.Piece(keys.Piece(walls.WholePiece(side))), walls.WholeRotation(side), centre, tint: tile.AmbientTint);
+                }
+
+                continue;
+            }
+
             bool tagged = FacesTag(tiles, x, y, side);
             int nx = x + SideDx[side], ny = y + SideDy[side];
             int neighbour = nx >= 0 && ny >= 0 && nx < _width && ny < _height ? ny * _width + nx : -1;

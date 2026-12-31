@@ -181,6 +181,13 @@ public static class ArtSourceMap
                 entries.Add(Model(reference, new Dk2ArtResource(name, 0), "claimed quarter"));
                 continue;
             }
+            if (terrain.TerrainId == AssetCatalogue.ManaVaultTerrainId
+                && variant is (AssetCatalogue.TerrainFloor or AssetCatalogue.TerrainClaimedFloor))
+            {
+                entries.Add(Model(reference, new Dk2ArtResource(
+                    variant == AssetCatalogue.TerrainFloor ? "MANA_VAULT" : "MANA_VAULT_CLAIMED", 0), "mana vault floor"));
+                continue;
+            }
             int art = variant switch
             {
                 AssetCatalogue.TerrainFloor => 0,
@@ -207,7 +214,12 @@ public static class ArtSourceMap
                     entries.Add(Missing(AssetCatalogue.RoomPiece(room.Name, piece), reason));
                 }
 
-                if (room.Construction == TileConstruction.HeroGateFrontEndTile)
+                for (int piece = 0; piece < AssetCatalogue.DestroyedGatePieceCount(room); piece++)
+                {
+                    entries.Add(Missing(AssetCatalogue.DestroyedGatePiece(room.Name, piece), reason));
+                }
+
+                if (room.Construction is TileConstruction.HeroGateFrontEndTile or TileConstruction.HeroGate)
                 {
                     entries.Add(Missing(FrontEndAssets.EntranceCap(room.Name), reason));
                 }
@@ -231,12 +243,20 @@ public static class ArtSourceMap
             {
                 entries.Add(Model(AssetCatalogue.RoomPiece(room.Name, piece),
                     new Dk2ArtResource(complete.IsEmpty ? "" : complete.Name
-                        + (room.Construction == TileConstruction.HeroGateFrontEndTile ? piece + 1 : piece), 0), "room piece"));
+                        + (room.Construction is TileConstruction.HeroGateFrontEndTile or TileConstruction.HeroGate ? piece + 1 : piece), 0), "room piece"));
             }
 
-            if (room.Construction == TileConstruction.HeroGateFrontEndTile)
+            // 0x004EB535 names a collapsed 2×2 gate's piece "<name>Destroyed<k>", 0x004EB7AB a 3×1's "<name><k>_DESTROYED".
+            for (int piece = 0; piece < AssetCatalogue.DestroyedGatePieceCount(room); piece++)
             {
-                entries.Add(Model(FrontEndAssets.EntranceCap(room.Name), resources[8], "front-end entrance cap"));
+                entries.Add(Model(AssetCatalogue.DestroyedGatePiece(room.Name, piece),
+                    new Dk2ArtResource(room.Construction == TileConstruction.HeroGate2By2
+                        ? complete.Name + "Destroyed" + piece : complete.Name + piece + "_DESTROYED", 0), "destroyed gate piece"));
+            }
+
+            if (room.Construction is TileConstruction.HeroGateFrontEndTile or TileConstruction.HeroGate)
+            {
+                entries.Add(Model(FrontEndAssets.EntranceCap(room.Name), resources[8], "gate entrance cap"));
             }
 
             if (room.TypeId == RoomTypeId.DungeonHeart)

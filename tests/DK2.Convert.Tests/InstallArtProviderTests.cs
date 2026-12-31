@@ -404,6 +404,10 @@ public sealed class InstallArtProviderTests
                 Enumerable.Range(0, AssetCatalogue.RoomPieceCount(room)).Select(k => AssetCatalogue.RoomPiece(room.Name, k))),
             .. AssetCatalogue.ForTerrainPieces(database.WaterTerrain!),
             .. AssetCatalogue.ForTerrainPieces(database.LavaTerrain!),
+            .. database.Rooms.Values.SelectMany(room =>
+                Enumerable.Range(0, AssetCatalogue.DestroyedGatePieceCount(room)).Select(k => AssetCatalogue.DestroyedGatePiece(room.Name, k))),
+            FrontEndAssets.EntranceCap(database.Room(RoomTypeId.HeroGateFinal).Name),
+            .. AssetCatalogue.ForTerrainPieces(database.TerrainById(AssetCatalogue.ManaVaultTerrainId)),
         ];
         foreach (AssetRef key in keys)
         {
@@ -411,6 +415,6 @@ public sealed class InstallArtProviderTests
             Assert.True(provider.TryLoadModel(asset, out KmfModel model), asset.InstallEntry);
             Assert.NotEmpty(RenderMesh.FromModel(model).Positions);
         }
-        Assert.Equal(189 + 4 + 7 + 16 + 16, keys.Length);
+        Assert.Equal(189 + 4 + 7 + 16 + 16 + 9 + 11 + 1 + 2, keys.Length);
     }
 }

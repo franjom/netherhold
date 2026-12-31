@@ -605,7 +605,8 @@ public sealed partial class WorldView
                 ? AssetRef.ForTerrain(terrain.Name, AssetKind.Mesh)
                 : AssetRef.ForTerrain(terrain.Name, AssetKind.Texture);
             _terrainSolid[entry.Key] = terrain.IsSolid;
-            _pieceKeys[entry.Key] = new TerrainPieceKeys(terrain.Name, terrain.TerrainId == HeroLairTerrainId);
+            _pieceKeys[entry.Key] = new TerrainPieceKeys(terrain.Name, terrain.TerrainId == HeroLairTerrainId,
+                terrain.TerrainId == ManaVaultTerrainId);
             _solidById[entry.Key] = terrain.IsSolid;
         }
 
@@ -968,7 +969,7 @@ public sealed partial class WorldView
             }
 
             if (_database.RoomsByTerrain.TryGetValue(id, out RoomDef? definition)
-                && definition.Construction == TileConstruction.HeroGateFrontEndTile)
+                && definition.Construction is TileConstruction.HeroGateFrontEndTile or TileConstruction.HeroGate)
             {
                 yield return FrontEndAssets.EntranceCap(definition.Name);
             }
@@ -1083,7 +1084,7 @@ public sealed partial class WorldView
             fogOpacity,
             faceTexture,
             _highlightPhase && world.TileHighlights.Contains(new TilePos(x, y)),
-            admitted ? FrontEndEntranceCap(world, x, y) : default);
+            admitted ? GateEntranceCap(world, x, y) : default);
     }
 
     /// <summary>A Decay terrain's damage stage (<c>0x004419D0</c>, flag <c>0x20000</c>, n the
@@ -1258,7 +1259,7 @@ public sealed partial class WorldView
     /// Normal <c>0x00444970</c>, Quad (bridges) <c>0x00443910</c>, 3×3 <c>0x00446140</c>, 3×3
     /// rotated <c>0x00446210</c>, the Heart <c>0x004462E0</c>, DoubleQuad <c>0x00443F20</c>, and
     /// the 2×2 and 3×1 hero gates <c>0x00446800</c> (room-floors-and-liquids.md §7).
-    /// <para>Deviates: the Final and Tile hero gates and destroyed gates are not built.
+    /// <para>Deviates: the Tile hero gate is not built.
     /// The destroyed Heart uses room +0x63 to select the Portal Gem floor for piece 5.</para>
     /// </summary>
     private PieceSet RoomFloorOf(WorldState world, int x, int y, in TileState tile)
@@ -1279,8 +1280,9 @@ public sealed partial class WorldView
                 ? Coded(RotatedThreeCode[cell]) : default,
             TileConstruction.FiveByFiveRotated => HeartFloor(world, x, y),
             TileConstruction.DoubleQuad => DoubleQuadFloor(world, room, x, y, tile),
-            TileConstruction.HeroGate2By2 => HeroGate2By2Floor(world, x, y),
-            TileConstruction.HeroGate3By1 => HeroGate3By1Floor(world, x, y, tile),
+            TileConstruction.HeroGate2By2 => GateFloor(HeroGate2By2Floor(world, x, y), room, tile),
+            TileConstruction.HeroGate3By1 => GateFloor(HeroGate3By1Floor(world, x, y, tile), room, tile),
+            TileConstruction.HeroGate => HeroGateFinalFloor(world, x, y),
             TileConstruction.HeroGateFrontEndTile => FrontEndFloor(world, x, y),
             _ => default,
         };
@@ -1385,13 +1387,72 @@ public sealed partial class WorldView
         return default(PieceSet).WithWhole(piece, 0);
     }
 
-    private AssetRef FrontEndEntranceCap(WorldState world, int x, int y)
+    /// <summary>The front-end and Final gates' rock cap at (1, 5) (<c>0x004465A1</c>-<c>0x0044662C</c>).</summary>
+    private AssetRef GateEntranceCap(WorldState world, int x, int y)
     {
         return _database.RoomsByTerrain.TryGetValue(world.Tile(new TilePos(x, y)).TerrainId, out RoomDef? definition)
-                && definition.Construction == TileConstruction.HeroGateFrontEndTile
+                && definition.Construction is TileConstruction.HeroGateFrontEndTile or TileConstruction.HeroGate
                 && FactsAt(world, x, y) is { } room
                 && x == room.FirstX + 1 && y == room.FirstY + 5
-                ? FrontEndAssets.EntranceCap(_database.Room(RoomTypeId.HeroGateFrontEnd).Name) : default;
+                ? FrontEndAssets.EntranceCap(definition.Name) : default;
+    }
+
+    /// <summary>A gate's floor from its destroyed set once a level script collapsed it (<c>0x00446823</c>); its walls
+    /// keep the intact set (<c>0x00444F10</c>).</summary>
+    private static PieceSet GateFloor(PieceSet floor, RoomDef room, in TileState tile)
+    {
+        return tile.RoomRuined && floor.HasWhole
+            ? default(PieceSet).WithWhole(floor.WholePiece + AssetCatalogue.RoomPieceCount(room), floor.WholeRotation) : floor;
+    }
+
+    /// <summary>The Hero Gate Final (<c>0x004EFFE0</c>, table <c>0x0066DCC8</c>): 3 wide and 6 deep, piece 2 down both
+    /// side columns, 0 and then 1 down the middle, 8 alone in the last row, whose sides are empty; a tile outside takes 1.</summary>
+    private PieceSet HeroGateFinalFloor(WorldState world, int x, int y)
+    {
+        if (FactsAt(world, x, y) is not { } room)
+        {
+            return default;
+        }
+
+        int dx = x - room.FirstX, dy = y - room.FirstY;
+        if (dx is < 0 or > 2 || dy is < 0 or > 5)
+        {
+            return default(PieceSet).WithWhole(1, 0);
+        }
+
+        return dy == 5
+            ? dx == 1 ? default(PieceSet).WithWhole(8, 0) : default
+            : dx == 1 ? default(PieceSet).WithWhole(dy == 0 ? 0 : 1, 0) : default(PieceSet).WithWhole(2, dx);
+    }
+
+    /// <summary>The Final gate's walls by the tile's place in it (<c>0x00445BD0</c>-<c>0x0044611D</c>). Each is kept at the
+    /// side its rotation names; no neighbour is asked.</summary>
+    private RoomWalls HeroGateFinalWalls(WorldState world, int x, int y)
+    {
+        if (FactsAt(world, x, y) is not { } room)
+        {
+            return default;
+        }
+
+        int dx = x - room.FirstX, dy = y - room.FirstY;
+        RoomWalls walls = default;
+        if (dx is 0 or 2)
+        {
+            walls = walls.WithWholePiece(dx == 0 ? 3 : 1, 6, dx == 0 ? 3 : 1);
+            return dy switch
+            {
+                0 => walls.WithWholePiece(0, 6, 0),
+                4 => walls.WithWholePiece(2, dx == 0 ? 3 : 7, 2),
+                _ => walls,
+            };
+        }
+
+        return (dx, dy) switch
+        {
+            (1, 0) => walls.WithWholePiece(0, 4, 0),
+            (1, 5) => walls.WithWholePiece(0, 5, 0).WithWholePiece(2, 5, 2),
+            _ => walls,
+        };
     }
 
     /// <summary>The 2×2 hero gate (<c>0x004F0070</c>, <c>0x00446800</c>): piece dx + 2·dy whole at
@@ -1783,7 +1844,7 @@ public sealed partial class WorldView
     // vtable +0x2AC (0x005097F0, world +0xA34F[piece]), which the hero player's set-up fills with
     // "hero_outpost_floor0..4" (0x004C2880): the claimed-floor table and rotations, one set for
     // every owner (floor-and-terrain-pieces.md section 5).
-    private const byte ManaVaultTerrainId = 0x1F, HeroLairTerrainId = AssetCatalogue.HeroLairTerrainId;
+    private const byte ManaVaultTerrainId = AssetCatalogue.ManaVaultTerrainId, HeroLairTerrainId = AssetCatalogue.HeroLairTerrainId;
 
     /// <summary>The terrain DK2 draws a hidden Secret Door's tile as: the builder asks for terrain 9
     /// by number (<c>0x0043E9F2</c>).</summary>
@@ -1820,18 +1881,25 @@ public sealed partial class WorldView
     /// else its whole floor.
     /// <para>A hero-owned PlayerColouredWall draws no art-1 faces here: its faces are the hero wall
     /// pieces <see cref="HeroWallFacesOf"/> puts in <see cref="TileView.Walls"/>.</para>
-    /// <para>Deviates: solidity stands in for the art test and for nav-solidity; the Mana Vault and
-    /// the top variant are not built (floor-and-terrain-pieces.md §5).</para>
+    /// <para>Deviates: solidity stands in for the art test and for nav-solidity; the
+    /// top variant is not built (floor-and-terrain-pieces.md §5).</para>
     /// </summary>
     private TerrainPieces PiecesOf(WorldState world, int x, int y, in TileState tile, TerrainDef terrain,
         bool drawnAsFog)
     {
         TerrainFlags flags = terrain.Flags;
-        if ((flags & (TerrainFlags.Room | TerrainFlags.ConstructionTypeWater)) != 0
-            || tile.TerrainId == ManaVaultTerrainId)
+        if ((flags & (TerrainFlags.Room | TerrainFlags.ConstructionTypeWater)) != 0)
         {
             return default;
         }
+
+        // 0x0043FE59-0x0043FEAD: the vault's plain floor while the neutral player ([0x006F2548]) has it, else the claimed one.
+        if (terrain.TerrainId == ManaVaultTerrainId)
+        {
+            return tile.OwnerPlayerId is PlayerIds.Unowned or PlayerIds.Neutral
+                ? default(TerrainPieces).WithFloor() : default(TerrainPieces).WithClaimedFloor();
+        }
+
         // 0x004401C7..0x004401FA: with the terrain's Solid bit and [ESP+0x28] clear, a tile of
         // terrain 0x23 asks world vtable +0x2AC for the table's piece instead of the owner's +0x10AA
         // set. A fogged Hero Lair never reaches here: the fog arm above draws it as the fog terrain.
@@ -2029,9 +2097,15 @@ public sealed partial class WorldView
     private RoomWalls WallsOf(WorldState world, int x, int y, byte terrainId)
     {
         if (!_database.RoomsByTerrain.TryGetValue(terrainId, out RoomDef? room)
-            || room.Construction is not (TileConstruction.Normal or TileConstruction.DoubleQuad or TileConstruction.HeroGate3By1))
+            || room.Construction is not (TileConstruction.Normal or TileConstruction.DoubleQuad or TileConstruction.HeroGate3By1
+                or TileConstruction.HeroGate))
         {
             return default;
+        }
+
+        if (room.Construction == TileConstruction.HeroGate)
+        {
+            return HeroGateFinalWalls(world, x, y);
         }
 
         if (room.Construction == TileConstruction.HeroGate3By1)
