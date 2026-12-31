@@ -1,4 +1,6 @@
 # Traps
+- A red Qwen baseline automatically sends generic repair feedback; the worker must wait for an explicit supervisor test freeze before changing production.
+- Generated remake fixtures cannot use `os.replace` across drives (WinError17); copy/write bytes, verify SHA-256, then retire only the owned temporary output.
 - If Concord cannot identify a Codex subagent, register its actual thread: `'{"session_id":"<CODEX_THREAD_ID>"}' | concord.cmd inbox register --provider codex --from-hook`; use the returned agent id.
 - A controller SQLite metadata-read disk I/O error can follow a passing cycle receipt and leave failed/errors[]; inspect controller.log and the receipt, then recover with official same-session resume within the existing budget. The cause is not established.
 - A short `ctx_execute` timeout can terminate `git commit` during hooks and leave `index.lock`; verify the owning Git processes and the lock's timestamp before retrying.

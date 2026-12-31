@@ -25,8 +25,16 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## Current coordination
-- Compiler preflight merged `fd85b00de` atop hash/save682 after b47 exact-head APPROVE `49a24daa`; owned tooling checkout/branch/admin/ref/log removed. Canonical verification and cleanup: `%TEMP%\qwen-compiler-preflight-proof\merge-cleanup-receipt.json`. Qwen088 now targets Q1885 Rat Prison build-chain choice with compiler-first review;683 is requested only after core review, not reserved. Count43/100.
+- Main is held for Qwen088/hash/save683, allocated by coordinator `76c5bd11`; final b47 delta review and exact-head APPROVE remain pending. Count stays43/100 until final merge; the owned088 checkout/branch remain active. Next is Q1340 only after683 is merged and cleaned up (Concord `41263719`).
+- Compiler preflight merged `fd85b00de` atop682 after b47 APPROVE `49a24daa`; owned cleanup is complete. Canonical verification: `%TEMP%\qwen-compiler-preflight-proof\merge-cleanup-receipt.json`.
 - Tool contract: [compiler preflight](../../tools/qwen/README.md#compiler-preflight). Source-review evidence and 88 passing adapter tests (62.061s): `%TEMP%\qwen-compiler-preflight-proof\source-review-receipt.json`; that folder also owns `counterfactual-receipt.json` (three red/restored probes) and `live-compiler-receipt.json` (compiler exits 1 then 0, no test commands). Tooling changes no gameplay hash or accepted count.
+
+## 088 Rat Prison build-chain choice
+- Q1885 SDK accepted and independent core reviewer approved; source/protocol checkpoint `ddfac3bd59b45b8b3ba88ad005887c367f946319`, tree `e12487a1a1a40905dc28b89c63aedb5ec32d1b8b`, base `16944c289`, hash/save683. Scope and remaining gaps: [Prison rats](../research/prison-rats.md), [004BA0D0](../research/functions/004BA0D0.md); pin and pre-bump682 checks: [hash ledger](../research/hash-versions.md#versions).
+- Frozen RatTests SHA-256 `e196025fdbf99b599ac5b9c0e6bb48b51815b4e034e8ae14c5734853e71be72d`: original21cases,19pass/2intended upper-first reds; fixed SDK21Rat/3Behavior/4style/3license passed. Supervisor683 checks49Rat/snapshot/pin,3factory/journal,4style/3license passed. Both real click-build orders and both room draws assert Prison, slab and RNG end state. Worker began production after automatic feedback before explicit freeze; approved/baseline/current test bytes remained identical, preserving the regression proof. The workflow rule is in [traps](../TRAPS.md).
+- b47 full receipt `83be3842-5dec-43eb-9937-811d35ca477b` is checkpoint evidence, not merge approval: Release build0warnings/0errors; Simulation7500, AI1111, Presentation4474, Data577, Tools293, Convert227, Assets70, Core60 passed; Oracle3pass/25skip; Behavior944pass/1expected stale682-proof failure (`PlaybookFileTests.TheCommittedAvailableSectionsAreWhatTheLevelsGenerateNow`)/5skip. Level1 player3 seeds1-3 won with byte-equal controller-free replays; exact683 outcomes and unchanged tuning800 are in [proof metadata](../../knowledge/playbooks/level1.yaml). That metadata is refreshed here; the prior failing case now passes, and final b47 delta/exact-head approval remains pending.
+- Runtime audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-088-q1885-0b0f97511559\run\supervisor-audit`; `verified-full-receipt.json` verifies the external campaign receipt `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q088-campaign\campaign-receipt.json`, SHA-256 `2eab90dbaf9c2bea26cea3c3aa1e5ebea5bb4550a64486f0a6371ffce4c2b968`, and the adjacent `q088-suites.log`. Prior682 proof metadata was present during execution; this update carries the measured source checkpoint.
+- Independent renewal applied once after the full receipt:8records,2ok/6not-ok,26implements comparisons,26to25gaps with only Q1885 removed. Audit sheet `reviewer088-renewal-ddfac3bd5.sheet` SHA-256 `f8d66f57cf75d32a49821012df82ce6ac848693876ddb6aa73e6fd3023b3ea89`; comparison SHA-256 `eebd5d0c64b2ba54a41af45932daff96a7914f75c00ef0b9f1ab42e8520bace5`. Other gaps, confidence and whole-function status remain unchanged.
 
 ## 087 held gold
 - Q1522 SDK rejected: partial tests only, with no executed genuine baseline or production change. Fixer work for Q1522 is merged in 682. Count remains 43/100 through 085.
@@ -454,7 +462,7 @@
 |085|680|Q1712; [004A4980](../research/functions/004A4980.md)|merged `8d9bf3d8d`; count43; owned cleanup complete; [state](#085-receive-imps-landing); prior Q1201 remains unselected|
 |086|--|Q1940 rescue start|rejected stalled; fixer merged 682; [state](#086-rescue-start)|
 |087|--|Q1522 held gold|rejected tests-only; fixer merged 682; [state](#087-held-gold)|
-|088|--|Q1885; [004BA0D0](../research/functions/004BA0D0.md)|selected; tests-first, trusted compiler preflight enabled; previous Q1923 remains unselected|
+|088|683|Q1885; [004BA0D0](../research/functions/004BA0D0.md)|SDK/core approved; final b47 approval pending; [state](#088-rat-prison-build-chain-choice); prior Q1923 remains unselected|
 |089|slice-24|Q1304; [004F2370](../research/functions/004F2370.md)|candidate|
 |090|slice-03|Q455; [00453AC0](../research/functions/00453AC0.md)|candidate|
 |091|slice-18|Q1308; [0048F410](../research/functions/0048F410.md)|candidate|
