@@ -25,7 +25,7 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## Current coordination
-- Coordinator `e69aed50` released the hold: master is `8d0c38cc47bff60878827b85fbc96e7b0d541dd6`, hash/save 682. Tooling is rebased onto it and independently approved, with b47 checkpoint review finding no blockers and 88/88 adapter tests passing (64.7s); final exact-head approval and merge remain pending. Next nomination is Q1885 Rat Prison build-chain choice, provisionally 683 after core review, with no version reserved. Q1828/Q1390 were not selected for 086/087.
+- Compiler preflight merged `fd85b00de` atop hash/save682 after b47 exact-head APPROVE `49a24daa`; owned tooling checkout/branch/admin/ref/log removed. Canonical verification and cleanup: `%TEMP%\qwen-compiler-preflight-proof\merge-cleanup-receipt.json`. Qwen088 now targets Q1885 Rat Prison build-chain choice with compiler-first review;683 is requested only after core review, not reserved. Count43/100.
 - Tool contract: [compiler preflight](../../tools/qwen/README.md#compiler-preflight). Source-review evidence and 88 passing adapter tests (62.061s): `%TEMP%\qwen-compiler-preflight-proof\source-review-receipt.json`; that folder also owns `counterfactual-receipt.json` (three red/restored probes) and `live-compiler-receipt.json` (compiler exits 1 then 0, no test commands). Tooling changes no gameplay hash or accepted count.
 
 ## 087 held gold
@@ -454,7 +454,7 @@
 |085|680|Q1712; [004A4980](../research/functions/004A4980.md)|merged `8d9bf3d8d`; count43; owned cleanup complete; [state](#085-receive-imps-landing); prior Q1201 remains unselected|
 |086|--|Q1940 rescue start|rejected stalled; fixer merged 682; [state](#086-rescue-start)|
 |087|--|Q1522 held gold|rejected tests-only; fixer merged 682; [state](#087-held-gold)|
-|088|slice-23|Q1923; [004EDF20](../research/functions/004EDF20.md)|candidate|
+|088|--|Q1885; [004BA0D0](../research/functions/004BA0D0.md)|selected; tests-first, trusted compiler preflight enabled; previous Q1923 remains unselected|
 |089|slice-24|Q1304; [004F2370](../research/functions/004F2370.md)|candidate|
 |090|slice-03|Q455; [00453AC0](../research/functions/00453AC0.md)|candidate|
 |091|slice-18|Q1308; [0048F410](../research/functions/0048F410.md)|candidate|
