@@ -91,8 +91,8 @@ therefore does not skip the previous plan's room on this path.
    Accepted rooms start Task 7 / NextTask 4.
 3. Let `price = roomDefinition(CurrentRoomToBuild & 0x7F).u16[+0x43F]`. If
    `player.Money < price * DefaultRoomSize` and the task pool's kind-2 (mine a seam)
-   count `player[+0x1105]+0x467C` is zero, start the gold selector instead of a room.
-4. Otherwise start `Task=1`. Rooms below id 6 use `DefendDirection`; later rooms use
+   count `player[+0x1105]+0x467C` is zero, start the gold selector; if not, return without a task (`0x004FC9A8`).
+4. With enough money start `Task=1`. Rooms below id 6 use `DefendDirection`; later rooms use
    `OpenDirection + random(3) - 1`, modulo four. Select an origin from an ideal-room
    table or a random owned non-bridge room, subject to `PlaceRoomsNextToIdeal` and
    whether the ideal kind exists. An `0x80` request first tries to enlarge an
