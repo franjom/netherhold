@@ -20,6 +20,7 @@ public sealed class LairSeeker
     private readonly IPathfinder _pathfinder;
     private readonly List<TilePos> _route = [];
     private readonly List<TilePos> _fallbackRoute = [];
+    private readonly List<(long Distance, int FirstTile, RoomInstance Room)> _candidates = [];
 
     public LairSeeker(IPathfinder pathfinder)
     {
@@ -96,7 +97,7 @@ public sealed class LairSeeker
         WorldState world = context.World;
         GameDatabase database = context.Database;
 
-        var candidates = new List<(long Distance, int FirstTile, RoomInstance Room)>();
+        _candidates.Clear();
         int lairs = 0;
         foreach (RoomInstance room in RoomIndex.Build(world, database))
         {
@@ -117,23 +118,24 @@ public sealed class LairSeeker
                 continue;
             }
 
-            candidates.Add((
+            _candidates.Add((
                 LairRules.DistanceToFirstSlabSquared(world, room, creature), room.TileIndices[0], room));
         }
 
-        candidates.Sort((a, b) =>
+        _candidates.Sort(static (a, b) =>
             a.Distance != b.Distance
                 ? a.Distance.CompareTo(b.Distance)
                 : a.FirstTile.CompareTo(b.FirstTile));
 
-        var grid = new WorldPathGrid(database, world, definition);
+        WorldPathGrid? grid = null;
         RoomInstance? chosen = null;
         RoomInstance? fallback = null;
         bool preferred = false;
         int reachable = 0;
 
-        foreach ((_, _, RoomInstance room) in candidates)
+        foreach ((_, _, RoomInstance room) in _candidates)
         {
+            grid ??= new WorldPathGrid(database, world, definition);
             int arrival = LairRules.ArrivalTile(world, room);
             var at = new TilePos(arrival % world.Width, arrival / world.Width);
             if (!_pathfinder.TryFindPath(grid, creature.Tile, at, _route))
@@ -168,12 +170,12 @@ public sealed class LairSeeker
         if (chosen is null)
         {
             string reason = lairs == 0 ? "no_lair"
-                : candidates.Count == 0 ? "lair_full"
+                : _candidates.Count == 0 ? "lair_full"
                 : "lair_unreachable";
             context.Emit(systemName, "lair_attempt_failed",
                 $"creature={creature.Id} type={definition.Name} " +
                 $"player={creature.OwnerPlayerId} at=({creature.Tile.X},{creature.Tile.Y}) " +
-                $"reason={reason} lairs={lairs} with_slot={candidates.Count} reachable={reachable}");
+                $"reason={reason} lairs={lairs} with_slot={_candidates.Count} reachable={reachable}");
             RoomNeedRules.NoLairFor(context, creature, definition);
             return false;
         }
@@ -214,7 +216,7 @@ public sealed class LairSeeker
             $"room_centre=({centre.X},{centre.Y}) tiles={chosen.TileCount} " +
             $"free={LairRules.Capacity(chosen) - LairRules.Occupied(world, database, chosen)} " +
             $"to=({target % world.Width},{target / world.Width}) steps={_route.Count} " +
-            $"{(preferred ? "preferred" : "fallback")} candidates={candidates.Count}");
+            $"{(preferred ? "preferred" : "fallback")} candidates={_candidates.Count}");
         return accepted;
     }
 }

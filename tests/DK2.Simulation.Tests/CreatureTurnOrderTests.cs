@@ -207,6 +207,23 @@ public sealed class CreatureTurnOrderTests
         Assert.Equal((-1_000_000, 0), (moody.LastSleptTick.Value, moody.SleepDebtTicks));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACreatureStruckDownThisTurnGoesForNothing(bool struckDown)
+    {
+        (GameDatabase db, WorldState world, CreatureState moody) = Start();
+        PaintLair(db, world);
+        Assert.True(LairRules.PlaceBed(world, db, moody, world.TileIndex(new TilePos(6, 2))) is not null);
+        moody.SleepDebtTicks = 100;
+        moody.NextSleepTryTick = new GameTick(0);
+        moody.CollapseDue = struckDown;
+        Sim(db, world, null, new CreatureNeedsSystem(sleep: new CreatureSleepSystem())).Tick();
+
+        Assert.Equal(struckDown ? CreatureActivity.Idle : CreatureActivity.GoingToSleep, moody.Activity);
+        Assert.Equal(struckDown ? 0 : 4, moody.NextSleepTryTick.Value);
+    }
+
     [Fact]
     public void ARebelIsBusyForEveryNeed()
     {

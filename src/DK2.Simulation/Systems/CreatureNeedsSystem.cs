@@ -88,7 +88,7 @@ public sealed class CreatureNeedsSystem : ICreatureUpdateStep
         {
             CreatureEatSystem.Clock(context, definition, creature);
             if (EatingRules.IsHungry(context.Database, definition, creature)
-                && NeedRules.Admits(creature, CreatureStateCategory.Eating)
+                && Admits(creature, CreatureStateCategory.Eating)
                 && now >= creature.LastFoodAttemptTick + EatingRules.RetryTicks)
             {
                 // The stamp comes before the busy test, so a busy creature spends the try.
@@ -104,7 +104,7 @@ public sealed class CreatureNeedsSystem : ICreatureUpdateStep
         {
             NeedRules.UpdateSleepClock(definition, creature, context.Tick);
             if (NeedRules.IsTired(definition, creature)
-                && NeedRules.Admits(creature, CreatureStateCategory.Sleeping)
+                && Admits(creature, CreatureStateCategory.Sleeping)
                 && now >= creature.NextSleepTryTick.Value)
             {
                 creature.NextSleepTryTick = new GameTick(now + NeedRules.RetryTurns);
@@ -115,7 +115,7 @@ public sealed class CreatureNeedsSystem : ICreatureUpdateStep
             }
         }
 
-        if (_pay is not null && NeedRules.Admits(creature, CreatureStateCategory.Payday) && now >= creature.NextPayTryTick)
+        if (_pay is not null && Admits(creature, CreatureStateCategory.Payday) && now >= creature.NextPayTryTick)
         {
             creature.NextPayTryTick = now + NeedRules.RetryTurns;
             if (!busy && _pay.Decide(context, creature))
@@ -128,7 +128,14 @@ public sealed class CreatureNeedsSystem : ICreatureUpdateStep
 
         return _sleep is not null && !busy && LairRules.NeedsBed(definition)
             && CreatureHealthRules.ShouldSleepFromWounds(context.Database, definition, creature)
-            && NeedRules.Admits(creature, CreatureStateCategory.Sleeping)
+            && Admits(creature, CreatureStateCategory.Sleeping)
             && _sleep.TryNeed(context, creature, definition);
+    }
+
+    /// <summary>The state's mask. DK2's damage call puts the creature in its dying state at once (<c>0x0048B801</c>),
+    /// whose mask refuses every need; ours collapses it a step later, so a collapse still due refuses them here.</summary>
+    private static bool Admits(CreatureState creature, CreatureStateCategory need)
+    {
+        return !creature.CollapseDue && NeedRules.Admits(creature, need);
     }
 }
