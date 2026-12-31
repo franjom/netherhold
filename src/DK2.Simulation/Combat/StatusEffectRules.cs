@@ -122,7 +122,8 @@ public static class StatusEffectRules
 
     /// <summary>The multiplier a negative health change is scaled by (§3): 128, plus 32 frozen,
     /// minus 64 armoured or possessed, plus 128 stunned, then for a Combat Pit fighter less 128 and
-    /// plus <c>PitPercentageDamageTakenOfNormalCombat</c> (20), floored at zero.</summary>
+    /// plus <c>PitPercentageDamageTakenOfNormalCombat</c> as a share of 128 (the shipped 20 is 25, <c>0x0051D6F1</c>),
+    /// floored at zero.</summary>
     public static int DamageMultiplier(WorldState world, GameDatabase database, CreatureState target)
     {
         int m = Base;
@@ -143,7 +144,7 @@ public static class StatusEffectRules
 
         if (target.CombatPitFighter)
         {
-            m += database[VariableTypeId.PitPercentageDamageTakenOfNormalCombat] - Base;
+            m += (database[VariableTypeId.PitPercentageDamageTakenOfNormalCombat] * Base / 100) - Base;
         }
 
         return Math.Max(0, m);

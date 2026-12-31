@@ -278,7 +278,7 @@ public sealed class CombatPitTests
     }
 
     [Fact]
-    public void APitFighterHitsTwiceAsHard_AndTakesTwentyOf128OfWhatLands()
+    public void APitFighterHitsTwiceAsHard_AndTakesTwentyFiveOf128OfWhatLands()
     {
         (GameDatabase db, WorldState world) = World();
         var sink = new ListEventSink();
@@ -287,7 +287,7 @@ public sealed class CombatPitTests
         CreatureState b = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(11, 4));
         Drop(sim, a, Floor);
         Drop(sim, b, OtherFloor);
-        Assert.Equal(20, StatusEffectRules.DamageMultiplier(world, db, a));
+        Assert.Equal(25, StatusEffectRules.DamageMultiplier(world, db, a));
 
         RunUntil(sim, () => sink.Events.Any(e => e.Kind == "hit"), 800);
         string hit = sink.Events.First(e => e.Kind == "hit").Detail;
@@ -295,7 +295,7 @@ public sealed class CombatPitTests
         int landed = Field(hit, "landed=");
         int doubled = MeleeDamageRules.Swing(db, db.CreatureById(GoblinId), 1, MeleeDamageRules.Stance.CombatPitFighter);
         Assert.True(-blow >= doubled, $"blow {blow} is under the pit's doubled swing {doubled}");
-        Assert.Equal(blow * 20 / 128, landed);
+        Assert.Equal(blow * 25 / 128, landed);
     }
 
     [Fact]

@@ -7,15 +7,22 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation;
 
-/// <summary>The water speed modifier in creature update 0x0048970B–0x00489749.</summary>
+/// <summary>The water and lava speed modifiers in creature update 0x0048970B–0x00489887.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/steering-behaviours.md")]
 public static class WaterSpeedRules
 {
-    /// <summary>Halves a non-flying creature's current speed on water, rounding in entity units
+    /// <summary>Halves a non-flying creature's current speed on water, else makes it half as fast again on lava
+    /// (<c>0x0048984C</c>-<c>0x00489881</c>, at most the setter's 0xFFF, <c>0x0048D015</c>), rounding in entity units
     /// before returning the 16.16 body cap. The five animations that answer no to flying are not modelled (Q1040).</summary>
     public static int SpeedCap(TerrainDef terrain, CreatureDef definition, CreatureState creature, int cap)
     {
-        return terrain.IsWater && !IsFlying(definition, creature) ? ((cap >> 4) / 2) << 4 : cap;
+        if ((!terrain.IsWater && !terrain.IsLava) || IsFlying(definition, creature))
+        {
+            return cap;
+        }
+
+        int speed = cap >> 4;
+        return (terrain.IsWater ? speed / 2 : Math.Min(speed * 150 / 100, Systems.CreatureMovementSystem.MaxSpeedPerTick)) << 4;
     }
 
     /// <summary>The flying slot (<c>0x0048ED40</c>). A worker answers <c>+0x3E6</c> bit 8 alone: set when a possessed creature

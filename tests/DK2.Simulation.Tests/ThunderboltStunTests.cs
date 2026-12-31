@@ -15,8 +15,8 @@ public sealed class ThunderboltStunTests
 
     [Theory]
     [InlineData(116, false, 1200)]
-    [InlineData(138, true, 1454)]
-    [InlineData(199, true, 1454)]
+    [InlineData(138, true, 1442)]
+    [InlineData(199, true, 1442)]
     [InlineData(1, false, 1200)]
     public void ACaptiveBindingPreventsLightningStunAfterDamage(int state, bool pitFighter, int health)
     {

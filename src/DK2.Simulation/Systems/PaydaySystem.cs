@@ -84,6 +84,12 @@ public sealed class PaydaySystem : ICreatureUpdateStep
             }
 
             PlayerId playerId = player.PlayerId;
+            // The turn's walk over the players passes the hero and the neutral one by (0x0050A7A6-0x0050A7BA).
+            if (playerId == PlayerIds.Good || playerId == PlayerIds.Neutral)
+            {
+                continue;
+            }
+
             world.Messages.Post(world, playerId.Value, PlayerMessageKind.PaydayStarted, 0, 0);   // 0x004BE1E3, before the walk
             int billed = 0;
             int creatures = 0;

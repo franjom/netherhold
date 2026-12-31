@@ -253,6 +253,33 @@ public class PaydayTests
         Assert.Equal(sim.CurrentTick.Value - 1, world.Player(Keeper).LastPaydayTick.Value);
     }
 
+    /// <summary>The hero and the neutral player have no payday (<c>0x0050A7A6</c>-<c>0x0050A7BA</c>): their armed clocks
+    /// fire nothing, and a hero who changes sides afterwards is owed nothing for its time as an enemy.</summary>
+    [Fact]
+    public void TheHeroAndNeutralPlayersHaveNoPayday()
+    {
+        GameDatabase db = Db;
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper]);
+        CreatureState hero = world.SpawnCreature(db, GoblinId, PlayerIds.Good, new TilePos(1, 1));
+        CreatureState neutral = world.SpawnCreature(db, GoblinId, PlayerIds.Neutral, new TilePos(1, 2));
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        long heroDue = world.Player(PlayerIds.Good).NextPaydayTick.Value, neutralDue = world.Player(PlayerIds.Neutral).NextPaydayTick.Value;
+        Assert.NotEqual(0, heroDue);
+        Assert.NotEqual(0, neutralDue);
+
+        RunToFirstPayday(Simulation(db, world), db, extraTicks: 40);
+
+        Assert.Equal(500, goblin.WageOwed);
+        Assert.Equal(0, hero.WageOwed);
+        Assert.Equal(0, neutral.WageOwed);
+        Assert.Equal(heroDue, world.Player(PlayerIds.Good).NextPaydayTick.Value);
+        Assert.Equal(neutralDue, world.Player(PlayerIds.Neutral).NextPaydayTick.Value);
+        Assert.DoesNotContain(world.Messages.Entries, m => m.PlayerId == PlayerIds.Good || m.PlayerId == PlayerIds.Neutral);
+
+        world.ChangeCreatureOwner(db, hero, Keeper);
+        Assert.Equal(0, hero.WageOwed);
+    }
+
     /// <summary>DK2's owner change arms the new owner's clock as well (<c>0x0048D24E</c>).</summary>
     [Fact]
     public void ACreatureChangingHandsStartsItsNewKeepersClock()
