@@ -55,10 +55,10 @@ nine times from level 1 at one site, ten at the other. Both re-read the level an
 loop until it matches.
 
 So the decrement is a **step in an assignment**, not a punishment, and a hero
-arriving at its lair is levelled to whatever that lair carries. The two sites
-bias the `mod 10` differently (`+9` against `+1`), so they do not agree on the
-target for the same byte; which object each reads `+0x14A` from is not settled
-here, and that difference is why this is not yet a rule.
+arriving at its lair is levelled to whatever that lair carries. Both
+read `+0x14A` of the My Pet Dungeon level indicator, object type 0x82, whose zero-based counter stands for
+level `counter % 10 + 1`. They bias the `mod 10` differently because they are the two directions: a click
+(`+1`) raises the level and a slap (`+9`) lowers it ([00514320](functions/00514320.md)).
 
 `FUN_0049C2A0` itself is a **hit reaction**, reached from `FUN_004C0FE0` and
 taking an angle: it plays sound `0xC5`, increments a per-player counter at

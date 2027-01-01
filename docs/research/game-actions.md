@@ -151,7 +151,7 @@ event `0x74`. For a replay these are
 | `0x2b` | `0x00512770` dormant terrain tool ([record](functions/00512770.md)) | `0x49` | `0x00505c90` | `0x7c` | `0x00514280` Prison switch |
 | `0x2c` | `0x005172b0` no-op | `0x4a` | `0x00505d00` | `0x7d` | `0x00512940` leave, with another argument ([record](functions/00512940.md)) |
 | `0x2d` | `0x005127b0` step the game speed ([record](functions/005127B0.md)) | `0x4b` | `0x00505d70` reveal the map after a result (§3.1) | `0x81` | `0x005142e0` cancel Call To Arms ([record](functions/005142E0.md)) |
-| `0x2e` | `0x00512800` set the game speed | `0x4c` | `0x00505da0` | `0x82` | `0x00514320` level indicator, partial read ([record](functions/00514320.md)) |
+| `0x2e` | `0x00512800` set the game speed | `0x4c` | `0x00505da0` | `0x82` | `0x00514320` click on the My Pet Dungeon level indicator ([record](functions/00514320.md)) |
 | `0x2f` | `0x00512850` build a room | `0x4d` | `0x00505dd0` | `0x86` | `0x00512950` carry on after a result (§3.1) |
 | `0x30` | `0x00512890` sell one tile | `0x4e` | `0x00505e20` | `0x87` | `0x005133a0` Temple keeper-spell offering |
 | `0x31` | `0x005128f0` sell | `0x4f` | `0x00505e80` | `0x88` | `0x00514420` the possessed creature opens a Prison |
@@ -176,7 +176,7 @@ from the entity map as `RoomTile`, a packed tile.
 - **Stops, no command of ours:** 20, 33 (Q1777), 37, 42, 43, 58, 60, 118 (Q1889), 121 (Q2444).
 - **Stops, cheats:** 67 to 72 exist only inside 66; 77, 78, 80, 81, 84 and 85 have no command.
 - **Stops, the level ends or is replaced:** 1, 101, 102, 125. Recordings end with 1.
-- **Stops, handler partly read:** 130.
+- **Stops, My Pet Dungeon only:** 130 raises the level indicator and the creatures with it; no command of ours (Q956).
 
 ## Confidence
 
