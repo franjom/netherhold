@@ -235,10 +235,10 @@ before their first job.
 
 **ADR-0639/hash 390** builds the bounded initial-departure rule and inside-room
 shortcut; [scope and verification](lair-departure.md#implementation-and-verification)
-retain full finder limits. `LairRules.ArrivalTile` remains a centre-nearest tile
-for the finder's approximate reach test, not the final departure destination.
-Q1824 builds the first-slab ranking point; [004E0470](functions/004E0470.md)
-retains the approximate reach test (Q1825) and tie/precision limits (Q1828).
+retain its limits. The finder ranks by the first slab (Q1824), asks the creature's
+own route, doors included (Q1825), and of two Lairs at one distance takes the newer,
+each square cut by 12 bits (Q1828, version 696; [004E0470](functions/004E0470.md)).
+Version 696 also builds both walks to a bed and a turn for each of 81, 82 and 83 (§9).
 ADR-0702 builds the [sleep-need caller gate](bedless-sleep-need.md).
 ADR-0703 adds the [unconditional stored-resume80 refusal](lair-resume-gate.md) to
 `LairSeeker.CanAttempt`; [0046F390](functions/0046F390.md) remains PARTIAL for other adapters. The idle fallback deadline,

@@ -239,7 +239,7 @@ The Library comparison is [the Research hook](library-and-research.md#1-the-hook
 a zero credit returns success and does not itself evict the creature.
 
 **Implementation boundary:** ADR-0573 builds the zero-credit exit and ADR-0574
-the separate 1-to-89 update for every creature but a Horny that is not fleeing,
+the separate 1-to-89 update (1-to-238 for a keeper's Horny),
 so ours runs the native three-update cycle 63, 1, 89.
 
 ## 6. Kinds 9 and 10: a crate to a blueprint

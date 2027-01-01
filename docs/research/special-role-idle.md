@@ -20,8 +20,8 @@ sounds/effects and starts counted action45. `IdleActionRules` keeps work and
 clip completion separate: health zeroing follows the strict unsigned deadline,
 while object removal remains in the object update. No hunger is awarded.
 
-The existing non-fleeing state1 chooser still omits the Horny role diversion;
-controller implementation does not close every entry path.
+State1 sends a keeper's Horny to 238 whether it was fleeing or not (version 696,
+Q204); a neutral one goes to 5 first.
 
 States238/239 and `ReaperTargetRules` remain PARTIAL: shared reachability,
 wander selection and cached-floor adapters retain the limits recorded in
