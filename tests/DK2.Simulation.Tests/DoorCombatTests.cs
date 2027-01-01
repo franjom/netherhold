@@ -229,13 +229,18 @@ public class DoorCombatTests
         Assert.True(imp.Tile.X > DoorTile.X, "the imp walked through");
     }
 
-    /// <summary>The recovery (<c>0x004A55F0</c>): past the deadline a live door gains its rate capped by
-    /// what it is missing, and the deadline moves one game second whenever the rate is not zero.</summary>
+    /// <summary>The recovery (<c>0x004A55F0</c>): on the turn past the deadline a live door gains its
+    /// rate capped by what it is missing, and the deadline moves one game second whenever the rate is
+    /// not zero. DK2's turn is the managed tick plus one (00517490).</summary>
     [Fact]
     public void ADoorRecoversOnceAGameSecond_CappedAtItsHealth_AndALateDoorCatchesUpOnConsecutiveTurns()
     {
         (GameDatabase db, WorldState world) = Walled(Keeper);
         DoorState door = world.Doors[0];
+        // Shipped Wooden Door: cap 400, rate 2; the deadline starts at 0.
+        Assert.Equal(400, db.Doors[WoodenDoor].Health);
+        Assert.Equal(2, db.Doors[WoodenDoor].HealthGain);
+        Assert.Equal(0L, door.RecoveryDeadline);
         door.Health = 395;
         var sim = new GameSimulation(db, world, 1, [new DoorHealthSystem()]);
 
@@ -245,9 +250,9 @@ public class DoorCombatTests
             sim.Run(1);
             healths.Add(door.Health);
         }
-        // The first run is turn 0, and the deadline starts at 0: turns 1, 5 and 9 gain the
-        // shipped 2, 2 and then the last 1 to the cap.
-        Assert.Equal([395, 397, 397, 397, 397, 399, 399, 399, 399, 400, 400, 400], healths);
+        // The first run is DK2's turn 1 (managed tick 0); the deadline starts at 0, so turns 1, 5
+        // and 9 gain the shipped 2, 2 and then the last 1 to the cap, and turn 12, the deadline's, skips.
+        Assert.Equal([397, 397, 397, 397, 399, 399, 399, 399, 400, 400, 400, 400], healths);
         Assert.Equal(12, door.RecoveryDeadline);
 
         // A deadline left behind: every turn gains until it is ahead again.

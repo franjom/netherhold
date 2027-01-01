@@ -81,13 +81,16 @@ public static class DoorRules
         };
     }
 
-    /// <summary>The recovery (<c>0x004A55F0</c>'s head): a live door past its deadline gains the
-    /// definition's signed <c>HealthGain</c> (<c>def+0x93</c>), capped by what it is missing, and
-    /// the deadline moves on one game second whenever that gain is defined — gained or not. The
-    /// deadline starts at 0, so a door made late recovers on consecutive turns until it catches up.</summary>
+    /// <summary>The recovery (<c>0x004A55F0</c>'s head): a live door on the turn past its deadline gains
+    /// the definition's signed <c>HealthGain</c> (<c>def+0x93</c>), capped by what it is missing, and the
+    /// deadline moves on one game second whenever that gain is defined — gained or not. The deadline is in
+    /// DK2's turns, which are the managed tick plus one (00517490, ADR-0119); it starts at 0, so a door
+    /// made late recovers on consecutive turns until it catches up.</summary>
     public static void Recover(SimulationContext context, DoorState door, DoorDef definition)
     {
-        if (IsDead(door) || context.Tick.Value <= door.RecoveryDeadline)
+        // DK2's turn is our tick plus one (ADR-0119).
+        long turn = context.Tick.Value + 1;
+        if (IsDead(door) || turn <= door.RecoveryDeadline)
         {
             return;
         }
