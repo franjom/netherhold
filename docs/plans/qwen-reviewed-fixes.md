@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **50/100**. Earlier Q2134 is not counted.
+- Merged: **52/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches under the [cleanup authorization](#cleanup-authorization).
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -29,15 +29,16 @@
 Owner authorization (2027-01-01) overrides fresh approval for future fully inventoried merged or rejected Qwen-only worktrees, branches and associated Git administration in this repository. Native evidence and other agents' work are excluded. Every cleanup still requires the full path inventory, native/link checks, retained patch or reachable commit proof, and preservation checks for owner files, the Git index and the full staged patch.
 
 ## Current coordination
-- Master accepted remains 50/100 until batch697 merges; accepted Qwen097/Q1579 and Qwen099/Q1132 would bring it to 52. Merged Qwen094/096 cleanups are complete; future eligible cleanup follows the [scoped authorization](#cleanup-authorization). Qwen098/Q1580 remains rejected and returned to the fixer by coordinator `dc63050e`; its cleanup is complete.
-- Both accepted cores were rebased onto master `149e5b607056a6cb9732007e201642d1039c396a`. Batch697 source/protocol checkpoint `cfc6705c71ae27ada0388b707ccf3e372170299e`, tree `97e7d939e3a1e9ed3deb23e05e85f3a6b8005f62`, passed b47's full SOURCE gate `bcb6aa43`; final exact-head APPROVE is pending. This is not merge approval.
-- Canonical batch audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-099-q1132-54ce8b65777e\supervisor-audit`, `claude-full-source-gate-697.json`. Qualified drafts are restored and 15 independent renewals were applied once; the proof metadata testcase passed. Actual campaign execution remains bound to the source checkpoint; [Level1 proof](../../knowledge/playbooks/level1.yaml) owns its results and unchanged tuning. Live coordination: Concord `QWEN097099-BATCH697`.
+- Master accepted is 52/100: Qwen097/Q1579 and Qwen099/Q1132 merged in batch697 at `7f77838e72a31a9524f3a16d97be789b35961127` after final exact-head b47 APPROVE `479f7060-a913-4a5e-babb-139b8b3f12d6`. Qwen098/Q1580 remains rejected and returned to the fixer by coordinator `dc63050e`; its cleanup is complete.
+- Both accepted cores were rebased onto master `149e5b607056a6cb9732007e201642d1039c396a`. Actual campaign execution remains bound to source/protocol checkpoint `cfc6705c71ae27ada0388b707ccf3e372170299e`, tree `97e7d939e3a1e9ed3deb23e05e85f3a6b8005f62`, which passed b47's full SOURCE gate `bcb6aa43`. [Level1 proof](../../knowledge/playbooks/level1.yaml) owns its results and unchanged tuning.
+- Canonical batch audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-099-q1132-54ce8b65777e\supervisor-audit`, `claude-full-source-gate-697.json`, `master697-ff-merge.json` and `cleanup-approved-complete.json`. Qualified metadata is committed and 15 independent renewals were applied once; the proof metadata testcase passed. Both Qwen097/099 worktrees, branches and Git administration were removed under the [scoped authorization](#cleanup-authorization): 18,739 checkout paths / 435,361,259 bytes, plus 18 admin paths and 4 refs/logs; no native evidence or owner files were touched.
+- Next candidate is Q1047, pending counter mapping and native premise, per coordinator `10d0f4c9`; no worker or acceptance is claimed. Q1350 remains unselected because its five-record/new-state scope is broader.
 - Compiler preflight merged `fd85b00de` atop682 after b47 APPROVE `49a24daa`; owned cleanup is complete. Canonical verification: `%TEMP%\qwen-compiler-preflight-proof\merge-cleanup-receipt.json`.
 - Tool contract: [compiler preflight](../../tools/qwen/README.md#compiler-preflight). Source-review evidence and 88 passing adapter tests (62.061s): `%TEMP%\qwen-compiler-preflight-proof\source-review-receipt.json`; that folder also owns `counterfactual-receipt.json` (three red/restored probes) and `live-compiler-receipt.json` (compiler exits 1 then 0, no test commands). Tooling changes no gameplay hash or accepted count.
 
 ## 097: blueprint selection
-- Bounded code/evidence reviewer APPROVE and actual first documentation pass complete. Original source-only core `e48438ad7f77cfd16c81b31c3f56406fa3c51734`, parent `eea6c0e7cd4f5166f7131a4e5690946918f1beb2`, is integrated into the accepted but unmerged batch697 above. Its four qualified metadata drafts are restored after the combined source gate; the owned draft stash remains until metadata commit. No accepted count is added before master merge.
-- Canonical audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-097-q1579-52e3bf6e4670\supervisor-audit`, `core-checkpoint-receipt.json` and `deferred-docs-stash.json`. Live status coordination: Concord `QWEN097098-STATUS`.
+- Merged in697 at `7f77838e7` with Qwen099; both are counted in 52/100 and cleanup is complete. Bounded code/evidence reviewer APPROVE and the actual documentation passes are complete. Original source-only core `e48438ad7f77cfd16c81b31c3f56406fa3c51734`, parent `eea6c0e7cd4f5166f7131a4e5690946918f1beb2`, was rebased into this batch; qualified metadata is committed.
+- Canonical audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-097-q1579-52e3bf6e4670\supervisor-audit`, `core-checkpoint-receipt.json`, `deferred-docs-stash.json` and `cleanup-approved-complete.json`.
 
 ## 098: teleport holder handoff
 - Named verifier STOP/DEFER before production: the original baseline had 71 passes and 4 failures. Two door 51/52 holder failures are genuine; two trap fixture failures came from reversed Assert.Contains before holder proof. Source and docs stayed unchanged. Coordinator `dc63050e` takes Q1580 back to the fixer; it is not reassigned to Qwen.
@@ -540,7 +541,7 @@ Owner authorization (2027-01-01) overrides fresh approval for future fully inven
 |094|693|Q1912 Call to Arms cancellation; [0049C6A0](../research/functions/0049C6A0.md)|merged `3e53f1266`; owned cleanup complete; [state](#094-call-to-arms-cancellation); prior Q2003 unselected|
 |095|693|Q1483 Temple tile occupation|merged `3e53f1266`; worker cleanup complete; [state](#095-temple-tile-occupancy); prior Q1679 unselected|
 |096|695|Q1577; [00468910](../research/functions/00468910.md)|merged `0d5eec7dd`; owned cleanup complete; [state](#096-crate-object-definition); prior Q1534 unselected for breadth/overlap|
-|097|697|Q1579; [00468910](../research/functions/00468910.md)|accepted core; batch697 full source PASS; final-head APPROVE pending; [state](#097-blueprint-selection); prior Q1911 unselected|
+|097|697|Q1579; [00468910](../research/functions/00468910.md)|merged `7f77838e7`; cleanup complete; [state](#097-blueprint-selection); prior Q1911 unselected|
 |098|--|Q1580; [00468910](../research/functions/00468910.md)|rejected before production; back to fixer via dc63050e; approved cleanup complete; [state](#098-teleport-holder-handoff); prior Q1769 unselected|
-|099|697|Q1132 paid CreateImp OneShotManaSpent; [004BBD30](../research/functions/004BBD30.md)|accepted core; batch697 full source PASS; final-head APPROVE pending; not counted before merge|
-|100|slice-11|Q1350; [004C09F0](../research/functions/004C09F0.md)|candidate|
+|099|697|Q1132 paid CreateImp OneShotManaSpent; [004BBD30](../research/functions/004BBD30.md)|merged `7f77838e7`; cleanup complete; see current coordination|
+|100|candidate|Q1047 untargeted trigger trap owner counter; [004A8E70](../research/functions/004A8E70.md)|pending counter mapping/premise; [Q1350](../research/functions/004C09F0.md) unselected for broader scope|
