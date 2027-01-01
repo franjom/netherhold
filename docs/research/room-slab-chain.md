@@ -204,7 +204,7 @@ A pre-placed room's chain is therefore its tiles in **row-major insert order**, 
 in the east column was saved and reloaded, and its door moved to the west column. Every room's
 chain comes back row-major. Rooms keep their saved ids, and the forced join makes no merge, so
 each room's chain is its tiles in row-major order. Two touching rooms of one type and owner are the exception: the later
-one can be left unconstructed or short of tiles (suspected defect DK2-271, [004ED320](functions/004ED320.md), Q2620).
+one can be left unconstructed or short of tiles (suspected defect DK2-271, [004ED320](functions/004ED320.md), Q2620); the owner keeps ours (ADR-0856).
 
 ## 7. What else reads the chain
 

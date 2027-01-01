@@ -20187,5 +20187,19 @@ ADR-0479, ADR-0668 and ADR-0669.
 health. A world made by hand must call `RoomLists.Initialize` before its rooms are used. What a room's record holds besides the id
 still lies on its tiles.
 
-**Open.** A merged Graveyard's crypts (Q1343); the order in which the manager ticks rooms (Q733); how a saved game with two touching
-rooms should load (Q2620, suspected defect DK2-271): ours loads both whole.
+**Open.** A merged Graveyard's crypts (Q1343); the order in which the manager ticks rooms (Q733). How a saved game with two touching
+rooms loads is decided in ADR-0856.
+
+## ADR-0856 - a saved game loads two touching rooms whole
+**Date:** 2027-01-01 · **Status:** accepted (owner) · No hash change · Q2620, DK2-271 · **Systems:** rooms, simulation-core
+
+**Context.** A room taken by attack stays apart from its new owner's room of the same kind beside it (ADR-0855). DK2's load adds the
+saved tiles row by row and takes a tile that touches a loaded room of that kind and owner for an addition to an existing room
+(`0x004ED365`, `0x004EC650`). Where the later room's first tile does so, DK2 can leave that room unconstructed or short of tiles.
+Read in the binary twice, not seen in a running DK2; filed as a suspected defect.
+
+**Decision.** Ours does not copy this: both rooms load whole, each with its own id, tiles and health. The owner chose it on
+2027-01-01 ("yes, keep ours, both rooms should load properly").
+
+**Consequences.** A declared difference, in `SlabChain.AsLoaded`, tested by
+`RoomTagTests.TouchingRoomsSurviveASaveAndBecomeOneWithANewTileBetweenThem`.
