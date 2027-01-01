@@ -114,7 +114,9 @@ game** (corrected 2026-12-15): its one setter `0x0048E060` is called only by tri
 `0x005207D7`, `0x00520B1E`), each copying bit 4 of the authored `Flags` byte; the
 constructor writes `0x09` and hero-party creation does not copy the bit. No type-1
 action sets it, and party members' `Flags` do, uncopied; but 30 placed Good creatures do (Patrol 12, Level16 9,
-TrapTime 6, Level15a 2, Level6b 1). Those may withdraw to a hero gate in DK2; ours never lets a hero withdraw.
+TrapTime 6, Level15a 2, Level6b 1). Those may withdraw to an action point their level marks
+(§5), built at version 702. Only Level16's nine and Level6b's one have a way to one from their start; Patrol and
+TrapTime mark none (`RecuperateOnRealDataTests`).
 
 ### 3.3 The counter (`0x0045EC80`)
 
@@ -240,8 +242,8 @@ the target and, unless `CreatureDying`, runs the withdraw state; success returns
 
 A destination, then a run:
 
-1. **Owner Good:** with `Flags` bit 4, the first hero gate (world `+0x12` list,
-   `+0x32` bit 0) whose tile centre routes (`0x004D0E60`, word 0); without it, or
+1. **Owner Good:** with `Flags` bit 4, the first action point (world `+0x12` list, newest
+   first) with `+0x32` bit 0 whose first tile's centre routes (`0x004D0E60`, word 0); without it, or
    none routing, **nothing** — the other steps are the else-branch.
 2. **`LairId` (`+0x3B7`) set:** the lair object's position, **no route check**.
 3. Else a random unruined room of type 5 (`0x004C6460`) — the heart — at its
@@ -294,10 +296,11 @@ until the next call, so a step back's shuffle outlasts the step
 receivers, run after each creature's fight processing newest first; §3.1–3.4
 including the acquirer's withdraw; §4 in order with the nearest-attacker rule,
 the stand-off, head-count and Scout alarm entry (ADR-0425); §5's lair/Heart/room
-destinations and the run, with failure/fallback differences below;
+destinations and the run, with failure/fallback differences below; a marked hero's action point
+and state 266 (`RecuperateRules`, version 702);
 `Running` as the body's speed cap (the definition's `RunSpeed`, `def+0x5B8` through
 `0x004887D0` mode 1, with no level term; STRONGLY INFERRED, ADR-0518). `CreatureActivity.Fleeing` is state 203, `Withdrawing` state 6 toward
-202, entered from 199 when not already in the combat group; both hold those ids since
+202 (a hero's toward 266), entered from 199 when not already in the combat group; both hold those ids since
 ADR-0208. The arrival's turn ends in 202, which idles on the next turn, and a creature a
 combat handler leaves in state 1 runs 1's handler the turn after (ADR-0580).
 
@@ -311,14 +314,13 @@ the current baseline and unmatched original comparison are in combat-acquisition
 vector the physical pass sums with the persistent one and spends with all its sub-step tests,
 reflect and commit (`CreaturePhysicsRules`, Q947); its sub-step count takes the vector's length from
 `0x00555990`, which is lossy above components of `0x800` (a step back's reach `0x6000`), and ours
-computes that same length (`CreaturePhysicsRules.SubStepCount`). A hero's flag bit 4 is
-not read, though 30 placed heroes carry it (§3.2). The room
+computes that same length (`CreaturePhysicsRules.SubStepCount`). The room
 word `+0x27/+0x29` is `RoomInstance.CentreFieldX/Y` since ADR-0323 (§5 step 3).
 
 The stunned gate is built (ADR-0559), beside the chicken's (ADR-0302): a stunned creature's
 `TempFear` piles up and its first standing tick hands the whole intake over.
 
-**Not built:** hero gates; the owner modifiers (Q375); the area spell source of §2; the alarm
+**Not built:** the owner modifiers (Q375); the area spell source of §2; the alarm
 path's write of body bit `+0x10F`.0 (`0x00460A3F`). `ThreatThing` is built for traps and the Boulder (ADR-0678); its timed-effect source
 (`+0x463`/`+0x465`/`+0x467`, `0x0048E38C`) is built (ADR-0819), with the inherited Crypt discount unsupported.
 

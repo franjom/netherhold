@@ -53,7 +53,7 @@ setters. Those setters only toggle the corresponding bit in runtime byte
 
 | source bit | loaded? | direct runtime reader found | conclusion |
 |---:|---|---|---|
-| 0 | yes | `0x0046122C` | a creature routine may use the point's top-left tile; exact purpose **UNKNOWN** |
+| 0 | yes | `0x0046122C` | a marked hero's withdrawal goes to the first such point, newest first, whose top-left tile routes (`0x004611D0`, Q372) |
 | 1 | no | none; absent from shipped corpus | not runtime state |
 | 2 | yes | none | opaque live-format bit; purpose **UNKNOWN** |
 | 3 | yes | none | opaque live-format bit; purpose **UNKNOWN** |

@@ -363,7 +363,7 @@ No native playtest or capture acceptance was performed for this change.
 `StunActionRules` runs action52 through the shared counted clock with art24,
 count2 and sound0. Its mode-0 callback is fully mirrored; the native contract
 lives in [00499880](functions/00499880.md). Direct stun entry may reach its
-first poll in the same creature sweep. Compressed state209 and hand-landing76
+first poll in the same creature sweep. State209 and hand-landing76
 entry defer only their own first poll.
 
 Ending action52 keeps art24 for the late chooser: with no action,
@@ -372,7 +372,7 @@ clip that turn (0x0048C369, STRONGLY INFERRED), or keeps it unadvanced when
 that art resolves absent; ours does so through `LateArtChooser` (hash 559). A begin still keeps a matching installed clip (0x004966A0
 clears only the action block). Stun expiry replaces action52 with the
 [counted action53 clock](hand-drop-landing.md#get-up-action53-implementation).
-Actual state209 scheduling and its position adjustment remain adapters. Direct
+State209 runs in the Imp's own turn (`StunStarterStep`), with its position adjustment. Direct
 entry [00491830](functions/00491830.md) and starter
 [00481020](functions/00481020.md) remain PARTIAL.
 

@@ -3843,8 +3843,8 @@ sets the run speed, not a cue.
 creature's fight processing. `CreatureActivity.Fleeing` is state 203,
 `Withdrawing` the walk to state 202; `Running` is the body's speed cap. The step
 back spends DK2's impulse (ADR-0594), and a state ending lets the
-engagement go — named as an approximation (Q373). Heroes fear in full and
-never withdraw for want of a creature flag and hero gates (Q372); the Scout's
+engagement go — named as an approximation (Q373). Heroes fear in full; one its
+level marks withdraws to a marked action point (Q372, version 702). The Scout's
 alarm (Q374; built in ADR-0166, routed as read in ADR-0332) and three per-type owner modifiers (Q375) are not built.
 
 **Consequences.** Frightened creatures back off and run; a fight near one's own
@@ -17618,7 +17618,7 @@ action 88, so ADR-0743's specials step re-posted it every tick and it blocked ev
 (`0x004A45F0`) through the new `TileWorkRules.ApplyDelta`, the raw `0x00452F60` with a signed
 amount, with the applier's follow-ups; Increase Gold (`0x004A4710`) through `GoldStore.Deposit`,
 the rest on the floor at the box; Mana Boost through the ceiling clamp; Stun Imps (`0x004A4870`)
-through `StatusEffectRules.StunFromStarter`, state 209's starter (`0x00481020`); Make Happy and
+by setting state 209, whose starter (`0x00481020`) runs in each Imp's turn; Make Happy and
 Make Unhappy through `CreatureAngerRules.ForgetAll` and the new `SaturateAll` (`0x00486ED0`) with
 event 11; Kill Creatures (`0x004A4D80`) through the health routine's mirror `StatusEffectRules.Hurt`
 in the box owner's name, collapsing at once, and its sound only on a kill; Heal All
@@ -17627,7 +17627,7 @@ in the box owner's name, collapsing at once, and its sound only on a kill; Heal 
 **Consequences.** No hash or save change: no new state, the pin and the recorded runs hold.
 Deviations: Increase Gold fills tiles in index order, skips a ruined Heart and puts the rest in
 the box's cell; Heal All skips a creature at or below zero and the health routine's heal refusals;
-Stun Imps uses a compressed starter; [current action52 scope and limits](research/creature-action-table.md#stun-action52-implementation). Mana
+state 209 runs as `StunStarterStep` (Q1308); [action52 scope and limits](research/creature-action-table.md#stun-action52-implementation). Mana
 Boost's `+0x10EE` is unkept; effects and message 49 are not modelled.
 
 ## ADR-0748 - level scripts make objects; a level-placed Portal Gem is not loaded

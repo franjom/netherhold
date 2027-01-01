@@ -511,7 +511,7 @@ Confidence reflects *our ability to reproduce the behaviour*, not merely to pars
 | **Audio — event semantics** | | ● | | Read and built: event-map resolution, Mentor and level speech, music, ambience and world sounds through DK2's six sound players (ADR-0583, `sound-effects-interface.md`); hearing acceptance and the atmosphere, options-music and idle-taunt limits remain (`music.md`, Q282) |
 
 **Summary (2026-12-10):** *data* is solved and most *procedure* is read and built. What
-remains is breadth and parity: the three unbuilt creature states (209, 266, 158), the unbuilt trigger
+remains is breadth and parity: the one unbuilt creature state (158), the unbuilt trigger
 condition and action types (`dk2tools kwd unreached`), possession's carry and throw, trap
 disarming, multiplayer transport, and draw-for-draw parity beyond Level 5's prefix.
 `docs/RESEARCH_STATUS.md` §*How much of the binary is read* measures what is left to read.
