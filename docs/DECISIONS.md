@@ -8916,11 +8916,11 @@ the store at 2344.
 the route to end and has no pile test before it; `TakeFromPilesOn` takes only piles inside the box.
 Deviates: a pile's point is its third-of-a-tile cell centre (`ObjectState` has no position), so
 two piles in neighbouring cells are never both in the box; the first pile is in world order, not
-the first whose task is free (per-pile tasks are not built, Q155); ours runs 27 in the tick the
-walk ends, DK2 on the next; 27 takes on the target tile and abandons an imp that ended elsewhere,
+the first whose task is free (per-pile tasks are not built, Q155); 27 takes on the target tile and abandons an imp that ended elsewhere,
 where DK2 takes around wherever it stands; 27's task check (`0x00508070`) is not read, so whether
 it fails on an emptied tile is unknown (with empty hands the outcome is the same); the wrapper's
-teleport branch is covered by ADR-0825 (Q418).
+teleport branch is covered by ADR-0825 (Q418). Since version 691 ours runs 27 on the turn after the
+walk, as DK2 does (Q1521).
 
 **Measured** (hash 193, before the merge with ADR-0388) against master `885ec6d8` (Level 1 19/20, Level 2 1/20, Level 3 seed 01
 won at 3604): Level 1 18/20 (seeds 8 and 16 lost, seed 6 now won), Level 2 4/20 (seeds 3, 5, 10
@@ -9715,10 +9715,10 @@ where DK2's 79 posts 42 and sets 1; ours carries only a creature with a lair obj
 own creature with a dying state has (`NeedsBed`, where DK2's 79 reads only `+0x5D6`); the old bed's
 destroy (`0x0049CC20`) kicks the creature to 1 a second time, which ours does not model; a stale
 bed id is skipped for that pass in DK2, where ours, deriving the bed from the objects, carries the
-body at once; state 42 (`0x00467D00`) offers every creature on the tile and takes the first the
-chooser accepts, where ours takes the selected body; equal-distance Lairs fall to index order,
+body at once; equal-distance Lairs fall to index order,
 not the room list. State 45's success branch falls through into the chooser (`0x004684DF`) on the
-body just put down; what that does is unread. Hash 212.
+body just put down; what that does is unread. Hash 212. Since version 691 state 42 offers every
+casualty on the tile, newest first, as `0x00467D00` does (Q979).
 
 ## ADR-0418 — A corpse lies in the Graveyard until its lifetime ends
 **Date:** 2026-10-09 · **Status:** accepted · Research: `graveyard.md` §2; `functions/004E6490.md`, `004B12D0.md`, `004B16E0.md`, `00467AA0.md`

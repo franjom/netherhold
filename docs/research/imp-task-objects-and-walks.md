@@ -305,17 +305,7 @@ happens — the integrator's arrival snap, which the claim's option word switche
 So a neighbouring claim is 3 walk ticks in DK2 (2 when the imp is fast), and the walk
 ends near the centre, never on crossing into the tile.
 
-**What our engine must change** (`ImpTaskSystem.UpdateMoving`, `IsInWorkingPosition`,
-`FollowPathRules.Progress`):
-
-- end a job walk when the progress is exactly 1.0 after the tick's move, with all three
-  cases, not when the imp enters the tile; the "arrived on entering the tile" branch goes;
-- compute the remaining distance in truncated sixteenths as DK2 does, so case 3 ends a
-  fast imp's walk off the point;
-- aim a claim walk at the tile's centre;
-- no move on the tick the task is taken; `CreatureMovementSystem` runs before
-  `ImpTaskSystem`, which already gives that for a route loaded by the selection, but it
-  has to hold for an imp in any non-walking state (§3).
-
-The reverted attempt that "gave 3 ticks sometimes and 7 others" needs its 7s explained
-before this is built again; DK2 shows no 7 in this capture.
+**Ours:** every Imp walk ends this way, on `FollowPathRules.Progress` after the tick's move, and the
+resumed state runs the turn after: job walks since ADR-0512, the walks to and with objects,
+crates, bodies and gold since version 691 (`ImpTaskSystem.StillWalking`; Q1401, Q1402, Q1424,
+Q1521, Q1575).
