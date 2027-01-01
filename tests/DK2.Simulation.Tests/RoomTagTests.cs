@@ -447,4 +447,22 @@ public sealed class RoomTagTests
         Assert.Equal(3, world.Tile(4, 4).CasinoSetting);
         Assert.Equal(7, SlabChain.SizeChangedTick(world, Room(world, 4, 4)));
     }
+
+    /// <summary>The pieces of a sale are constructed rooms (<c>0x004E3800</c> zeroes <c>+0x51</c>), so a
+    /// Hatchery that has laid starts its count of birds again, whichever tile goes (Q1346).</summary>
+    [Fact]
+    public void AHatcheryThatLosesATileForgetsTheBirdsItLaid()
+    {
+        WorldState world = World();
+        for (int x = 4; x <= 6; x++)
+        {
+            Build(world, x, 4, type: RoomTypeId.Hatchery);
+        }
+
+        world.Tile(4, 4).ChickensGenerated = 5;
+
+        Sell(world, 6, 4);
+
+        Assert.Equal(0, HatcheryRules.ChickensGenerated(world, Room(world, 4, 4)));
+    }
 }
