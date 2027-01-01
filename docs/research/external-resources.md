@@ -327,7 +327,7 @@ better, because it cannot be staged by accident at all.
 
 | What | Where | Pinned at | Licence |
 |---|---|---|---|
-| **Flame** | `D:\Flame` | `f6e2a3d385bf2e6e95dc70cab88aa387bb7659d9` (2026-03-01) | **none** |
+| **Flame** | `D:\Flame` | `033726e3ab80a18e25106538d308823a71fbf552` (2026-11-08) | **none** |
 | **OpenKeeper** | `D:\OpenKeeper` | tracks `origin/master` | GPLv3 |
 | DK2 v1.70 | `E:\GogGames\Dungeon Keeper 2` | GOG 1207658959 | EA proprietary |
 
