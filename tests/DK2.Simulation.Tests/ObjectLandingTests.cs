@@ -119,6 +119,41 @@ public sealed class ObjectLandingTests
         Assert.Equal(100, sim.World.CreatureById(goblin.Id)!.GoldHeld);
     }
 
+    /// <summary>A pile lifted from a store stays its keeper's (<c>0x004F3D8C</c>), so the creature under the hand does not
+    /// walk over it in the air and is paid at the landing. One lifted from the floor is the neutral player's, and that
+    /// creature's own walk pockets the whole of it first: no wage is cleared (<c>0x0048929C</c>).</summary>
+    [Theory]
+    [InlineData(true, 100, 0)]
+    [InlineData(false, 200, 50)]
+    public void AStoresGoldPaysTheCreatureItIsDroppedOn_AndGoldFromTheFloorIsOnlyPocketed(bool store, int held, int owed)
+    {
+        Run run = Start(new WalkOverGoldSystem());
+        CreatureState goblin = run.World.SpawnCreature(run.Db, Dk2TerrainFixture.GoblinCreatureId, Keeper, Spot);
+        goblin.WageOwed = 50;
+        PlayerCommand lift;
+        if (store)
+        {
+            TerrainDef floor = run.Db.TerrainById(Dk2TerrainFixture.TreasuryTerrain);
+            ref TileState tile = ref run.World.Tile(Aside);
+            (tile.TerrainId, tile.OwnerPlayerId, tile.Health) = (floor.TerrainId, Keeper, floor.StartingHealth);
+            Assert.Equal(200, GoldStore.Deposit(run.World, run.Db, Keeper, 200));
+            lift = new PickUpStoreGoldCommand(Keeper, Aside);
+        }
+        else
+        {
+            lift = new PickUpObjectCommand(Keeper, run.Thing(FloorGold.FloorGoldObjectId, Aside, 200).Id);
+        }
+
+        run.Sim.Tick(InputFrame.Of(lift));
+        ObjectState pile = Assert.Single(run.World.Objects);
+        Assert.Equal((true, ObjectLandingRules.HeldState), (pile.InHand, pile.ProcessState));
+        run.Sim.Tick(InputFrame.Of(new DropCommand(Keeper, Spot, goblin.Id)));
+        run.Sim.Run(3);
+
+        Assert.Empty(run.World.Objects);
+        Assert.Equal((held, owed), (goblin.GoldHeld, goblin.WageOwed));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -146,13 +181,14 @@ public sealed class ObjectLandingTests
     /// <summary>A Portal's object state (<c>0x004A3D50</c>, Q1874): the centre of the owner's or an ally's takes what
     /// lies there; beside it, or on another keeper's, it stays.</summary>
     [Theory]
-    [InlineData(5, Keeper, false, true)]
-    [InlineData(4, Keeper, false, false)]
-    [InlineData(5, Rival, false, false)]
-    [InlineData(5, Rival, true, true)]
-    public void AnObjectOnAPortalsCentreLeavesByIt(int x, byte portal, bool allied, bool leaves)
+    [InlineData(5, Keeper, false, true, Dk2TerrainFixture.PortalTerrain)]
+    [InlineData(4, Keeper, false, false, Dk2TerrainFixture.PortalTerrain)]
+    [InlineData(5, Rival, false, false, Dk2TerrainFixture.PortalTerrain)]
+    [InlineData(5, Rival, true, true, Dk2TerrainFixture.PortalTerrain)]
+    [InlineData(5, Rival, true, false, Dk2TerrainFixture.HeroPortalTerrain)]   // room type 3 only (0x004A3D6F)
+    public void AnObjectOnAPortalsCentreLeavesByIt(int x, byte portal, bool allied, bool leaves, byte terrain)
     {
-        Run run = Start(Dk2TerrainFixture.PortalTerrain);
+        Run run = Start(terrain);
         for (int y = 4; y <= 6; y++)
         {
             for (int tx = 4; tx <= 6; tx++)

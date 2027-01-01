@@ -13,7 +13,7 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/0049EF90.md")]
 public static class ObjectLandingRules
 {
-    public const byte FallingState = 1, PrisonState = 3, TempleState = 4, StoreState = 5, HatcheryState = 6, PortalState = 52;
+    public const byte FallingState = 1, PrisonState = 3, TempleState = 4, StoreState = 5, HatcheryState = 6, HeldState = 22, PortalState = 52;
 
     private const string SystemName = "object landing";
 
@@ -130,7 +130,7 @@ public static class ObjectLandingRules
     }
 
     /// <summary>Object state 4 on a pool tile (<c>0x0049F621</c>-<c>0x0049F6AA</c>): the Temple takes the object and answers
-    /// its own keeper. No owner is asked.</summary>
+    /// its own keeper, no owner asked; for gold it only answers, and the pile lies in the pool (<c>0x0049F64B</c>).</summary>
     private static bool OfferInPool(SimulationContext context, ObjectState thing)
     {
         WorldState world = context.World;
@@ -145,14 +145,16 @@ public static class ObjectLandingRules
         SacrificeResult result = TempleSacrificeRules.OfferObject(world, context.Database, temple, thing, tile);
         Systems.HandSystem.EmitSacrifice(context, temple.OwnerPlayerId, "object", type,
             new TilePos(tile % world.Width, tile / world.Width), 0, result);
-        return true;
+        return thing.LinkWorld is null;
     }
 
+    /// <summary>Room type 3 only (<c>0x004A3D6F</c>): a Hero Gate gives the same state and takes nothing.</summary>
     private static bool RemoveInPortal(SimulationContext context, ObjectState thing)
     {
         WorldState world = context.World;
         TilePos at = world.TilePosition(thing.TileIndex);
         if (!world.AreAllied(thing.OwnerPlayerId, world.Tile(at).OwnerPlayerId)
+            || context.Database.RoomByTerrain(world.Tile(at).TerrainId)?.TypeId != RoomTypeId.Portal
             || !LeavingRules.IsDropCentre(world, context.Database, at, world.Tile(at).OwnerPlayerId))
         {
             return false;

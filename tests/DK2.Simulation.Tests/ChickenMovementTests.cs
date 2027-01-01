@@ -464,8 +464,7 @@ public class ChickenMovementTests
         sim.Tick(InputFrame.Of(new PickUpObjectCommand(PlayerIds.FirstKeeper, chicken.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(PlayerIds.FirstKeeper, new TilePos(6, 6))));
         Assert.True(chicken.InHand);
-        Assert.Equal((byte)ChickenProcess.Moving, chicken.ProcessState);
-        Assert.Equal(17, chicken.ProcessAgeTicks);
+        Assert.Equal((ObjectLandingRules.HeldState, 0), (chicken.ProcessState, chicken.ProcessAgeTicks));   // the lift's (0x004C0CB0)
         Assert.Equal(1, chicken.MoveTicksRemaining);
         Assert.False(chicken.TileLink.IsLinked);
     }

@@ -205,6 +205,12 @@ public class TempleSacrificeTests
         Assert.Empty(world.TempleSacrifices);
         Assert.Contains(sink.Events,
             e => e.Kind == "sacrifice_gold" && e.Detail.Contains("speech=7"));
+
+        // The pool keeps nothing of it: the pile lies there (0x0049F64B), and is answered once.
+        sim.Run(5);
+        ObjectState pile = Assert.Single(world.Objects, o => o.ObjectTypeId == FloorGold.FloorGoldObjectId);
+        Assert.Equal((world.TileIndex(Floor), false), (pile.TileIndex, pile.InHand));
+        Assert.Single(sink.Events, e => e.Kind == "sacrifice_gold");
     }
 
     [Fact]

@@ -430,6 +430,8 @@ public sealed class HandSystem : ISimulationSystem
         }
 
         thing.InHand = true;
+        thing.ProcessState = ObjectLandingRules.HeldState;   // 0x004C0CB0
+        thing.ProcessAgeTicks = 0;
         world.Player(command.PlayerId).Hand.Add(HandItem.Of(thing));
         ThingSoundRules.Request(context, SystemName, thing, ThingSoundEvent.PickedUp);   // 0x004C0E01
 
@@ -443,9 +445,8 @@ public sealed class HandSystem : ISimulationSystem
     /// <summary>Lifts a store tile's pile whole (<c>0x004C0CB0</c>): all its gold leaves the room's
     /// tally and the keeper's total, and the tile is left with no pile. Ours makes the Gold Pile 1
     /// object here, from the tile's gold (ADR-0015).</summary>
-    /// <remarks>Deviates: the pile is the neutral player's from the lift, as the counter's is
-    /// (<see cref="WithdrawCounterGold"/>); DK2's keeps its keeper until its landing hands it to the
-    /// neutral player (<c>0x0049EF90</c>). The floating amount (<c>0x0050FB70</c>) is shown. Not modelled:
+    /// <remarks>It stays its room's owner's (<c>0x004F3D8C</c>), so the creature it is dropped on does not walk over it
+    /// before it lands; let go over no creature it turns neutral. The floating amount (<c>0x0050FB70</c>) is shown. Not modelled:
     /// <c>+0x146</c> bit 4. The lift sound (<c>0xC3</c>) is requested in the pile object's category, which
     /// object 3 does not have, so it is silent.</remarks>
     private static void PickUpStoreGold(SimulationContext context, PickUpStoreGoldCommand command)
@@ -471,11 +472,12 @@ public sealed class HandSystem : ISimulationSystem
         NativeThingTag slot = tile.StoreGoldTag;   // the pile itself is lifted
         tile.StoreGoldTag = NativeThingTag.None;
         GoldStore.FreeEmptiedPile(world, ref tile);
-        ObjectState pile = world.SpawnObject(database, FloorGold.TreasuryPileObjectId, PlayerIds.Neutral, tileIndex, slot);
+        ObjectState pile = world.SpawnObject(database, FloorGold.TreasuryPileObjectId, tile.OwnerPlayerId, tileIndex, slot);
         pile.GoldHeld = gold;
         // The pile's whole amount floats up where it lay (0x004C0DDA; the store pile is a gold object).
         CostNumberRules.Show(context, SystemName, command.PlayerId, ThingSoundRules.PointOf(context, pile), gold);
         pile.InHand = true;
+        pile.ProcessState = ObjectLandingRules.HeldState;
         List<HandItem> hand = world.Player(command.PlayerId).Hand;
         hand.Add(HandItem.Of(pile));
         ThingSoundRules.Request(context, SystemName, pile, ThingSoundEvent.PickedUp);

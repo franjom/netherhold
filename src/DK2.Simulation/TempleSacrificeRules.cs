@@ -109,7 +109,6 @@ public static class TempleSacrificeRules
         // have, which ImpTaskSystem already handles rather than crashing on.
         if (database.ObjectById(thing.ObjectTypeId)?.IsGold == true)
         {
-            world.RemoveObject(thing.Id);
             return new SacrificeResult(false, GoldSpeechId, SacrificeRewardKind.None, -1);
         }
 

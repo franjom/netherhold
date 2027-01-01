@@ -160,7 +160,9 @@ public static class GoldStore
         tile.StoreGoldTag = world.ThingSlots.Take();
     }
 
-    /// <summary>The pile goes with its last gold (<c>0x004F4510</c>) and frees its slot. Nothing while gold is left.</summary>
+    /// <summary>The pile goes with its last gold (<c>0x004F4510</c>) and frees its slot. Nothing while gold is left.
+    /// DK2 only marks the pile dead there (vtable <c>+0x20</c>), and the turn's removal pass frees the slot; ours frees it
+    /// at once, so a thing made between the two in one turn could take it when the slot cursor stands on it.</summary>
     internal static void FreeEmptiedPile(WorldState world, ref TileState tile)
     {
         if (tile.GoldHeld == 0)

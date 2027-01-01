@@ -125,8 +125,10 @@ public class Level11AKeeperScenarioTests
         Assert.NotEmpty(calls);
         LevelMap map = GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "level11A")!;
         var stock = WorldState.FromMap(ScenarioCorpus.Database, map, map.Tiles.Select(t => t.PlayerId).Distinct());
-        foreach (KeeperCommandEmission callEmission in calls)
+        for (int i = 0; i < calls.Length; i++)
         {
+            KeeperCommandEmission callEmission = calls[i];
+            long nextCall = i + 1 < calls.Length ? calls[i + 1].InputTick : long.MaxValue;
             var call = (CastSpellAtPlaceCommand)callEmission.Command;
             Assert.Equal((byte)CallToArmsRules.SpellId, call.SpellId);
             Assert.True(callEmission.InputTick > spans[1].Tick);
@@ -137,10 +139,13 @@ public class Level11AKeeperScenarioTests
                 && callX >= room.MinX - 2 && callX <= room.MaxX + 2
                 && callY >= room.MinY - 2 && callY <= room.MaxY + 2);
             Assert.NotNull(enemyHeart);
-            // Every call is at an attacked enemy's Heart, and is heeded. The army may meet other enemies and traps on
+            // Every call is at an attacked enemy's Heart, and is heeded before the next. The army may meet other enemies and traps on
             // the way to a far one, so the fight at a Heart is asked of the whole run, below.
             Assert.Contains(run.Events, e => e.Kind == "call_to_arms_heeded" && e.Tick.Value >= callEmission.InputTick
-                && e.Detail.Contains("player=5"));
+                && e.Tick.Value < nextCall && e.Detail.Contains("player=5"));
+            _output.WriteLine($"call t{callEmission.InputTick} at ({callX},{callY}) heart {enemyHeart.OwnerPlayerId}: heeded "
+                + string.Join(",", run.Events.Where(e => e.Kind == "call_to_arms_heeded" && e.Detail.Contains("player=5")
+                    && e.Tick.Value >= callEmission.InputTick && e.Tick.Value < nextCall).Select(e => e.Tick.Value)));
         }
 
         Assert.Contains(run.Events, e => e.Kind == "engaged" && e.Detail.Contains("type=Mistress player=5 heart=6"));

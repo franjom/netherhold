@@ -13,8 +13,8 @@ namespace DK2.Simulation.Systems;
 /// <remarks>The update's tile-entry flag (<c>0x00488F61</c>-<c>0x00488F96</c>: the position's tile against the
 /// copy's) is taken before this copy, and the room attack reads it (<c>0x00488FB6</c>); ours' hero handler runs
 /// after this step, so the step keeps the pair it replaced in <see cref="CreatureState.LastPosBeforeCopy"/> until
-/// the update ends. The flag's claim on the way (<c>0x0048905E</c>) runs in ours after the mover and reads this
-/// copy: the pair native compares at the next update's entry, one update early (as before). A rule that sets
+/// the update ends. The flag's claim on the way (<c>0x0048905E</c>) is at the update's head in both, and reads the
+/// copy the update before made. A rule that sets
 /// the position later in the update (a landing, a fall) sets the copy with it. The copy takes z into
 /// <c>+0xFE</c> too (<see cref="CreatureState.LastPosZ"/>; the imp's creation fall and a party's arrival rewrite
 /// it in their own steps), and the heading word <c>+0xF4</c> into <c>+0x102</c>, retained for mesh interpolation.</remarks>
