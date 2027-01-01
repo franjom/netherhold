@@ -776,27 +776,33 @@ public class PaydayTests
         Assert.Equal(0, goblin.PayAttemptsFailed);
     }
 
+    /// <summary>A keeper's first Treasury is bought out of its Heart (ADR-0015), so one without a vault still has
+    /// somewhere for wages to come from: 187 admits room type 5 beside type 1. The Heart is path-tested at its first
+    /// tile plus one on each axis (<c>0x004E45D0</c>), which a one-tile Heart has not.</summary>
     [Fact]
     public void TheDungeonHeartPaysWagesToo()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
+        for (int y = 3; y <= 9; y++)
+        {
+            for (int x = 2; x <= 10; x++)
+            {
+                ref TileState tile = ref world.Tile(x, y);
+                bool inHeart = x is >= 4 and <= 8 && y is >= 4 and <= 8;
+                tile.TerrainId = inHeart ? Dk2TerrainFixture.DungeonHeartTerrain : Dk2TerrainFixture.ClaimedPath;
+                tile.OwnerPlayerId = Keeper;
+            }
+        }
 
-        // A keeper's first treasury is bought out of the dungeon heart
-        // (ADR-0015), so a keeper who has not dug a vault yet still has
-        // somewhere for wages to come from - and the original's search admits
-        // room type 5 beside type 1 for exactly that reason.
-        ref TileState heart = ref world.Tile(1, 3);
-        heart.TerrainId = Dk2TerrainFixture.DungeonHeartTerrain;
-        heart.OwnerPlayerId = Keeper;
-        heart.GoldHeld = 900;
+        world.Tile(4, 4).GoldHeld = 900;
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 6));
+        goblin.WageOwed = 500;
 
-        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
-        GameSimulation sim = Simulation(db, world);
-        RunToFirstPayday(sim, db, extraTicks: 300);
+        Simulation(db, world).Run(200);
 
         Assert.Equal(0, goblin.WageOwed);
-        Assert.Equal(400, world.Tile(1, 3).GoldHeld);
+        Assert.Equal(400, world.Tile(4, 4).GoldHeld);
     }
 
     /// <summary>The payroll predicate <c>0x00491A70</c>: a captive, a creature at a torture device or a pit fighter

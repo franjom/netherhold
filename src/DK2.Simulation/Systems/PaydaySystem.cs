@@ -288,7 +288,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
             }
 
             withGold++;
-            TilePos position = ChickenRules.Position(world, room);
+            TilePos position = RoomNavigationRules.Position(world, room);
             if (!ChickenRules.Reachable(context, creature, definition, position, scratch))
             {
                 continue;
