@@ -154,18 +154,37 @@ public sealed class LavaEscapeTests
         Assert.True(imp.HasRoute);
     }
 
-    /// <summary>A tile on the map's column 0 is found and refused (<c>0x00481C15</c>-<c>0x00481C17</c>).</summary>
-    [Fact]
-    public void ATileOnColumnZeroIsRefused()
+    /// <summary>A tile on the map's column 0 or row 0 is found and refused (<c>0x00481C15</c>-<c>0x00481C1F</c>).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATileOnColumnOrRowZeroIsRefused(bool column)
     {
         (GameDatabase db, WorldState world) = Open();
         Pool(world, 1, 1, world.Width - 2, world.Height - 2);
-        world.Tile(0, Middle.Y).TerrainId = Dk2TerrainFixture.DirtPath;
+        TilePos edge = column ? new TilePos(0, Middle.Y) : new TilePos(Middle.X, 0);
+        world.Tile(edge.X, edge.Y).TerrainId = Dk2TerrainFixture.DirtPath;
         CreatureState c = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, Middle);
-        Assert.Equal(new TilePos(0, Middle.Y), Found(db, world));
+        Assert.Equal(edge, Found(db, world));
         new GameSimulation(db, world, 42, [new CreatureUpdateSystem(new CreatureStatusSystem(), new LavaEscapeStep())]).Tick();
         Assert.Equal(CreatureStateMachine.Idle, c.Dk2StateId);
         Assert.False(c.LeavingLava);
+    }
+
+    /// <summary>The water bit is tested first (<c>0x00489714</c>): a terrain with both bits asks nobody.</summary>
+    [Fact]
+    public void ATerrainThatIsWaterTooAsksNobody()
+    {
+        GameDatabase basis = Dk2TerrainFixture.Database();
+        var db = new GameDatabase(
+            basis.Terrain.Values.Select(t => t.TerrainId == Dk2TerrainFixture.Lava ? t with { Flags = t.Flags | TerrainFlags.Water } : t),
+            basis.Rooms.Values, basis.Creatures.Values, basis.Variables, objects: basis.Objects.Values,
+            keeperSpells: basis.KeeperSpells.Values);
+        (_, WorldState world) = Open();
+        Pool(world, 6, 4, 10, 8);
+        CreatureState c = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, Middle);
+        Ask(db, world, c);
+        Assert.NotEqual(LavaEscapeRules.LeavingState, c.Dk2StateId);
     }
 
     /// <summary>With nowhere to go 243 fails and the creature idles, unmarked, and is asked again next turn.</summary>

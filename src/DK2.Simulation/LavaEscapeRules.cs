@@ -24,7 +24,7 @@ public static class LavaEscapeRules
     /// <summary>The creature update's request, every turn its update began on lava. A flyer is asked too: the
     /// block tests <c>CanWalkOnLava</c> alone. <c>SetState</c> refuses a creature in the hand
     /// (<c>0x00476D5A</c>) and one whose state does not admit the move (a prisoner, one carried by a possessor).</summary>
-    /// <remarks>A DK2 defect, kept (ADR-0783): only state 244 clears <see cref="CreatureState.LeavingLava"/>, so a
+    /// <remarks>A suspected DK2 defect, DK2-281, kept (ADR-0783): only state 244 clears <see cref="CreatureState.LeavingLava"/>, so a
     /// creature whose walk was broken off on the way is never asked again, until some later walk ends in 244.</remarks>
     public static void Ask(SimulationContext context, CreatureState creature)
     {
