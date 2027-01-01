@@ -237,6 +237,17 @@ public static class TunnelRules
         }
     }
 
+    /// <summary>A swing ended by something else (<c>0x00496D20</c>): with no action the update's end puts the standing or
+    /// walking clip on (<c>0x0048BE50</c>).</summary>
+    internal static void CancelSwing(CreatureState creature)
+    {
+        if (creature.Tunnel.Digging)
+        {
+            creature.Tunnel.Digging = false;
+            ClearDigClip(creature);
+        }
+    }
+
     private static void ClearDigClip(CreatureState creature)
     {
         if (creature.ActionArtSlot == DigArtSlot)

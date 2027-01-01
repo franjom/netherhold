@@ -236,12 +236,23 @@ public class ImpWanderTests
             }
         }
 
-        world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(7, 6));
+        CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(7, 6));
         var sim = new GameSimulation(db, world, 11, [new ImpTaskSystem(), new CreatureMovementSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
-        sim.Run(2000);
+        int played = 0;
+        for (int i = 0; i < 2000; i++)
+        {
+            sim.Tick();
+            int now = sink.Events.Count(e => e.Kind == "idle_action");
+            if (now > played)
+            {
+                Assert.Equal(0, imp.StateWord);   // so the next rest wanders with no roll
+            }
+
+            played = now;
+        }
 
         SimEvent[] actions = [.. sink.Events.Where(e => e.Kind == "idle_action")];
         Assert.Contains(actions, e => e.Detail.Contains("action=43"));

@@ -141,7 +141,7 @@ public static class CreatureStateMachine
         creature.SwingInProgress = false;
         creature.SwingTargetKind = Combat.FightTargetKind.None;
         creature.ActionUntilTick = 0;
-        creature.Tunnel.Digging = false;
+        TunnelRules.CancelSwing(creature);
     }
 
     /// <summary><see cref="EndAction"/> as a native begin's replacement makes it (<c>0x004966A0</c>): only the action

@@ -112,6 +112,88 @@ public sealed class FloorGoldTaskTests
         Assert.InRange(Math.Abs(imp.PosX - ((12 << 12) + 3412)) + Math.Abs(imp.PosY - ((Row << 12) + 682)), 0, 0x200);
     }
 
+    /// <summary>A holder in 51 or 52 keeps its task (<c>0x0046B824</c>-<c>0x0046B859</c>).</summary>
+    [Theory]
+    [InlineData(ImpStates.TeleportingOut)]
+    [InlineData(ImpStates.TeleportingIn)]
+    public void ATeleportingHolderKeepsTheTask(int state)
+    {
+        (GameSimulation sim, CreatureState holder) = Start(1);
+        Drop(sim, 12);
+        RunUntilFetching(sim, holder, 12);
+        holder.Dk2StateId = state;
+        CreatureState nearer = Spawn(sim, 14, Keeper);
+
+        for (int i = 0; i < 6 && holder.Dk2StateId is ImpStates.TeleportingOut or ImpStates.TeleportingIn; i++)
+        {
+            sim.Tick();
+            Assert.NotEqual(CreatureActivity.FetchingGold, nearer.Activity);
+        }
+
+        Assert.Equal(Tile(sim, 12), holder.TargetTileIndex);
+    }
+
+    /// <summary>A nearer Imp with no route to the pile's point leaves the holder its task (<c>0x0046B7EF</c>).</summary>
+    [Fact]
+    public void ANearerImpWithNoRouteToThePileDoesNotTakeTheTask()
+    {
+        (GameSimulation sim, CreatureState holder) = Start(1);
+        ObjectState pile = Drop(sim, 12);
+        RunUntilFetching(sim, holder, 12);
+        PutInTheRock(pile);
+        CreatureState nearer = Spawn(sim, 14, Keeper);
+
+        sim.Run(3);
+
+        Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, 12)), (holder.Activity, holder.TargetTileIndex));
+        Assert.NotEqual(CreatureActivity.FetchingGold, nearer.Activity);
+    }
+
+    /// <summary>A walk that cannot start tries the tile's next pile (<c>0x0046B931</c>).</summary>
+    [Fact]
+    public void APileThatCannotBeWalkedToIsPassedOverForTheNext()
+    {
+        (GameSimulation sim, CreatureState imp) = Start(5);
+        Drop(sim, 12);
+        PutInTheRock(Drop(sim, 12));
+
+        RunUntilFetching(sim, imp, 12);
+    }
+
+    /// <summary>A lifted pile has left the tile's list, so it is not the next one to try.</summary>
+    [Fact]
+    public void APileInTheHandIsNotOnItsTile()
+    {
+        (GameSimulation sim, CreatureState imp) = Start(5);
+        PutInTheRock(Drop(sim, 12));
+        Drop(sim, 12).InHand = true;
+
+        for (int i = 0; i < 10; i++)
+        {
+            sim.Tick();
+            Assert.NotEqual(CreatureActivity.FetchingGold, imp.Activity);
+        }
+    }
+
+    [Fact]
+    public void AKeepersOwnPileIsNotFetched()
+    {
+        (GameSimulation sim, CreatureState imp) = Start(5);
+        FloorGold.Drop(sim.World, sim.Database, Tile(sim, 12), 50, Keeper);
+
+        for (int i = 0; i < 10; i++)
+        {
+            sim.Tick();
+            Assert.NotEqual(CreatureActivity.FetchingGold, imp.Activity);
+        }
+    }
+
+    private static void PutInTheRock(ObjectState pile)
+    {
+        (pile.PosX, pile.PosY) = (CreatureState.CentreOf(12), CreatureState.CentreOf(Row + 2));
+        pile.PosZ = 1;   // a point of its own (FloorGoldLandingRules.HasPosition)
+    }
+
     /// <summary>State 27 walks the same list (<c>0x004669E4</c>): after the pick-up in passing took the small pile,
     /// the newest fills the hands and the middle one stays whole.</summary>
     [Fact]

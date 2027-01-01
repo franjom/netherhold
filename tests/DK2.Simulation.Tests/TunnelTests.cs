@@ -209,7 +209,26 @@ public class TunnelTests
 
         Assert.Single(strikes);
         Assert.False(digger.Tunnel.Digging);
+        Assert.NotEqual(5, digger.ActionArtSlot);
         Assert.True(world.Tile(4, 6).Health < health);
+    }
+
+    /// <summary>Called away to a state that stands still, it drops the clip when the swing's own end comes.</summary>
+    [Fact]
+    public void ASwingThatRunsOutInAnotherStateDropsItsClip()
+    {
+        (GameDatabase db, WorldState world) = Walled(WithDwarfDigArt());
+        world.Tile(4, 6).Health = 1_000_000;
+        CreatureState digger = Hero(db, world, Worker, new TilePos(3, 6));
+        (GameSimulation sim, _) = Simulation(db, world);
+        Assert.True(RunUntil(sim, () => digger.Tunnel.Digging, 60));
+
+        StatePlacement.Place(digger, LairRules.SleepingState);
+        sim.Tick();
+        Assert.Equal((true, (byte)5), (digger.Tunnel.Digging, digger.ActionArtSlot));
+
+        Assert.True(RunUntil(sim, () => !digger.Tunnel.Digging, 20));
+        Assert.Equal((LairRules.SleepingState, (byte)0), (digger.Dk2StateId, digger.ActionArtSlot));
     }
 
     /// <summary>A digger killed outright is destroyed in DK2, its action with it; another action takes the swing's place.</summary>
