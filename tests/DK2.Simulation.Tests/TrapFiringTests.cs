@@ -222,6 +222,85 @@ public class TrapFiringTests
     }
 
     [Fact]
+    public void ATriggerThatLosesItsCreature_CountsThreeSlapsOnItselfAndOneOnTheReadyTrapBesideIt_ForItsOwner()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        TrapState trigger = Place(db, world, Dk2TerrainFixture.TriggerTrapId, 5, 5);
+        TrapState sentry = Place(db, world, Dk2TerrainFixture.SentryTrapId, 6, 5);
+        Assert.Equal(1, sentry.TriggerCount);
+        CreatureState goblin = Enemy(db, world, 5, 5);
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, sink);
+
+        sim.Run(1);
+        // Armed at its creature: countdown 4, and the beside Sentry's own sight is suppressed by the Trigger.
+        Assert.Equal([0L], Fired(sink, trigger));
+        Assert.Equal(goblin.Id, trigger.TriggerCreatureId);
+        world.RemoveCreature(goblin.Id);
+        sim.Run(3);
+
+        Assert.Equal(0, trigger.TriggerCreatureId);
+        Assert.Equal(0, trigger.TriggerCountdown);
+        Assert.Equal([0L], Fired(sink, trigger));
+        // Countdown 0, reach one tile: the ready Sentry answers unlaunched one tile toward the Trigger.
+        Assert.Equal([3L], Fired(sink, sentry));
+        Assert.Contains(sink.Events, e => e.Kind == "trap_fired" && e.Detail.StartsWith($"trap={sentry.Id} ") && e.Detail.Contains("target=0"));
+        // 0x004A9256-0x004A9259: each reached receiving trap counts one slap for its owner, whatever readiness answers.
+        // The Trigger reaches its own tile without self exclusion (0x0045371E-0x00453727, zero distance passes
+        // 0x004A8FCD): itself untargeted on ticks 1, 2 and 3, the ready Sentry on tick 3 — three plus one.
+        Assert.Equal(4, world.Player(Keeper).SlapCount);
+        Assert.Equal(0, world.Player(Rival).SlapCount);
+    }
+
+    [Fact]
+    public void ATriggerThatLosesItsCreature_CountsThreeSlapsOnItselfAndOneOnTheShortOfManaTrapBesideIt_ForItsOwner()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        int sentryCost = db.Traps[Dk2TerrainFixture.SentryTrapId].ManaCostToFire;
+        world.Player(Keeper).Mana = sentryCost - 1; // one below the receiving definition's actual cost
+        TrapState trigger = Place(db, world, Dk2TerrainFixture.TriggerTrapId, 5, 5);
+        TrapState sentry = Place(db, world, Dk2TerrainFixture.SentryTrapId, 6, 5);
+        Assert.Equal(1, sentry.TriggerCount);
+        CreatureState goblin = Enemy(db, world, 5, 5);
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, sink);
+
+        sim.Run(1);
+        Assert.Equal([0L], Fired(sink, trigger));
+        world.RemoveCreature(goblin.Id);
+        sim.Run(3);
+
+        Assert.Equal(0, trigger.TriggerCountdown);
+        // Readiness 2 refuses the firing: no shot, the no-mana warning instead — and the count still happens.
+        Assert.Empty(Fired(sink, sentry));
+        Assert.Contains(sink.Events, e => e.Kind == "trap_no_mana" && e.Detail.StartsWith($"trap={sentry.Id} "));
+        // 0x004A9256-0x004A9259 lands after the refusal, not only after a firing: itself untargeted on ticks
+        // 1, 2 and 3, the short-of-mana Sentry on tick 3 — three plus one.
+        Assert.Equal(4, world.Player(Keeper).SlapCount);
+        Assert.Equal(0, world.Player(Rival).SlapCount);
+    }
+
+    [Fact]
+    public void ATriggerThatSeesItsCreature_FiresTheTrapBesideItAtIt_AndCountsNoSlap()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        TrapState trigger = Place(db, world, Dk2TerrainFixture.TriggerTrapId, 5, 5);
+        TrapState sentry = Place(db, world, Dk2TerrainFixture.SentryTrapId, 6, 5);
+        Assert.Equal(1, sentry.TriggerCount);
+        CreatureState goblin = Enemy(db, world, 5, 5);
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, sink);
+
+        sim.Run(4);
+        // The visible creature stays on the Trigger's tile, so the beside Sentry is aimed at it, not unlaunched.
+        Assert.Equal([3L], Fired(sink, sentry));
+        Assert.Contains(sink.Events, e => e.Kind == "trap_fired" && e.Detail.StartsWith($"trap={sentry.Id} ") && e.Detail.Contains($"target={goblin.Id}"));
+        // The targeted dispatch (0x004A90A2 through 0x004A90E8) skips 0x004A9256: no slap count there.
+        Assert.Equal(0, world.Player(Keeper).SlapCount);
+        Assert.Equal(0, world.Player(Rival).SlapCount);
+    }
+
+    [Fact]
     public void TheThreatIsSharedAmongTheEnemiesInTheOuterRadius_AndLandsOnlyInsideTheInnerOne()
     {
         (GameDatabase db, WorldState world) = Open();

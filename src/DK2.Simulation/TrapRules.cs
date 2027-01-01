@@ -1067,7 +1067,9 @@ public static class TrapRules
     /// tile to a tile as it falls, and every own trap within it is fired — at the Trigger's creature if
     /// that one is alive and the Trigger can see it (a Trigger needs no sight), otherwise one tile
     /// toward the Trigger, unlaunched. Each answers through its own readiness, so one recharging
-    /// does nothing. A trap whose firing is not built is passed over.</summary>
+    /// fires nothing. A trap whose firing is not built is passed over. Each reached receiving trap
+    /// also counts one slap for its owner, whatever its readiness answers
+    /// (<c>0x004A9256</c>-<c>0x004A9259</c>); the targeted firing counts none.</summary>
     public static void Propagate(SimulationContext context, ISightBlocker sight, TrapState trigger)
     {
         WorldState world = context.World;
@@ -1124,6 +1126,12 @@ public static class TrapRules
                 else if (readiness == TrapReadiness.Ready)
                 {
                     ShootAlongHeading(context, found, definition, new Dk2Angle((ushort)toward));
+                }
+
+                // 0x004A9256-0x004A9259: the owner's slap count, whatever readiness answered.
+                if (world.HasPlayer(found.PlayerId))
+                {
+                    world.Player(found.PlayerId).SlapCount++;
                 }
             }
         }
