@@ -835,6 +835,64 @@ public class PaydayTests
         Assert.Equal(state, creature.Dk2StateId); // bound to a keeper, the decision leaves it where it is
     }
 
+    /// <summary>The category is asked through a walk (<c>0x00478050</c>): a captive crossing the cell is still one.</summary>
+    [Theory]
+    [InlineData(PlayerIds.Neutral, 0)]
+    [InlineData(Keeper, 500)]
+    public void ACaptiveWalkingInAnotherKeepersPrisonIsCreditedNoWage(byte jailer, int wage)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        ref TileState tile = ref world.Tile(Floor.X, Floor.Y);
+        tile.TerrainId = Dk2TerrainFixture.PrisonTerrain;
+        tile.OwnerPlayerId = jailer;
+        CreatureState captive = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        StatePlacement.Place(captive, PrisonRules.DecidingState);
+        CreatureStateMachine.BeginTravel(DetachedHooks.Context, captive, 6, PrisonRules.DecidingState);
+        captive.PrisonOwnerPlayerId = jailer;
+        captive.HeldPlace = new RoomPlace((Floor.Y * world.Width) + Floor.X, RoomCapacityRules.Units);
+        Assert.Equal(6, captive.Dk2StateId);
+        world.Player(Keeper).NextPaydayTick = new GameTick(1);
+
+        Simulation(db, world).Run(2);
+
+        Assert.Equal(wage, captive.WageOwed);
+    }
+
+    /// <summary>DK2's damage call makes the collapse at once, so a creature struck down this turn has its dying bit
+    /// before the clock (<c>0x00491A73</c>); ours has only booked it.</summary>
+    [Fact]
+    public void ACreatureStruckDownThisTurnIsCreditedNoWage()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState creature = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        creature.CollapseDue = true;
+        world.Player(Keeper).NextPaydayTick = new GameTick(1);
+
+        Simulation(db, world).Run(2);
+
+        Assert.Equal(0, creature.WageOwed);
+    }
+
+    /// <summary>193, joining at the Portal, is credited and left where it is (<c>0x00472366</c>).</summary>
+    [Fact]
+    public void ACreatureJoiningAtThePortalOnPaydayIsNotSentForItsWage()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Treasury(world, new TilePos(1, 3), 5000);
+        CreatureState creature = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        creature.NextPayTryTick = 1000;
+        StatePlacement.Place(creature, PortalRules.JoiningState);
+        world.Player(Keeper).NextPaydayTick = new GameTick(1);
+
+        Simulation(db, world).Run(2);
+
+        Assert.Equal(500, creature.WageOwed);
+        Assert.Equal(PortalRules.JoiningState, creature.Dk2StateId);
+    }
+
     [Fact]
     public void ADyingCreatureIsCreditedNoWage()
     {

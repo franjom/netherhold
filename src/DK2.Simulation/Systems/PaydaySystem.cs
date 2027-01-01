@@ -97,13 +97,9 @@ public sealed class PaydaySystem : ICreatureUpdateStep
             int creatures = 0;
             int skipped = 0;
 
-            foreach (CreatureState creature in world.Creatures)
+            // The player's own list, newest first (head +0x06, next creature +0x10).
+            foreach (CreatureState creature in world.OwnedCreatures(playerId))
             {
-                if (creature.OwnerPlayerId != playerId)
-                {
-                    continue;
-                }
-
                 if (!PaydayRules.CountsOnPayroll(world, database, creature))
                 {
                     continue;
