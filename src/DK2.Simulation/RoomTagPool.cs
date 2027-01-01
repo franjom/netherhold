@@ -82,7 +82,7 @@ public sealed class RoomTagPool
 
     internal void CopyFrom(RoomTagPool source)
     {
-        source.Free.CopyTo(_free);
+        source._free.CopyTo(_free, 0);
         _count = source._count;
     }
 
