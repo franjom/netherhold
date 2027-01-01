@@ -26,15 +26,26 @@ public static class DeathFallRules
     {
         creature.Heading = Pick(context, creature);
         Pick(context, creature);
+        PushOffBlockedEdges(context, creature);
+        (creature.LastPosX, creature.LastPosY) = OffBlockedEdges(context, creature);
+        creature.LastPosZ = creature.PosZ;
+    }
 
+    /// <summary>The end of state 209's handler (<c>0x0048107D</c>-<c>0x004810AA</c>): one heading, and the position.
+    /// The previous position is left as it was.</summary>
+    public static void Lie(SimulationContext context, CreatureState creature)
+    {
+        creature.Heading = Pick(context, creature);
+        PushOffBlockedEdges(context, creature);
+    }
+
+    private static void PushOffBlockedEdges(SimulationContext context, CreatureState creature)
+    {
         (creature.PosX, creature.PosY) = OffBlockedEdges(context, creature);
         if (CreaturePhysicsRules.OwnsHeight(creature))
         {
             CreaturePhysicsRules.SetHeight(context.World, context.Database, creature, creature.PosZ);
         }
-
-        (creature.LastPosX, creature.LastPosY) = OffBlockedEdges(context, creature);
-        creature.LastPosZ = creature.PosZ;
     }
 
     /// <summary><c>0x0048F690</c>: where a creature lies once it is off the blocked edges of its tile. Nearer

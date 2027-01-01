@@ -222,7 +222,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Unreachable(206, "Q455 (STRONGLY INFERRED): no fresh stock v1.70 game path from 205; restored saves are outside this scope (traps.md §11)"));
         rows.Add(Unreachable(207, "no 0xCF push, store or table slot is a state (call and raw byte scans): room-return-states.md §5"));
         rows.Add(Unreachable(208, "no 0xD0 push, store or table slot is a state (call and raw byte scans): room-return-states.md §5"));
-        rows.Add(Unbuilt(209, "Q1308: entered by Stun Imps (0x004A48D6); sound 199, action 52, then 255 (functions/00481020.md); ours enters 255 directly (StatusEffectRules.StunFromStarter)"));
+        rows.Add(Built(209, typeof(StatusEffectRules), nameof(StatusEffectRules.StunStarterState)));
         rows.Add(Built(210, typeof(TremorRules), nameof(TremorRules.KnockdownState)));
         rows.Add(Built(211, typeof(DropDeliveryRules), nameof(DropDeliveryRules.CelebratingState)));
         rows.Add(Unreachable(212, "no entry by the call, raw byte, +0xDF or room-table scans: room-return-states.md §6"));

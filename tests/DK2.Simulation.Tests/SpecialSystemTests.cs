@@ -517,8 +517,8 @@ public sealed class SpecialSystemTests
         Assert.Contains(world.Messages.Entries, m => m.Kind == PlayerMessageKind.WallBreached && m.PlayerId == enemy);
     }
 
-    /// <summary>Special 123 (<c>0x004A4870</c>): another player's worker is stunned (255, for its
-    /// <c>StunDuration</c>); the keeper's own worker and another's non-worker are not.</summary>
+    /// <summary>Special 123 (<c>0x004A4870</c>): another player's worker goes to state 209, whose
+    /// own turn stuns it; the keeper's own worker and another's non-worker are not.</summary>
     [Fact]
     public void StunImps_004A4870_StunsOnlyOtherPlayersWorkers()
     {
@@ -529,9 +529,9 @@ public sealed class SpecialSystemTests
 
         Use(sim, world, db, Dk2TerrainFixture.StunImpsSpecialObjectId);
 
-        Assert.Equal(255, theirImp.Dk2StateId);
-        Assert.NotEqual(255, myImp.Dk2StateId);
-        Assert.NotEqual(255, theirGoblin.Dk2StateId);
+        Assert.Equal(Combat.StatusEffectRules.StunStarterState, theirImp.Dk2StateId);
+        Assert.Equal(CreatureStateMachine.Idle, myImp.Dk2StateId);
+        Assert.Equal(CreatureStateMachine.Idle, theirGoblin.Dk2StateId);
     }
 
     /// <summary>Object 7 has no arm in <c>0x004A3FC0</c>, yet action 88 (<c>0x00513760</c>) destroys
@@ -555,7 +555,7 @@ public sealed class SpecialSystemTests
         CreatureState held = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, 1, new TilePos(2, 2));
         held.InHand = true;
         Use(sim, world, db, Dk2TerrainFixture.StunImpsSpecialObjectId);
-        Assert.NotEqual(255, held.Dk2StateId);
+        Assert.Equal(CreatureStateMachine.Idle, held.Dk2StateId);
     }
 
     /// <summary>Kill Creatures goes through the health routine (<c>0x004B2CE0</c>): its target collapses

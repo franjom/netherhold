@@ -350,7 +350,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
     private static bool IsStateDispatcherStep(ICreatureUpdateStep step)
     {
-        return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureNeedsSystem or LavaEscapeStep or GraveyardRiseStep or CreatureEatSystem
+        return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureNeedsSystem or LavaEscapeStep or GraveyardRiseStep or StunStarterStep or CreatureEatSystem
             or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
             or HeroSystem or ImpTaskSystem or PrisonerSystem or TortureSystem or PossessionCarryStep;
     }

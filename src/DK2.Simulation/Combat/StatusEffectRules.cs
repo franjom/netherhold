@@ -350,22 +350,35 @@ public static class StatusEffectRules
         return true;
     }
 
-    /// <summary>State 209's starter (0x00481020): sound 199, counted action 52, then state 255.
-    /// The existing inline adapter omits the separate turn in 209 and its heading/position write; its
-    /// first test stands in for the special's SetState(209), which is why it comes before the sound and the
-    /// begin that native plays ahead of SetState(255). Unlike 0x00491830 it makes no direct event 15 request.</summary>
-    public static bool StunFromStarter(SimulationContext context, CreatureState creature, CreatureDef definition)
+    /// <summary>Stun Imps' move to state 209 (<c>0x004A48BB</c>-<c>0x004A48D6</c>): nothing but the state, and
+    /// nothing for a creature in a hand or one whose transition is refused.</summary>
+    public static bool KickToStarter(SimulationContext context, CreatureState creature)
     {
         if (creature.InHand || CreatureStateMachine.Classify(creature, StunStarterState) == StateTransition.Refused)
         {
             return false;
         }
 
-        creature.StunTicks = CombatRules.TicksOf(definition.StunDuration);
+        Stand(context, creature, StunStarterState);
+        return true;
+    }
+
+    /// <summary>State 209's handler (<c>0x00481020</c>), in the creature's own turn: sound 199, counted action 52,
+    /// state 255, and only then the heading it fell along and the push off the blocked edges of its tile. Unlike
+    /// <c>0x00491830</c> it fires no event 15. False, with the sound and the action already done, when 255 is refused.</summary>
+    public static bool StunFromStarter(SimulationContext context, CreatureState creature, CreatureDef definition)
+    {
         ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.KnockedDown);
         StunActionRules.Begin(context, creature);
         context.IdleActionsPolledThisTick.Add(creature);
+        if (CreatureStateMachine.Classify(creature, CombatStates.Stunned) == StateTransition.Refused)
+        {
+            return false;
+        }
+
+        creature.StunTicks = CombatRules.TicksOf(definition.StunDuration);
         Stand(context, creature, CombatStates.Stunned);
+        DeathFallRules.Lie(context, creature);
         context.Emit(SystemName, "stunned", $"creature={creature.Id} ticks={creature.StunTicks} by=209");
         return true;
     }

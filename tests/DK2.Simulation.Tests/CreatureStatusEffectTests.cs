@@ -198,7 +198,7 @@ public class CreatureStatusEffectTests
         CreatureState imp = Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Rival, 8, 14);
         ObjectState box = world.SpawnObject(db, Dk2TerrainFixture.StunImpsSpecialObjectId, PlayerIds.Neutral, (2 * world.Width) + 2);
         var sim = new GameSimulation(db, world, 1,
-            [new SpecialSystem(), new CreatureStatusSystem(), new CombatSystem(), new CreatureMovementSystem()]);
+            [new SpecialSystem(), new CreatureStatusSystem(), new StunStarterStep(), new CombatSystem(), new CreatureMovementSystem()]);
 
         sim.Tick(InputFrame.Of(new Commands.ActivateSpecialCommand(Keeper, box.Id)));
         Assert.Equal(255, imp.Dk2StateId);
@@ -232,7 +232,7 @@ public class CreatureStatusEffectTests
         world.Player(Rival).Mana = 0;
         ObjectState box = world.SpawnObject(db, Dk2TerrainFixture.StunImpsSpecialObjectId, PlayerIds.Neutral, (2 * world.Width) + 2);
         var sim = new GameSimulation(db, world, 1,
-            [new SpecialSystem(), new CreatureStatusSystem(), new CombatSystem(), new CreatureMovementSystem(), new ImpTaskSystem()]);
+            [new SpecialSystem(), new CreatureStatusSystem(), new StunStarterStep(), new CombatSystem(), new CreatureMovementSystem(), new ImpTaskSystem()]);
 
         sim.Tick(InputFrame.Of(new Commands.ActivateSpecialCommand(Keeper, box.Id)));
         for (int i = 0; i < 40 && rim.Dk2StateId != DropLandingRules.HeartDropState; i++)

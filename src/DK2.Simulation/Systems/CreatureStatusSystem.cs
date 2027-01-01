@@ -101,6 +101,11 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
                 context.DispatchEndedThisTick.Add(creature);
                 return;
             }
+            // 209 has its own turn (StunStarterStep); no stun is counting yet.
+            if (creature.Dk2StateId == Combat.StatusEffectRules.StunStarterState)
+            {
+                return;
+            }
             if (creature.Activity == CreatureActivity.Stunned && !TremorRules.IsRecovering(creature))
             {
                 if (creature.Dk2StateId == Combat.CombatStates.GettingUp)

@@ -331,7 +331,7 @@ public sealed class SpecialSystem : ISimulationSystem
     }
 
     /// <summary>Special 123, <c>0x004A4870</c>: every worker (<c>IsWorker</c>) of every other player
-    /// whose move to state 209 passes is kicked to it (<see cref="StatusEffectRules.StunFromStarter"/>).</summary>
+    /// whose move to state 209 passes is kicked to it (<see cref="StatusEffectRules.KickToStarter"/>).</summary>
     private static int StunWorkers(SimulationContext context, PlayerId playerId)
     {
         int stunned = 0;
@@ -348,7 +348,7 @@ public sealed class SpecialSystem : ISimulationSystem
                 continue;
             }
 
-            if (StatusEffectRules.StunFromStarter(context, creature, definition))
+            if (StatusEffectRules.KickToStarter(context, creature))
             {
                 stunned++;
             }
