@@ -80,6 +80,22 @@ public sealed class FloorGoldTaskTests
         Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, 12)), (asker.Activity, asker.TargetTileIndex));
     }
 
+    /// <summary>An Imp there for a crate, nearer to the pile than the asker, holds no gold task (<c>0x0046B789</c>).</summary>
+    [Fact]
+    public void AnImpOnAnotherJobAtTheTileDoesNotHoldTheGold()
+    {
+        (GameSimulation sim, CreatureState other) = Start(9);
+        CreatureState asker = Spawn(sim, 18, Keeper);
+        Drop(sim, 12);
+        for (int i = 0; i < 3; i++)
+        {
+            (other.Dk2StateId, other.UtilityNewState, other.TargetTileIndex) = (ImpStates.TeleportingOut, ImpStates.PickingUpObject, Tile(sim, 12));
+            sim.Tick();
+        }
+
+        Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, 12)), (asker.Activity, asker.TargetTileIndex));
+    }
+
     /// <summary>The holder of the left tile's task is nearer to the right pile than the asker, and holds nothing there.</summary>
     [Fact]
     public void AnImpFetchingFromAnotherTileHoldsNothingHere()
