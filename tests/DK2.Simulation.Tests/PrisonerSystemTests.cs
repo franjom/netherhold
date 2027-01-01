@@ -385,6 +385,77 @@ public sealed class PrisonerSystemTests
         Assert.True(broke > 3 && held > 3, $"{broke} broke, {held} held");
     }
 
+    [Theory]
+    [InlineData(49, true)]
+    [InlineData(50, false)]
+    public void FortyNineBreaksTheJailForOneTooMany_AndFiftyDoesNot(int roll, bool breaks)
+    {
+        GameDatabase db = Db;
+        for (ulong seed = 1; seed < 3000; seed++)
+        {
+            WorldState world = World(db, 4, 3);
+            Captive(db, world, Middle, PrisonRules.InTheCellState);
+            Captive(db, world, Middle, PrisonRules.InTheCellState);
+            var put = new PutIn(world.SpawnCreature(db, GoblinId, Rival, Middle), Middle);
+            var sink = new ListEventSink();
+            var sim = new GameSimulation(db, world, seed, [put]);
+            sim.ObserveWith(sink);
+
+            sim.Tick();
+            if (put.Before == roll)
+            {
+                Assert.Equal(breaks, sink.Events.Any(e => e.Kind == "jail_break"));
+                return;
+            }
+        }
+
+        Assert.Fail($"no seed draws {roll}");
+    }
+
+    [Fact]
+    public void TheStepIsSoughtInThePrisonItHoldsAPlaceIn_NotTheOneItStandsIn()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db, 2, 5);
+        for (int y = 2; y <= 6; y++)
+        {
+            for (int x = 8; x <= 12; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Prison), Keeper);
+            }
+        }
+
+        CreatureState captive = Captive(db, world, new TilePos(4, 4), PrisonRules.DecidingState);
+        Assert.True(captive.HeldPlace.IsHeld);
+        (captive.PosX, captive.PosY) = (CreatureState.CentreOf(10), CreatureState.CentreOf(4));
+        (GameSimulation sim, ListEventSink sink) = Simulation(db, world);
+
+        sim.Tick();
+
+        Assert.Equal(PrisonRules.InTheCellState, captive.Dk2StateId);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "prisoner_stepped");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheDrainTakesNothingFromACaptiveThatHoldsNoPlace(bool holds)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState captive = Captive(db, world, Middle, PrisonRules.InTheCellState);
+        captive.Health = 500;
+        captive.HookCountdown = 0;
+        if (!holds)
+        {
+            captive.HeldPlace = RoomPlace.None;
+        }
+
+        Simulation(db, world).Sim.Tick();
+
+        Assert.Equal(holds ? 500 - (PrisonRules.WitherIntervalSeconds * 3) : 500, captive.Health);
+    }
+
     [Fact]
     public void TheOneThatTipsTheBalanceStays_AndAFullButNotOverfullCellRollsNothing()
     {

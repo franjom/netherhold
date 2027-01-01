@@ -188,7 +188,8 @@ public static class TorturerStep
         return StateShadow.TryMove(context, system, creature, TortureRules.TorturerFacingState);
     }
 
-    /// <summary>0x004F2180: the nearest device in the chamber no creature is on.</summary>
+    /// <summary><c>0x004F2180</c>: along the room's furniture, newest first (<c>0x004E6220</c> pushes onto the head), a
+    /// free device on her own tile at once; else the strictly nearest to her by position.</summary>
     private static ObjectState? FreeDevice(WorldState world, GameDatabase database, CreatureState creature)
     {
         RoomInstance? room = ChamberUnder(world, database, creature);
@@ -198,9 +199,11 @@ public static class TorturerStep
         }
 
         ObjectState? best = null;
-        long bestDistance = long.MaxValue;
-        foreach (ObjectState thing in world.Objects)
+        uint bestDistance = uint.MaxValue;
+        int here = TileOf(world, creature);
+        for (int i = world.Objects.Count - 1; i >= 0; i--)
         {
+            ObjectState thing = world.Objects[i];
             if (thing.InHand || !TortureRules.IsDevice(thing.ObjectTypeId) || !EatingRules.Contains(room, thing.TileIndex))
             {
                 continue;
@@ -211,7 +214,14 @@ public static class TorturerStep
                 continue;
             }
 
-            long distance = EatingRules.DistanceSquared(world, creature.Tile, thing.TileIndex);
+            if (thing.TileIndex == here)
+            {
+                return thing;
+            }
+
+            (int x, int y) = AutoFurnitureRules.FurniturePosition(world, database, room, thing);
+            long dx = (long)x - creature.PosX, dy = (long)y - creature.PosY;
+            uint distance = unchecked((uint)((dx * dx) >> 12) + (uint)((dy * dy) >> 12));
             if (distance < bestDistance)
             {
                 bestDistance = distance;

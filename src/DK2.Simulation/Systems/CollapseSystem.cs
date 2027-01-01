@@ -57,7 +57,7 @@ public sealed class CollapseSystem : ISimulationSystem
         }
 
         if (!CreatureDeathRules.HasCollapsed(creature) || CreatureDeathRules.IsDying(creature)
-            || CreatureDeathRules.IsCorpse(creature) || PrisonRules.IsImprisoned(creature))
+            || CreatureDeathRules.IsCorpse(creature) || PrisonRules.IsPrisonInmate(creature))
         {
             return;
         }

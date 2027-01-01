@@ -152,7 +152,11 @@ public sealed class PrisonerSystem : ICreatureUpdateStep
         }
 
         WorldState world = context.World;
-        if (PrisonUnder(context, creature) is { } prison)
+        // The neighbours are those of the room it holds a place in (+0x3B9, 0x004732F1), wherever it stands.
+        RoomInstance? prison = creature.HeldPlace.IsHeld
+            ? RoomIndex.RoomAt(world, context.Database, creature.HeldPlace.TileIndex)
+            : PrisonUnder(context, creature);
+        if (prison is not null)
         {
             int step = CombatPitRules.NeighbourStep(context, prison, creature);
             if (step >= 0 && prison.IsInterior(step)

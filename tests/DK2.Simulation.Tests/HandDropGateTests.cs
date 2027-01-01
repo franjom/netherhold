@@ -247,6 +247,9 @@ public class HandDropGateTests
 
         Assert.False(CanDrop(world, db, tool, 5, 5));
         Assert.True(CanDrop(world, db, tool, 9, 9));
+        tool.PrisonOwnerPlayerId = Keeper;   // its own keeper's device or pit: nobody knocked it out
+        Assert.False(CanDrop(world, db, tool, 5, 5));
+        tool.PrisonOwnerPlayerId = PrisonRules.NoPrison;
         tool.IsTool = false;
         Assert.True(CanDrop(world, db, tool, 5, 5));
     }

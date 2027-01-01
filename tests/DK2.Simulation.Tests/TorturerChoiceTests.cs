@@ -130,6 +130,41 @@ public sealed class TorturerChoiceTests
     }
 
     [Theory]
+    [InlineData(Keeper, false)]
+    [InlineData(Rival, true)]
+    public void AVictimWhippedByAnotherKeepersTorturerIsStillHers(byte whipper, bool offered)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db, Floor);
+        CreatureState victim = Victim(db, world, Floor);
+        CreatureState other = world.SpawnCreature(db, Dk2TerrainFixture.MistressCreatureId, whipper, new TilePos(7, 2));
+        StatePlacement.Place(other, TortureRules.TorturerWhippingState);
+        other.TortureTargetTile = world.TileIndex(Floor);
+
+        CreatureState mistress = Mistress(db, world, new TilePos(9, 4));
+
+        Assert.Equal(offered ? victim : null, TorturerStep.UnattendedVictim(world, db, mistress));
+    }
+
+    /// <summary>0x004F2180: of two as near, the furniture put up last; on her own tile, that one whatever its order.</summary>
+    [Theory]
+    [InlineData(8, 3, 9)]
+    [InlineData(7, 3, 7)]
+    public void WithNoVictimSheTakesTheDeviceOnHerTile_ElseTheNearest_TheNewestOfEquals(int atX, int atY, int expectedX)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db, new TilePos(7, 3), new TilePos(9, 3));
+        CreatureState mistress = Mistress(db, world, new TilePos(atX, atY));
+
+        ObjectState expected = world.Objects.Single(o => o.TileIndex == world.TileIndex(new TilePos(expectedX, 3)));
+
+        (Choice choice, ListEventSink sink) = Choose(db, world, mistress);
+
+        Assert.True(choice.Stays);
+        Assert.Contains(sink.Events, e => e.Kind == "torturer_to_device" && e.Detail.Contains($"device={expected.Id} "));
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
@@ -178,6 +213,32 @@ public sealed class TorturerChoiceTests
         Assert.Equal(0, choice.Draws);
         Assert.Equal(Point(CreatureState.CentreOf(wheel.X) + (dx * 0x400), CreatureState.CentreOf(wheel.Y) + (dy * 0x400)),
             mistress.Body.PathTargetPos);
+    }
+
+    /// <summary>A wheel on the wall hangs off its tile's centre, so the next one can be nearer; hers is still taken (0x004F224A).</summary>
+    [Fact]
+    public void TheDeviceOnHerOwnTileIsTakenThoughAnotherIsNearer()
+    {
+        GameDatabase basis = Db;
+        var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values.Select(r => r.TypeId == RoomTypeId.TortureChamber
+                ? r with { Flags = r.Flags | RoomFlags.SpecialWalls, ObjectIds = [0, 0, 0, TortureRules.WheelObjectId] } : r),
+            basis.Creatures.Values, basis.Variables, objects: basis.Objects.Values);
+        WorldState world = World(db, Sides[3], Floor);
+        for (int y = 1; y <= 5; y++)
+        {
+            world.Tile(6, y).TerrainId = Dk2TerrainFixture.ReinforcedWall;
+        }
+
+        ObjectState hers = world.Objects[0], other = world.Objects[1];
+        CreatureState mistress = Mistress(db, world, Sides[3]);
+        mistress.PosX = (8 << 12) - 1;
+        RoomInstance chamber = RoomIndex.RoomAt(world, db, world.TileIndex(Floor))!;
+        Assert.True(mistress.PosX - AutoFurnitureRules.FurniturePosition(world, db, chamber, hers).X
+            > AutoFurnitureRules.FurniturePosition(world, db, chamber, other).X - mistress.PosX);
+
+        (_, ListEventSink sink) = Choose(db, world, mistress);
+
+        Assert.Contains(sink.Events, e => e.Kind == "torturer_to_device" && e.Detail.Contains($"device={hers.Id} "));
     }
 
     [Fact]

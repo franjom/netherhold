@@ -355,7 +355,9 @@ public static class HandRules
     /// that got up again is missed.</summary>
     private static bool HasBeenKnockedOut(CreatureState creature)
     {
-        return PrisonRules.HasKeeperBinding(creature) || CreatureDeathRules.HasCollapsed(creature);
+        // Bound to its own keeper it stands on a device or in a pit, and was never knocked out for it.
+        return (PrisonRules.HasKeeperBinding(creature) && creature.PrisonOwnerPlayerId != creature.OwnerPlayerId)
+            || CreatureDeathRules.HasCollapsed(creature);
     }
 
     /// <summary><c>0x00450910</c> (CWorld slot <c>+0x230</c>): whether a creature of this type may be

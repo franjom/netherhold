@@ -238,7 +238,8 @@ public static class CombatRules
         creature.Attackable = ComputeAttackable(creature);
     }
 
-    /// <summary>The recompute's test (<c>0x0045A8B0</c>). Cleared for a dying creature, a captive, one leaving, one
+    /// <summary>The recompute's test (<c>0x0045A8B0</c>). Cleared for a dying creature, a Prison inmate (by its state,
+    /// <c>0x0045A8FF</c>, not its keeper binding), one leaving, one
     /// in a state whose table flag says so (<see cref="CreatureStateFlags.NotAttackable"/>, tested on
     /// the state held, so a walk to bed in state 6 is attackable; ADR-0585), one with all
     /// sixteen slots taken, one whose invisible word runs (creature-status-effects.md §2), and a
@@ -252,7 +253,7 @@ public static class CombatRules
         && (creature.TortureVoluntary || !OnTortureDevice(creature))
         && creature.Activity != CreatureActivity.ReaperArriving
         && !creature.CombatPitFighter
-        && !PrisonRules.IsImprisoned(creature)
+        && !PrisonRules.IsPrisonInmate(creature)
         && creature.Activity != CreatureActivity.Leaving
         && !creature.LeavingDungeon   // 0x0045A924
         && !HandRules.IsHeld(creature)

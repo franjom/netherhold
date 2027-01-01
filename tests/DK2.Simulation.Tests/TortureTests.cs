@@ -1282,6 +1282,42 @@ public class TortureTests
         Assert.False(TortureRules.IsBeingTortured(goblin));
     }
 
+    /// <summary>0x0045A8B0 asks for the Prison states and for an unwilling torturee, never for the keeper binding.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyAWillingTortureeBoundToItsOwnKeeperCanBeAttacked(bool willing)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState mistress = world.SpawnCreature(db, Dk2TerrainFixture.MistressCreatureId, Keeper, Wheel);
+        Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(world, db), mistress));
+        Assert.Equal(Keeper, mistress.PrisonOwnerPlayerId);
+        mistress.TortureVoluntary = willing;
+
+        Assert.Equal(willing, Combat.CombatRules.ComputeAttackable(mistress));
+    }
+
+    /// <summary>The damage call collapses whoever it empties (0x004B2FB5); only a Prison's inmate is left to the Prison.</summary>
+    [Fact]
+    public void AnOwnCreatureStruckDownOnTheWheelCollapsesInsideTheBlow()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, ChamberFloor);
+        Carry(Simulation(db, world), goblin, Wheel);
+        Assert.Equal(Keeper, goblin.PrisonOwnerPlayerId);
+        (goblin.Health, goblin.CollapseDue) = (0, true);
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, 42, [new CollapseSystem()]);
+        sim.ObserveWith(sink);
+
+        sim.Tick();
+
+        Assert.False(goblin.CollapseDue);
+        Assert.True(CreatureDeathRules.IsCorpse(goblin) || world.CreatureById(goblin.Id) is null);
+    }
+
     /// <summary>Bound to its own keeper it is still no captive, so getting off ends the job it had there.</summary>
     [Fact]
     public void AnOwnGoblinTakenOffTheWheelHasNoJobLeft()

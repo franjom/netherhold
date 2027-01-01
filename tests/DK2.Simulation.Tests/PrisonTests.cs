@@ -1253,7 +1253,7 @@ public class PrisonTests
     }
 
     [Fact]
-    public void AnOvercrowdedPrisonBreaksOutAndEmptiesItself()
+    public void AnOvercrowdedPrisonBreaksOutAndOnlyTheLastOnePutInStays()
     {
         // Fifty percent per extra creature, rolled once as each is put in, so the one that makes two
         // too many is a certainty. That one stays: its own 114 is written over its walk (0x00476F8B).

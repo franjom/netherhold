@@ -197,6 +197,11 @@ public sealed class PrisonSystem : ISimulationSystem
             return;   // never eats, never withers - Q173
         }
 
+        if (!creature.HeldPlace.IsHeld)
+        {
+            return;   // 0x0047B83B: no place in a room, nothing lands
+        }
+
         // Health and anger in the same breath, and the anger is not scaled by the
         // interval (ADR-0171).
         CreatureAngerRules.Apply(
