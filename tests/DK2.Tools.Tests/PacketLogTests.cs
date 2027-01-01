@@ -586,8 +586,8 @@ public sealed class PacketLogTests
     public void AnUndecodedActionStopsWithItsReason()
     {
         uint[] undecoded = [1, 20, 33, 37, 42, 43, 45, 46, 58, 60, 67, 68, 69, 70, 71, 72, 77, 78, 80, 81, 84, 85, 101, 102, 118, 121, 125, 130];
-        Assert.Equal(undecoded, Enumerable.Range(0, 256).Select(id => (uint)id).Where(id => PacketLog.WhyNotDecoded(id) is not null));
-        Assert.All(undecoded, kind => Assert.Contains(PacketLog.WhyNotDecoded(kind)!,
+        Assert.Equal(undecoded, Enumerable.Range(0, 256).Select(id => (uint)id).Where(id => PacketLog.WhyNotDecoded((PacketActionKind)id) is not null));
+        Assert.All(undecoded, kind => Assert.Contains(PacketLog.WhyNotDecoded((PacketActionKind)kind)!,
             Assert.Throws<InvalidDataException>(() => Packet((5, 2, 3, kind)).At(1, new PacketEntityMap())).Message));
         Assert.Contains("no handler", Assert.Throws<InvalidDataException>(() => Packet((1, 2, 3, 200)).At(1, new PacketEntityMap())).Message);
     }

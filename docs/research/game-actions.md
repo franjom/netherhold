@@ -163,7 +163,7 @@ handles them from its own table at `0x0066CE30` ([campaign-win-sequence.md](camp
 ## 4.1 What a replay does with each id
 
 `PacketLog.At` turns a recorded packet into our command. The ids it does not take stop the replay
-with their reason (`PacketLog.WhyNotDecoded`). Slots for 113, 124 and 136 come
+with their reason (`PacketLog.WhyNotDecoded`). `PacketActionKind` names every id. Slots for 113, 124 and 136 come
 from the entity map as `RoomTile`, a packed tile.
 
 - **Skipped:** 32, 36 and 44 (no-op), 75 (§3.1), 92 (window focus), 100 (quick save), and 134, which
