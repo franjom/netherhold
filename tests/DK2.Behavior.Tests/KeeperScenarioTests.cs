@@ -140,7 +140,7 @@ public class Level11AKeeperScenarioTests
                 && callY >= room.MinY - 2 && callY <= room.MaxY + 2);
             Assert.NotNull(enemyHeart);
             // Every call is at an attacked enemy's Heart, and is heeded before the next; or all who heeded the earlier calls
-            // strike that Heart both before the call and after it, and nobody is left to heed it. The army may meet other
+            // attack that Heart, by a blow or a spell, both before the call and after it, and nobody is left to heed it. The army may meet other
             // enemies and traps on the way to a far one, so the fight at a Heart is asked of the whole run, below.
             if (!run.Events.Any(e => e.Kind == "call_to_arms_heeded" && e.Tick.Value >= callEmission.InputTick
                 && e.Tick.Value < nextCall && e.Detail.Contains("player=5")))
@@ -151,8 +151,8 @@ public class Level11AKeeperScenarioTests
                 long window = 15 * SimulationTiming.TicksPerSecond;
                 string[] Fighters(long from, long to)
                 {
-                    return [.. run.Events.Where(e => e.Kind == "heart_hit" && e.Tick.Value >= from && e.Tick.Value < to
-                        && e.Detail.Contains($" heart={enemyHeart.OwnerPlayerId} ")).Select(Creature)];
+                    return [.. run.Events.Where(e => e.Kind is "heart_hit" or "cast" && e.Tick.Value >= from && e.Tick.Value < to
+                        && (e.Detail + " ").Contains($" heart={enemyHeart.OwnerPlayerId} ")).Select(Creature)];
                 }
 
                 Assert.Subset(new HashSet<string>(Fighters(callEmission.InputTick - window, callEmission.InputTick)), new HashSet<string>(army));
