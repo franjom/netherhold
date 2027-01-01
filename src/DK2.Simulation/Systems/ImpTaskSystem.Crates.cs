@@ -21,6 +21,9 @@ namespace DK2.Simulation.Systems;
 /// already on.</remarks>
 public sealed partial class ImpTaskSystem
 {
+    // 0x0046891B: the selector's initial best; a true tie keeps the first walked, the newest placed.
+    private const uint SelectorInitialBest = 0x7FFFFFFF;
+
     private readonly List<int> _crateTiles = [];
 
     /// <summary>The whole-map handler for kinds 9 and 10, <c>0x0046BD70</c>: the keeper's blueprint
@@ -196,8 +199,13 @@ public sealed partial class ImpTaskSystem
 
     /// <summary>Kind 8's crate branch, <c>0x00468910</c>, asked before the crate's Workshop: the
     /// keeper's traps (for a trap crate) or doors (a door crate) under construction that need
-    /// this crate's object, the nearest to the imp that no other imp holds and that the imp can
-    /// reach.</summary>
+    /// this crate's object, the nearest to the imp's live point that no other imp holds and that
+    /// the imp can reach. The measure is the selector's own: per axis the signed 32-bit wrapped
+    /// difference squared in signed 64 bits, the 64-bit product shifted right twelve, the term
+    /// kept to its low 32 bits, the two terms summed in 32 bits, ranked unsigned
+    /// (<see cref="SelectorDistance"/>). A true tie keeps the newest placed: DK2 walks its list
+    /// head first, a fresh placement being prepended newest, and replaces the best only on a
+    /// strictly nearer one.</summary>
     private BlueprintRef? BlueprintForLooseCrate(
         SimulationContext context, CreatureState creature, WorldPathGrid grid, ObjectState crate)
     {
@@ -210,8 +218,9 @@ public sealed partial class ImpTaskSystem
 
         int count = kind == CrateRules.DoorKind ? world.Doors.Count : world.Traps.Count;
         BlueprintRef? best = null;
-        long bestDistance = long.MaxValue;
-        for (int i = 0; i < count; i++)
+        uint bestDistance = SelectorInitialBest;
+        // The newest placed first, as DK2 walks its list head, a fresh placement being prepended.
+        for (int i = count - 1; i >= 0; i--)
         {
             var blueprint = new BlueprintRef(kind, kind == CrateRules.DoorKind ? world.Doors[i].Id : world.Traps[i].Id);
             if (CrateRules.OwnerOf(world, blueprint) != creature.OwnerPlayerId || !CrateRules.IsBlueprint(world, blueprint))
@@ -225,7 +234,10 @@ public sealed partial class ImpTaskSystem
             }
 
             int tile = CrateRules.TileOf(world, blueprint);
-            long distance = EatingRules.DistanceSquared(world, creature.Tile, tile);
+            (int x, int y) = kind == CrateRules.DoorKind
+                ? (CreatureState.CentreOf(world.Doors[i].X), CreatureState.CentreOf(world.Doors[i].Y))
+                : (world.Traps[i].PosX, world.Traps[i].PosY);
+            uint distance = SelectorDistance((creature.PosX, creature.PosY), (x, y));
             if (distance >= bestDistance || IsHeld(world, creature, blueprint) || !Reachable(grid, creature, tile))
             {
                 continue;
@@ -510,6 +522,23 @@ public sealed partial class ImpTaskSystem
 
         CrateRules.CrateTiles(context.World, context.Database, workshop, _crateTiles);
         return _crateTiles.Count == 0 ? -1 : _crateTiles[context.Rng.NextInt(_crateTiles.Count)];
+    }
+
+    /// <summary>The 0x00468910 selector's distance, the imp's point to the blueprint's own point
+    /// in the 4096-units-per-tile positions (0x004689AB-0x004689BF, the door arm
+    /// 0x00468B59-0x00468BAB): per axis the signed 32-bit wrapped difference squared in signed 64
+    /// bits, the 64-bit product shifted right twelve, the term kept to its low 32 bits, the two
+    /// terms summed in 32 bits, ranked unsigned. Subtraction, shifted terms and addition retain
+    /// native wrap at their 32-bit boundaries. A 16-tile delta requires the 64-bit product to
+    /// preserve its distance term; it does not demonstrate native wraparound.</summary>
+    private static uint SelectorDistance((int X, int Y) imp, (int X, int Y) blueprint)
+    {
+        unchecked
+        {
+            int dx = blueprint.X - imp.X, dy = blueprint.Y - imp.Y;
+            long termX = ((long)dx * dx) >> 12, termY = ((long)dy * dy) >> 12;
+            return (uint)termX + (uint)termY;
+        }
     }
 
     private static bool IsCrateState(int state)

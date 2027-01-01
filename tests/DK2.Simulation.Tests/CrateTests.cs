@@ -676,6 +676,290 @@ public class CrateTests
         Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains("how=loose"));
     }
 
+    // ---- Q1579: the loose-crate blueprint by the imp's exact point, newest first on a tie ----
+    // Native 0x00468910 walks the list head first (a fresh placement prepended newest, 0x004B4C5C-8D),
+    // replacing the best only on a strictly nearer candidate: the imp's live +0x1A/+0x1E point against
+    // the blueprint's own point (0x004689AB-BF, the door arm 0x00468B59-BAB), per axis |d| squared in 64
+    // bits, >>12, summed unsigned, initial best 0x7FFFFFFF, so a true tie keeps the head; ours measured
+    // tile to tile, first in the forward list.
+
+    /// <summary>The imp's point and tile at the selection, as the pipeline ran it: one tick at a
+    /// time, the point and tile read before the tick in which the claim lands. Before every tick
+    /// the imp is asserted routeless and standing where it stood, so that read point is the one
+    /// the selector measured. Distances are the native per-axis squared fixed-point distances
+    /// scaled by 4096, ordinary and below the 0x7FFFFFFF sentinel.</summary>
+    private static (long X, long Y, TilePos Tile) ExactPointAtClaim(CreatureState imp, GameSimulation sim, ListEventSink sink)
+    {
+        (long X, long Y, TilePos Tile) point = (imp.PosX, imp.PosY, imp.Tile);
+        while (!sink.Events.Any(e => e.Kind == "crate_claimed") && sim.CurrentTick.Value < Second * 20)
+        {
+            Assert.False(imp.HasRoute);
+            Assert.Equal(point.X, imp.PosX);
+            Assert.Equal(point.Y, imp.PosY);
+            Assert.Equal(point.Tile, imp.Tile);
+            point = (imp.PosX, imp.PosY, imp.Tile);
+            sim.Tick();
+        }
+
+        return point;
+    }
+
+    /// <summary>The door's native +0x1A point: the centre of its tile, as the door keeps it
+    /// (DoorState holds the tile; the trap's is TrapState.PosX).</summary>
+    private static (long X, long Y) DoorPoint(DoorState door)
+    {
+        return (CreatureState.CentreOf(door.X), CreatureState.CentreOf(door.Y));
+    }
+
+    /// <summary>Two traps one tile each side of the imp, the farther one (7,2) placed first:
+    /// equal in whole tiles, 1600 vs 7744 at the imp's live point nudged west. The nearer one,
+    /// the second placed, must take the crate, and the original took the first placed. With the
+    /// reversed-placement companion, only a fix with both the point measure and the newest-first
+    /// walk passes: this one fails the original's tile walk, the companion an iteration-only fix
+    /// that reverses the order, and the tie test a point measure that keeps the forward order on
+    /// a tie.</summary>
+    [Fact]
+    public void ALooseTrapCrateGoesToTheNearerTrapByTheImpsExactPoint_NotItsTile()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        TilePos older = new TilePos(7, 2), newer = new TilePos(5, 2);
+        ThingProjection.Place(world, db, [Trap(older), Trap(newer)]);
+        // The crate on the imp's own tile: the claim is navigation-free, and the walk after it
+        // lands on a blueprint tile, which the build tests prove reachable.
+        ObjectState crate = Crate(db, world, TrapCrate, ImpAt, PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        imp.PosX = CreatureState.CentreOf(6) - 0x600;   // 25088: 0x600 west of tile 6's centre, toward (5,2)
+        imp.PosY = CreatureState.CentreOf(2);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        // The selector's measure is the live point, not the tile: whole-tile distances are equal,
+        // the quantized ones are not, both ordinary and below the 0x7FFFFFFF sentinel.
+        Assert.Equal(new TilePos(6, 2), imp.Tile);
+        (long claimX, long claimY, TilePos claimTile) = ExactPointAtClaim(imp, sim, sink);
+        Assert.Equal(25088L, claimX);
+        Assert.Equal(CreatureState.CentreOf(2), claimY);
+        Assert.Equal(ImpAt, claimTile);
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 7));
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 5));
+        Assert.Equal(1600, TaskStealing.DistanceSquared(claimX, claimY, world.Traps[1].PosX, world.Traps[1].PosY));
+        Assert.Equal(7744, TaskStealing.DistanceSquared(claimX, claimY, world.Traps[0].PosX, world.Traps[0].PosY));
+        Assert.True(7744 < 0x7FFFFFFF);
+
+        Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains("how=loose"));
+        Assert.Equal((2 * world.Width) + 5, imp.TargetTileIndex);
+
+        sim.Run(Second * 30);
+        Assert.Contains(sink.Events, e => e.Kind == "trap_built");
+        Assert.False(world.Traps[1].UnderConstruction);
+        Assert.True(world.Traps[0].UnderConstruction);
+        Assert.DoesNotContain(world.Objects, o => o.Id == crate.Id);
+    }
+
+    /// <summary>The point, not the placement, is the measure: the older trap (5,2) is nearer the
+    /// imp's live point than the newer one (7,2), 1600 vs 7744, so the older must take the crate.
+    /// A fix that only reverses the walk to newest-first takes the newer one and fails here; the
+    /// reversed-placement companion rejects the original's tile walk with the forward order.</summary>
+    [Fact]
+    public void ALooseTrapCrateTakesTheNearerTrap_EvenWhenItIsTheOlderPlaced()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        TilePos older = new TilePos(5, 2), newer = new TilePos(7, 2);
+        ThingProjection.Place(world, db, [Trap(older), Trap(newer)]);
+        ObjectState crate = Crate(db, world, TrapCrate, ImpAt, PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        imp.PosX = CreatureState.CentreOf(6) - 0x600;
+        imp.PosY = CreatureState.CentreOf(2);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        Assert.Equal(new TilePos(6, 2), imp.Tile);
+        (long claimX, long claimY, TilePos claimTile) = ExactPointAtClaim(imp, sim, sink);
+        Assert.Equal(25088L, claimX);
+        Assert.Equal(CreatureState.CentreOf(2), claimY);
+        Assert.Equal(ImpAt, claimTile);
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 5));
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 7));
+        Assert.Equal(1600, TaskStealing.DistanceSquared(claimX, claimY, world.Traps[0].PosX, world.Traps[0].PosY));
+        Assert.Equal(7744, TaskStealing.DistanceSquared(claimX, claimY, world.Traps[1].PosX, world.Traps[1].PosY));
+        Assert.True(7744 < 0x7FFFFFFF);
+
+        Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains("how=loose"));
+        Assert.Equal((2 * world.Width) + 5, imp.TargetTileIndex);
+
+        sim.Run(Second * 30);
+        Assert.Contains(sink.Events, e => e.Kind == "trap_built");
+        Assert.False(world.Traps[0].UnderConstruction);
+        Assert.True(world.Traps[1].UnderConstruction);
+        Assert.DoesNotContain(world.Objects, o => o.Id == crate.Id);
+    }
+
+    /// <summary>Two traps equidistant from the imp's exact point, 4096 each, placed in distinct
+    /// orders (<c>older</c> first, so world.Traps[0] is the oldest and [1] the newest): the list
+    /// head, the second placed, must take the crate, and the original kept the oldest.</summary>
+    [Fact]
+    public void ALooseTrapCrateOnATrueDistanceTieGoesToTheNewestPlacedTrap()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        TilePos older = new TilePos(5, 2), newer = new TilePos(7, 2);
+        ThingProjection.Place(world, db, [Trap(older), Trap(newer)]);
+        ObjectState crate = Crate(db, world, TrapCrate, new TilePos(8, 2), PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        imp.PosX = CreatureState.CentreOf(6);
+        imp.PosY = CreatureState.CentreOf(2);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        // A true tie in the native measure, not a geometric near-equality: the quantized distances
+        // are equal integers, both ordinary and below the 0x7FFFFFFF sentinel, the whole-tile ones
+        // equal too, and the two traps are placed in different orders.
+        (long claimX, long claimY, TilePos claimTile) = ExactPointAtClaim(imp, sim, sink);
+        Assert.Equal(CreatureState.CentreOf(6), claimX);
+        Assert.Equal(CreatureState.CentreOf(2), claimY);
+        Assert.Equal(ImpAt, claimTile);
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 5));
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 7));
+        Assert.Equal(TaskStealing.DistanceSquared(claimX, claimY, world.Traps[0].PosX, world.Traps[0].PosY),
+            TaskStealing.DistanceSquared(claimX, claimY, world.Traps[1].PosX, world.Traps[1].PosY));
+        Assert.Equal(4096, TaskStealing.DistanceSquared(claimX, claimY, world.Traps[0].PosX, world.Traps[0].PosY));
+        Assert.True(4096 < 0x7FFFFFFF);
+
+        Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains("how=loose"));
+        Assert.Equal((2 * world.Width) + 7, imp.TargetTileIndex);
+
+        sim.Run(Second * 30);
+        Assert.Contains(sink.Events, e => e.Kind == "trap_built");
+        Assert.False(world.Traps[1].UnderConstruction);
+        Assert.True(world.Traps[0].UnderConstruction);
+        Assert.DoesNotContain(world.Objects, o => o.Id == crate.Id);
+    }
+
+    /// <summary>The door arm 0x00468B59-0x00468BAB inlines the same measure: both doors are
+    /// equally near in whole tiles, so only the imp's live point separates them; the nearer one,
+    /// the second placed, must take the crate, and the original took the first placed.</summary>
+    [Fact]
+    public void ALooseDoorCrateGoesToTheNearerDoorByTheImpsExactPoint_NotItsTile()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        TilePos older = new TilePos(7, 2), newer = new TilePos(5, 2);
+        ThingProjection.Place(world, db, [Door(older), Door(newer)]);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ObjectState crate = Crate(db, world, DoorCrate, new TilePos(8, 2), PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        imp.PosX = CreatureState.CentreOf(6) - 0x600;
+        imp.PosY = CreatureState.CentreOf(2);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        Assert.Equal(new TilePos(6, 2), imp.Tile);
+        (long claimX, long claimY, TilePos claimTile) = ExactPointAtClaim(imp, sim, sink);
+        Assert.Equal(25088L, claimX);
+        Assert.Equal(CreatureState.CentreOf(2), claimY);
+        Assert.Equal(ImpAt, claimTile);
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 7));
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 5));
+        (long xa, long ya) = DoorPoint(world.Doors[0]);
+        (long xb, long yb) = DoorPoint(world.Doors[1]);
+        Assert.Equal(1600, TaskStealing.DistanceSquared(claimX, claimY, xb, yb));
+        Assert.Equal(7744, TaskStealing.DistanceSquared(claimX, claimY, xa, ya));
+        Assert.True(7744 < 0x7FFFFFFF);
+
+        Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains("how=loose"));
+        Assert.Equal((2 * world.Width) + 5, imp.TargetTileIndex);
+
+        sim.Run(Second * 30);
+        Assert.Contains(sink.Events, e => e.Kind == "door_built");
+        Assert.False(world.Doors[1].UnderConstruction);
+        Assert.True(world.Doors[0].UnderConstruction);
+        Assert.DoesNotContain(world.Objects, o => o.Id == crate.Id);
+    }
+
+    /// <summary>The point, not the placement, is the measure in the door arm too: the older door
+    /// (5,2) is nearer the imp's live point than the newer one (7,2), 1600 vs 7744, so the older
+    /// must take the crate; a fix that only reverses the walk to newest-first takes the newer one
+    /// and fails here.</summary>
+    [Fact]
+    public void ALooseDoorCrateTakesTheNearerDoor_EvenWhenItIsTheOlderPlaced()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        TilePos older = new TilePos(5, 2), newer = new TilePos(7, 2);
+        ThingProjection.Place(world, db, [Door(older), Door(newer)]);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ObjectState crate = Crate(db, world, DoorCrate, ImpAt, PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        imp.PosX = CreatureState.CentreOf(6) - 0x600;
+        imp.PosY = CreatureState.CentreOf(2);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        Assert.Equal(new TilePos(6, 2), imp.Tile);
+        (long claimX, long claimY, TilePos claimTile) = ExactPointAtClaim(imp, sim, sink);
+        Assert.Equal(25088L, claimX);
+        Assert.Equal(CreatureState.CentreOf(2), claimY);
+        Assert.Equal(ImpAt, claimTile);
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 5));
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 7));
+        (long xa, long ya) = DoorPoint(world.Doors[0]);
+        (long xb, long yb) = DoorPoint(world.Doors[1]);
+        Assert.Equal(1600, TaskStealing.DistanceSquared(claimX, claimY, xa, ya));
+        Assert.Equal(7744, TaskStealing.DistanceSquared(claimX, claimY, xb, yb));
+        Assert.True(7744 < 0x7FFFFFFF);
+
+        Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains("how=loose"));
+        Assert.Equal((2 * world.Width) + 5, imp.TargetTileIndex);
+
+        sim.Run(Second * 30);
+        Assert.Contains(sink.Events, e => e.Kind == "door_built");
+        Assert.False(world.Doors[0].UnderConstruction);
+        Assert.True(world.Doors[1].UnderConstruction);
+        Assert.DoesNotContain(world.Objects, o => o.Id == crate.Id);
+    }
+
+    /// <summary>The door arm's tie: equal quantized distances, placed in distinct orders
+    /// (<c>older</c> first, so world.Doors[0] is the oldest and [1] the newest); the second
+    /// placed must win, and the original kept the oldest.</summary>
+    [Fact]
+    public void ALooseDoorCrateOnATrueDistanceTieGoesToTheNewestPlacedDoor()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        TilePos older = new TilePos(5, 2), newer = new TilePos(7, 2);
+        ThingProjection.Place(world, db, [Door(older), Door(newer)]);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ObjectState crate = Crate(db, world, DoorCrate, new TilePos(8, 2), PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        imp.PosX = CreatureState.CentreOf(6);
+        imp.PosY = CreatureState.CentreOf(2);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        (long claimX, long claimY, TilePos claimTile) = ExactPointAtClaim(imp, sim, sink);
+        Assert.Equal(CreatureState.CentreOf(6), claimX);
+        Assert.Equal(CreatureState.CentreOf(2), claimY);
+        Assert.Equal(ImpAt, claimTile);
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 5));
+        Assert.Equal(1, EatingRules.DistanceSquared(world, claimTile, (2 * world.Width) + 7));
+        (long xa, long ya) = DoorPoint(world.Doors[0]);
+        (long xb, long yb) = DoorPoint(world.Doors[1]);
+        Assert.Equal(TaskStealing.DistanceSquared(claimX, claimY, xa, ya), TaskStealing.DistanceSquared(claimX, claimY, xb, yb));
+        Assert.Equal(4096, TaskStealing.DistanceSquared(claimX, claimY, xa, ya));
+        Assert.True(4096 < 0x7FFFFFFF);
+
+        Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains("how=loose"));
+        Assert.Equal((2 * world.Width) + 7, imp.TargetTileIndex);
+
+        sim.Run(Second * 30);
+        Assert.Contains(sink.Events, e => e.Kind == "door_built");
+        Assert.False(world.Doors[1].UnderConstruction);
+        Assert.True(world.Doors[0].UnderConstruction);
+        Assert.DoesNotContain(world.Objects, o => o.Id == crate.Id);
+    }
+
     [Fact]
     public void ALooseCrateNoBlueprintNeedsIsCarriedIntoTheWorkshop_AndJoinsIt()
     {
