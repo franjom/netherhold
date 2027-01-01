@@ -116,7 +116,7 @@ public static class ActivityRules
             >= ImpStates.CarryingCorpse and <= ImpStates.PuttingDownTheRefusedBody => CreatureActivity.CarryingBody,
             SlapRules.ReactionState or SlapRules.WorkshopState or SlapRules.PrisonState => CreatureActivity.Slapped,
             DropLandingRules.LandingState or DropLandingRules.StandingState or DropLandingRules.HeartDropState
-                or ImpCreationRules.FallingState or RebellionRules.WaitingState => CreatureActivity.Idle,
+                or ImpCreationRules.FallingState or RebellionRules.WaitingState or GraveyardRules.RisingState => CreatureActivity.Idle,
             HandRules.PreparationState => CreatureActivity.BeingLifted,
             HandRules.HeldState => CreatureActivity.HeldInHand,
             PortalRules.JoiningState or PortalRules.HeroPortalRisingState or PortalRules.HeroPortalExitingState

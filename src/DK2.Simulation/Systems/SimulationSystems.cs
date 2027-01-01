@@ -146,6 +146,7 @@ public static class SimulationSystems
             // Need anger, the needs routine (creature-needs-routine.md) and the mood choosers, of the systems below.
             new CreatureNeedsSystem(eat, sleep, pay, anger, jobs),
             new LavaEscapeStep(), // states 243 and 244: off the lava (Q1963)
+            new GraveyardRiseStep(), // state 198: a raised Vampire (Q1085)
             // The state handlers. A creature holds one state, so their order among themselves is
             // only which system owns it. A creature the scan engaged runs its fight state now (ADR-0555).
             eat,

@@ -14,6 +14,12 @@ public readonly record struct GraveyardBurialResult(
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/creature-death.md")]
 public static class GraveyardRules
 {
+    /// <summary>State 198: the raised creature rises.</summary>
+    public const int RisingState = 198;
+
+    /// <summary>The effect at the raised creature (<c>0x004DD965</c>).</summary>
+    public static readonly EffectId RiseEffect = new EffectId(0x138);
+
     /// <summary>Removes tallies whose anchor is no longer the anchor of a
     /// Graveyard owned by the same player. The identity policy is ADR-0151.</summary>
     public static void Reconcile(WorldState world, GameDatabase database)
@@ -40,7 +46,8 @@ public static class GraveyardRules
     /// raised (<c>0x004DD820</c>): the room's <c>CreatedCreatureId</c> at a random tile of the room,
     /// one draw of its tile count along the chain (<c>0x004E4D90</c>), or, with crypts, on the room's last
     /// listed Graveyard Crypt (object 75) after a draw of their count (<see cref="PlaceCrypts"/>).
-    /// Message 72 tells the keeper. Not modelled: effect <c>0x138</c> and state 198 on the new creature.</summary>
+    /// The new creature gets effect <c>0x138</c> and enters state 198 (<see cref="Rising"/>), and message 72 tells
+    /// the keeper.</summary>
     public static GraveyardBurialResult Bury(
         SimulationContext context, RoomInstance graveyard, CreatureDef corpse, int corpseLevel)
     {
@@ -89,8 +96,24 @@ public static class GraveyardRules
             return new GraveyardBurialResult(state.DecomposeValue, -1, 0);
         }
 
+        context.RequestEffect("Graveyard", new ViewEffectRequest(RiseEffect, creature.OwnerPlayerId,
+            new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(creature.PosZ + FloorHeightRules.Ordinary))));   // 0x004DD96A
+        CreatureStateMachine.TrySetState(context.Hooks, creature, RisingState, context.Tick.Value);   // 0x004DD979
         world.Messages.Post(world, graveyard.OwnerPlayerId, PlayerMessageKind.GraveyardRaised, creature.Id, 0);   // 0x004DD99E
         return new GraveyardBurialResult(state.DecomposeValue, creature.Id, creatureTypeId);
+    }
+
+    /// <summary>State 198's handler (<c>0x0045A200</c>): on its first turn it begins action 43, one play, and it holds
+    /// while any action runs. False sends the creature to idle. Its sound, asked every three seconds, is action 43's
+    /// sound word, which is 0.</summary>
+    public static bool Rising(SimulationContext context, CreatureState creature)
+    {
+        if (context.Tick.Value - creature.StateEnteredTick == 1)
+        {
+            IdleActionRules.TryBegin(context, creature, IdleActionId.First);
+        }
+
+        return CreatureCurrentAction.IsRunning(creature, context.Tick);
     }
 
     /// <summary>The corpse selections, at the first corpse met on the worker's keeper's tile: the

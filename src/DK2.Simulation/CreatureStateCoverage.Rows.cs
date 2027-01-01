@@ -211,7 +211,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(195, typeof(LeavingRules), nameof(LeavingRules.AtTheEntranceState)));
         rows.Add(Built(196, typeof(LeavingRules), nameof(LeavingRules.SackedState)));
         rows.Add(Built(197, typeof(LeavingRules), nameof(LeavingRules.PortalDropState)));
-        rows.Add(Unbuilt(198, "Q1085: entered by the Graveyard for a new Vampire (0x004DD979); its handler 0x0045A200 holds it for action 43; ours leaves the Vampire idle"));
+        rows.Add(Built(198, typeof(GraveyardRules), nameof(GraveyardRules.RisingState)));
         rows.Add(Built(199, typeof(CombatStates), nameof(CombatStates.Engaging)));
         rows.Add(Unreachable(200, "STRONGLY INFERRED: no entry by any scan; 199's handler calls its handler 0x0045F030 directly (0x0045EC01): room-return-states.md §8"));
         rows.Add(Unreachable(201, "STRONGLY INFERRED: no entry by any scan; its handler 0x00484940 only returns 0: room-return-states.md §8"));

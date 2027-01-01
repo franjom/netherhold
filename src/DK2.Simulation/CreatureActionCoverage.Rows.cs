@@ -64,7 +64,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(41, typeof(PrisonRules), nameof(PrisonRules.FlourishTicks), "state 116"));
         rows.Add(NeverBegun(42, $"no begin call passes 42; {Table}"));
         rows.Add(Built(43, typeof(ImpTaskSystem), "Rest", "states 12, 5, 53, 63, 88, 176, 198, 250; job 16's start",
-            "state 198 (not read), 88 (unreachable) and job 16; the creature idle holds a guessed length"));
+            "88 (unreachable) and job 16; the creature idle holds a guessed length"));
         rows.Add(Built(44, typeof(ImpTaskSystem), "Rest", "states 12, 5, 108, 139", "state 108"));
         rows.Add(Built(45, typeof(ReaperRules), "BeginChickenEncounter", "state 240"));
         rows.Add(Built(46, typeof(ReaperRules), "BeginAction", "states 231, 237, 242"));

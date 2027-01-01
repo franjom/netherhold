@@ -45,6 +45,7 @@ public class SimulationSystemsOrderTests
             "CreatureUpdateSystem/NeutralAdoptionSystem",
             "CreatureUpdateSystem/CreatureNeedsSystem",
             "CreatureUpdateSystem/LavaEscapeStep",
+            "CreatureUpdateSystem/GraveyardRiseStep",
             "CreatureUpdateSystem/CreatureEatSystem",
             "CreatureUpdateSystem/CreatureSleepSystem",
             "CreatureUpdateSystem/PaydaySystem",
