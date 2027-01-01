@@ -79,6 +79,50 @@ public class PortalCreatureActionTests
         });
     }
 
+    /// <summary>Q1115: 0x005064B0 compares the count unsigned with the amount (CMP <c>0x005064F8</c>,
+    /// JNC <c>0x005064FA</c>), so an authored pool of -1, loaded I32 from VARIABLES (KwdVariables.cs:64),
+    /// reads as 0xFFFFFFFF and takes the arrival's draw of 1 (only caller 0x004DCA6D, amount 1,
+    /// return ignored), becoming -2; 1 drains to 0 and 0 stays 0. Action 28 bypasses the ordinary
+    /// pool gate, so the arrival happens either way. DrawFromPool's signed &gt;= 1 left -1 untouched.</summary>
+    [Theory]
+    [InlineData(-1, -2)]
+    [InlineData(1, 0)]
+    [InlineData(0, 0)]
+    public void AScriptedArrivalConsumesTheAuthoredPoolAsUnsigned(int poolValue, int expectedRemaining)
+    {
+        GameDatabase baseDb = Dk2TerrainFixture.Database();
+        GlobalVariables variables = Dk2TerrainFixture.Variables();
+        variables.CreaturePool.Add(new CreaturePoolEntry(7, poolValue, 3));
+        var db = new GameDatabase(
+            baseDb.Terrain.Values, baseDb.Rooms.Values, baseDb.Creatures.Values, variables,
+            baseDb.KeeperSpells.Values, baseDb.Objects.Values, baseDb.Doors.Values, baseDb.Traps.Values,
+            baseDb.CreatureSpells.Values, baseDb.Shots.Values, baseDb.Effects.Values, baseDb.EffectElements.Values);
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [0, 1, 2, 3, 4]);
+        Paint(db, world, RoomTypeId.Portal, 5, 5, 3);
+        Assert.Equal(poolValue, Assert.Single(db.Variables.CreaturePool).Value);
+        Assert.Equal(poolValue, PortalRules.PoolLimit(db, 3, 7));
+
+        var tree = new TriggerTree(Records(1), 0, playerRoots: [new TriggerPlayerRoot(3, 0xFFFF)]);
+        var sim = new GameSimulation(db, world, 1, Dk2TerrainFixture.DefaultSystems(), tree);
+        sim.Tick();
+
+        CreatureState creature = Assert.Single(world.Creatures);
+        Assert.Equal((byte)7, creature.CreatureTypeId);
+        Assert.Equal((byte)3, creature.OwnerPlayerId);
+        Assert.True(creature.CameThroughPortal);
+        Assert.Equal(1, world.Tile(6, 6).EntranceCreaturesGenerated);
+        Assert.Equal(1, world.Triggers.Read(4));
+        if (poolValue == 0)
+        {
+            Assert.Empty(world.Player(3).CreaturePoolDrawn);
+        }
+        else
+        {
+            Assert.Equal(new CreaturePoolDraw((byte)7, 1), Assert.Single(world.Player(3).CreaturePoolDrawn));
+        }
+        Assert.Equal(expectedRemaining, PortalRules.PoolRemaining(world, db, 3, 7));
+    }
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(1, 1)]

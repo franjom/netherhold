@@ -557,12 +557,14 @@ public static class PortalRules
     }
 
     /// <summary>The creator's draw, <c>0x004DC9A0</c> at <c>0x004DCA6D</c>: <c>0x005064B0(type, 1)</c>
-    /// takes one only while one is left, else nothing. Every Portal arrival draws, the action-28
-    /// one included, though that one passed no pool gate.</summary>
+    /// compares the count unsigned with 1 (<c>0x005064F8</c> CMP, <c>0x005064FA</c> JNC), so any non-zero
+    /// count — an authored negative included — decrements in 32 bits, and only an exactly zero count
+    /// changes nothing. Every Portal arrival draws, the action-28 one included, though that one
+    /// passed no pool gate.</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004DC9A0.md")]
     internal static void DrawFromPool(WorldState world, GameDatabase database, PlayerId playerId, byte creatureTypeId)
     {
-        if (PoolRemaining(world, database, playerId, creatureTypeId) >= 1)
+        if (PoolRemaining(world, database, playerId, creatureTypeId) != 0)
         {
             AddDrawn(world.Player(playerId).CreaturePoolDrawn, creatureTypeId, 1);
         }
