@@ -433,6 +433,7 @@ public sealed class ImpArrivalTests
         ObjectState older = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.AlarmCrateObjectId, PlayerIds.Neutral, here);
         ObjectState newer = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.AlarmCrateObjectId, PlayerIds.Neutral, here);
         imp.TargetObjectId = older.Id;
+        imp.CrateFetchObjectTypeId = older.ObjectTypeId;
         imp.TargetTileIndex = sim.World.TileIndex(new TilePos(2, 2));
 
         sim.Tick();
@@ -457,6 +458,7 @@ public sealed class ImpArrivalTests
             ObjectCarryRules.TakeHold(sim.World.SpawnCreature(sim.Database, GoblinId, Keeper, Stand), held);
         }
         imp.TargetObjectId = held.Id;
+        imp.CrateFetchObjectTypeId = held.ObjectTypeId;
         imp.TargetTileIndex = sim.World.TileIndex(new TilePos(2, 2));
 
         sim.Tick();
