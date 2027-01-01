@@ -95,7 +95,7 @@ public class Q1403CarryExitTests
 
     /// <summary>The 00468420 arm: a delivery to a Lair (the own casualty carried to its bed) ends in 0
     /// through the chooser's refusal of the freed body, so the imp stands in state 1 and 10 comes next turn.
-    /// The delivery itself completes: the goblin is asleep in its own bed, where the lair heals it.
+    /// The delivery itself completes: the goblin is freed and on its way to its own bed.
     /// The whole record remains HYPOTHESIS; the final idle exit was independently checked in disassembly.</summary>
     [Fact]
     public void ACompletedLairDeliveryEndsInIdleNotTaskSelection_HYPOTHESIS()
@@ -121,10 +121,10 @@ public class Q1403CarryExitTests
                 break;
             }
         }
-        // The controls first: the delivery completed - the goblin is asleep in its own bed, which is
-        // where a lair heals (ADR-0049) - before the intended state assertion below (the HYPOTHESIS part).
+        // The controls first: the delivery completed - the goblin is free and goes to its own bed -
+        // before the intended state assertion below (the HYPOTHESIS part).
         Assert.Contains(sink.Events, e => e.Kind == "creature_rescued");
-        Assert.Equal(CreatureActivity.Sleeping, goblin.Activity);
+        Assert.Equal(CreatureActivity.GoingToSleep, goblin.Activity);
         Assert.True(LairRules.HasBed(world, db, goblin));
 
         // The intended state: the imp stands in 1; 10 comes on its own next update.

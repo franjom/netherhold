@@ -190,7 +190,7 @@ public sealed class CombatPitTransportTests
         sim.World.SpawnCreature(sim.Database, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(3, 6));
         var events = new ListEventSink();
         var rescue = GameSimulation.Resume(sim.Database, sim.World, sim.Rng,
-            [new CreatureStatusSystem(), new ImpTaskSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
+            [new CreatureStatusSystem(), new ImpTaskSystem(), new CreatureSleepSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
         rescue.ObserveWith(events);
         for (int tick = 0; tick < 200 && loser.Dk2StateId != LairRules.SleepingState; tick++)
         {

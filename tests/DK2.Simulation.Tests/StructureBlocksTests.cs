@@ -360,7 +360,7 @@ public sealed class StructureBlocksTests
         imp.GoldHeld = 120;
         var events = new ListEventSink();
 
-        var sim = new GameSimulation(db, world, 42, [new HandSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new HandSystem(), new CreatureStatusSystem()]);
         sim.ObserveWith(events);
 
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
@@ -377,10 +377,10 @@ public sealed class StructureBlocksTests
         Assert.Equal(2, events.Events.Count(e => e.Kind == "drop_refused"));
 
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(10, 6))));
-        sim.Tick();
+        sim.Run(2);
 
         Assert.DoesNotContain(world.Creatures, c => c.Id == imp.Id);
-        SimEvent left = Assert.Single(events.Events, e => e.Kind == "creature_left");
+        SimEvent left = Assert.Single(events.Events, e => e.Kind == "worker_given_back");
         Assert.Contains("at=(10,6)", left.Detail);
 
         // The gold goes with it: CONFIRMED for the heart too, not assumed.

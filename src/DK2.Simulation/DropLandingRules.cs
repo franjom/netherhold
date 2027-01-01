@@ -383,9 +383,8 @@ public static class DropLandingRules
     /// calls no handler): off a Heart idle; a non-worker to 188 for its wages; a worker off the inner 3×3
     /// (<c>0x004DA150</c>), or with no Heart object, to 11; a worker on it is given back, the tile owner
     /// credited Create Imp's mana cost (<c>Player_AddMana</c>, capped at the threshold), its gold lost, and
-    /// it is gone (as state 196). A keeper's hand-dropped worker never comes here: 76's worker arm sets 71
-    /// on the centre only (cell byte <c>0x40</c>), which ours disposes in <see cref="Systems.HandSystem"/>
-    /// (refused-states.md §3). This arm is a creature getting up on the Heart (257).</summary>
+    /// it is gone (as state 196). 76's worker arm sets 71 on the centre only (cell byte <c>0x40</c>); 257 sets
+    /// it for a creature getting up anywhere on the Heart (refused-states.md §3).</summary>
     internal static void RunHeartDrop(SimulationContext context, string system, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;

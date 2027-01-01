@@ -1122,16 +1122,19 @@ public class CreatureNeedsTests
         Assert.InRange(left, 1, CreatureDeathRules.DyingWindowTicks(db) - Second);
 
         Assert.True(CreatureDeathRules.Rescue(new StateHookContext(world, db), goblin));
-        Assert.Equal(CreatureActivity.Sleeping, goblin.Activity);
+        Assert.Equal(LairRules.SelectingBedState, goblin.Dk2StateId);
         Assert.Equal((left, 0), (goblin.Health, goblin.DyingTicks));
 
+        // 79 sets 81, 81 has no way to go, and 82 lies it down.
+        sim = GameSimulation.Resume(db, world, sim.Rng, [new CreatureUpdateSystem(new CreatureStatusSystem(), new CreatureSleepSystem()), new CreatureHealthSystem()]);
         sim.Run(Second);
+        Assert.Equal(CreatureActivity.Sleeping, goblin.Activity);
         Assert.Equal(left + 100, goblin.Health);
         Assert.Single(world.Creatures);
     }
 
     [Fact]
-    public void ACreatureWithNoBedCannotBeRescued()
+    public void ACreatureOffALairCannotBeRescued()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -1140,7 +1143,6 @@ public class CreatureNeedsTests
         goblin.Health = 0;
         Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), goblin));
 
-        // Nowhere to carry it to. Its keeper never built a lair.
         Assert.Equal(-1, LairRules.BedTileIndex(world, db, goblin));
         Assert.False(CreatureDeathRules.Rescue(new StateHookContext(world, db), goblin));
         Assert.Equal(CreatureActivity.Dying, goblin.Activity);

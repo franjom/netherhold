@@ -118,9 +118,10 @@ public class LairHealingTests
         Assert.True(CreatureDeathRules.Collapse(new StateHookContext(sim.World, sim.Database), goblin));
         goblin.DyingTicks = 60;
         bool rescued = false;
-        new GameSimulation(sim.Database, sim.World, 1, [new Probe(c => rescued = CreatureDeathRules.RescueIntoLair(c, goblin))]).Tick();
+        new GameSimulation(sim.Database, sim.World, 1, [new Probe(c => rescued = CreatureDeathRules.Rescue(c.Hooks, goblin))]).Tick();
         Assert.True(rescued);
         Assert.Equal((CreatureDeathRules.DyingWindowTicks(sim.Database) - 60, 0), (goblin.Health, goblin.DyingTicks));
+        Assert.Equal(LairRules.SelectingBedState, goblin.Dk2StateId);
     }
 
     private sealed class Probe : ISimulationSystem

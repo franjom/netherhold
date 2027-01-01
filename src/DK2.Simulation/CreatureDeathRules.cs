@@ -400,57 +400,6 @@ public static class CreatureDeathRules
         return true;
     }
 
-    /// <summary>State 45's delivery (<c>0x00468420</c>) of a creature into a Lair room that does not
-    /// hold its bed: <c>KickToState(1)</c>, then 79 (<c>0x0046F4F0</c>). On its keeper's Lair tile, a
-    /// creature with a lair object takes a free tile (<see cref="LairRules.TryFindFreeTile"/>,
-    /// <c>0x004E0140</c>), destroys a bed it holds in another room (<c>0x0049CC20</c>, which also
-    /// kicks it to 1 again), draws <c>random(0x800)</c> for the walk and makes its home there in 80;
-    /// with no free tile 79 posts 42 for a Lair. DK2 tests the lair object (<c>+0x5D6</c>) where ours
-    /// asks <see cref="LairRules.NeedsBed"/>, which differs only for two heroes.
-    /// Ours places the bed at once and lies it down, as <see cref="Rescue"/> does for an existing bed:
-    /// the walk to the tile (80) and to the bed (81, 82) are not made. With no free tile ours leaves it dying where it was put down; DK2's 79 sets 1.</summary>
-    public static bool RescueIntoLair(SimulationContext context, CreatureState creature)
-    {
-        WorldState world = context.World;
-        GameDatabase database = context.Database;
-        if (!IsDying(creature))
-        {
-            return false;
-        }
-
-        TilePos at = creature.Tile;
-        int here = (at.Y * world.Width) + at.X;
-        if (!LairRules.IsLairTileOf(world, database, here, creature.OwnerPlayerId))
-        {
-            return false;
-        }
-
-        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
-        if (!LairRules.NeedsBed(definition) || RoomIndex.RoomAt(world, database, here) is not { } room)
-        {
-            return false;
-        }
-
-        if (!LairRules.TryFindFreeTile(world, database, room, at, creature.OwnerPlayerId, context.Rng, out int tile, out _))
-        {
-            RoomNeedRules.Post(context, creature.OwnerPlayerId, PlayerMessageKind.RoomFull, RoomTypeId.Lair);
-            return false;
-        }
-
-        context.Rng.NextInt(0x800);
-        LairRules.ReleaseBed(context.Hooks, creature);
-        LairRules.PlaceBed(context, creature, new TilePos(tile % world.Width, tile / world.Width));
-        CreatureAngerRules.Forget(world, definition, creature, AngerBucket.Lair);
-        creature.PosX = CreatureState.CentreOf(tile % world.Width);
-        creature.PosY = CreatureState.CentreOf(tile / world.Width);
-        creature.Body.Vel = Steering.Fixed16Vector.Zero;
-        KeepWhatIsLeft(database, creature);
-        creature.SleepTicks = 0;
-        CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle);
-        CreatureStateMachine.TrySetState(context.Hooks, creature, LairRules.SleepingState);
-        return true;
-    }
-
     /// <summary>The end of dying for a rescued creature: DK2 clears the dying bit alone (<c>0x0048B860</c>), and
     /// the countdown in its health word is then its health. The sooner the rescue, the more it has.</summary>
     private static void KeepWhatIsLeft(GameDatabase database, CreatureState creature)
@@ -459,37 +408,33 @@ public static class CreatureDeathRules
         creature.DyingTicks = 0;
     }
 
-    /// <summary>Puts a rescued creature into its own bed, where it recovers: 79 sending one whose bed
-    /// is in this room to 81 (<c>0x004DFE90</c>). Returns false if it was not dying or has no bed; one
-    /// with none goes through <see cref="RescueIntoLair"/>. It wakes with the turns it had left as its health
-    /// (<see cref="KeepWhatIsLeft"/>), and the Lair heals it from there.</summary>
+    /// <summary>State 45's delivery (<c>0x00468420</c>): the dying bit cleared, 1, then 79, whose handler
+    /// (<c>0x0046F4F0</c>, <see cref="Systems.CreatureSleepSystem"/>) finds it a bed in its own update. On a Lair
+    /// tile of any owner (<c>0x004684A5</c>); a worker (a Dwarf) is set to 1 alone, wherever it is
+    /// (<c>0x00468470</c>). It wakes with the turns it had left as its health (<see cref="KeepWhatIsLeft"/>).
+    /// False when it is not dying or lies in no Lair.</summary>
     public static bool Rescue(in StateHookContext hooks, CreatureState creature)
     {
-        WorldState world = hooks.World;
         if (!IsDying(creature))
         {
             return false;
         }
 
-        int bed = LairRules.BedTileIndex(world, hooks.Database, creature);
-        if (bed < 0)
+        bool worker = (hooks.Database.CreatureById(creature.CreatureTypeId).Flags & CreatureFlags.IsWorker) != 0;
+        if (!worker && (!hooks.World.Contains(creature.Tile)
+            || RoomIndex.RoomAt(hooks.World, hooks.Database, hooks.World.TileIndex(creature.Tile)) is not { Definition.TypeId: RoomTypeId.Lair }))
         {
             return false;
         }
 
-        if (bed >= world.Width * world.Height)
-        {
-            return false;
-        }
-
-        creature.PosX = CreatureState.CentreOf(bed % world.Width);
-        creature.PosY = CreatureState.CentreOf(bed / world.Width);
         creature.Body.Vel = Steering.Fixed16Vector.Zero;
         KeepWhatIsLeft(hooks.Database, creature);
-        creature.SleepTicks = 0;
-        // 217's way out is SetState(1); ours then lies down in the bed, 83 (ADR-0206).
         CreatureStateMachine.TrySetState(hooks, creature, CreatureStateMachine.Idle);
-        CreatureStateMachine.TrySetState(hooks, creature, LairRules.SleepingState);
+        if (!worker)
+        {
+            CreatureStateMachine.TrySetState(hooks, creature, LairRules.SelectingBedState);
+        }
+
         return true;
     }
 }

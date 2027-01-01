@@ -361,7 +361,7 @@ public class PrisonRescueMessageTests
     }
 
     [Fact]
-    public void ABedlessOwnCreatureDeliveredToALairWithNoFreeTileStaysDyingAndPosts42()
+    public void ABedlessOwnCreatureDeliveredToALairWithNoFreeTileWakesThereAndPosts42()
     {
         WorldState world = World();
         Build(world, 1, 1, RoomTypeId.Lair);
@@ -371,11 +371,15 @@ public class PrisonRescueMessageTests
         CreatureState sleeper = world.SpawnCreature(Db, GoblinId, Keeper, new TilePos(1, 1));
         Assert.True(LairRules.TryPlaceBedInAnyLair(world, Db, sleeper));
 
-        bool rescued = true;
-        new GameSimulation(Db, world, 42, [new Probe(c => rescued = CreatureDeathRules.RescueIntoLair(c, body))]).Tick();
+        bool rescued = false;
+        int left = CreatureDeathRules.DyingCountdown(Db, body);
+        var sim = new GameSimulation(Db, world, 42, [new Probe(c => rescued |= CreatureDeathRules.Rescue(c.Hooks, body)), new CreatureSleepSystem()]);
+        sim.Tick();
 
-        Assert.False(rescued);
-        Assert.True(CreatureDeathRules.IsDying(body));
+        // 79 in its own update: message 42, then 1 (0x0046F670, 0x0046F67B). It lives.
+        Assert.True(rescued);
+        Assert.Equal((CreatureStateMachine.Idle, left), (body.Dk2StateId, body.Health));
+        Assert.False(LairRules.HasBed(world, Db, body));
         Assert.Equal([PlayerMessageKind.RoomFull], Posted(world, RoomTypeId.Lair));
     }
 

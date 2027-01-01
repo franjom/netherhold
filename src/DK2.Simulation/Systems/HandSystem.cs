@@ -796,26 +796,9 @@ public sealed class HandSystem : ISimulationSystem
                 StateShadow.MoveOrViaIdle(context, SystemName, creature, LeavingRules.PortalDropState);
                 return;
             }
-            // A worker through its Heart's centre is 71's give-back (76 sets 71 on cell byte 0x40):
-            // Create Imp's mana to the tile owner first, then its gold is lost and it is destroyed.
-            if (((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker))
-            {
-                PlayerId owner = world.TileAtIndex(landingTileIndex).OwnerPlayerId;
-                int refund = DropLandingRules.CreditWorkerGivenBack(world, context.Database, owner);
-                context.Emit(SystemName, "worker_given_back",
-                    $"creature={creature.Id} player={owner} mana={refund} gold_lost={creature.GoldHeld} " +
-                    $"at=({command.Tile.X},{command.Tile.Y})");
-            }
-
-            context.Emit(SystemName, "creature_left",
-                $"creature={creature.Id} type={definition.Name} " +
-                $"player={creature.OwnerPlayerId} " +
-                $"at=({command.Tile.X},{command.Tile.Y}) " +
-                $"gold_lost={creature.GoldHeld} via=thrown_in " +
-                $"by={command.PlayerId} held={hand.Count}");
-
-            creature.GoldHeld = 0; // spent, not spilled (0x004592FF)
-            CreatureHealthSystem.EndWithoutBody(context, SystemName, creature); // 0x004592EC, 0x00459309
+            // A worker on its Heart's centre (cell byte 0x40, 0x0046F0C2) is set to 71, whose handler gives it
+            // back on its next update (DropLandingRules.RunHeartDrop).
+            StateShadow.TryMove(context, SystemName, creature, DropLandingRules.HeartDropState);
             return;
         }
 

@@ -544,10 +544,8 @@ public sealed partial class ImpTaskSystem
             {
                 _lairResult ??= RoomNeedRules.RescueResult(context, worker, definition, RoomTypeId.Lair);
                 RoomNeedRules.ForRescue(context, worker.OwnerPlayerId, _lairResult.Value, RoomTypeId.Lair);
-                // DK2 raises the carry on result 4 whatever the creature; ours carries only one with a
-                // lair object, which every own creature with a dying state has.
-                if (_lairResult != RoomNeedRules.RescueRoom.Usable
-                    || !LairRules.NeedsBed(context.Database.CreatureById(body.CreatureTypeId)))
+                // The carry is raised on result 4 whatever the creature, a Dwarf with no lair object too.
+                if (_lairResult != RoomNeedRules.RescueRoom.Usable)
                 {
                     continue;
                 }
@@ -619,6 +617,11 @@ public sealed partial class ImpTaskSystem
                 < TaskStealing.DistanceSquared(holder.PosX, holder.PosY, body.PosX, body.PosY);
     }
 
+    private static bool IsWorker(SimulationContext context, CreatureState body)
+    {
+        return (context.Database.CreatureById(body.CreatureTypeId).Flags & CreatureFlags.IsWorker) != 0;
+    }
+
     private static bool IsOwnCasualty(CreatureState worker, CreatureState body)
     {
         return !CreatureDeathRules.IsCorpse(body) && body.OwnerPlayerId == worker.OwnerPlayerId;
@@ -626,20 +629,16 @@ public sealed partial class ImpTaskSystem
 
     /// <summary>The casualty chooser <c>0x0046E610</c> for the keeper's own creature, routed: its bed
     /// when a route reaches it, else a room point (<see cref="RoomWalkRules.RoomPoint"/>, a draw) in
-    /// the nearest Lair with space (<see cref="RoomNeedRules.NearestLairWithSpace"/>); -1 with neither.</summary>
+    /// the nearest Lair with space (<see cref="RoomNeedRules.NearestLairWithSpace"/>); -1 with neither. Both
+    /// walks push 0xE0 (<c>0x0046E6BB</c>, <c>0x0046E73A</c>).</summary>
     private int RouteOwnCasualty(SimulationContext context, CreatureState worker, WorldPathGrid grid, CreatureState body)
     {
         WorldState world = context.World;
         GameDatabase database = context.Database;
         int bed = LairRules.BedTileIndex(world, database, body);
-        if (bed >= 0 && RouteTo(context, worker, grid, bed))
+        if (bed >= 0 && RouteTo(context, worker, grid, bed, Navigation.MoveOptions.Spot))
         {
             return bed;
-        }
-
-        if (!LairRules.NeedsBed(database.CreatureById(body.CreatureTypeId)))
-        {
-            return -1;
         }
 
         if (RoomNeedRules.NearestLairWithSpace(context, worker, database.CreatureById(worker.CreatureTypeId), body) is not { } lair
@@ -648,7 +647,7 @@ public sealed partial class ImpTaskSystem
             return -1;
         }
 
-        return RouteTo(context, worker, grid, point) ? point : -1;
+        return RouteTo(context, worker, grid, point, Navigation.MoveOptions.Spot) ? point : -1;
     }
 
     /// <summary>States 40 and 42, the turn after the walk. 42 (<c>0x00467D00</c>) offers each creature on
@@ -768,8 +767,8 @@ public sealed partial class ImpTaskSystem
         }
 
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        // State 45 delivers only on a Lair tile; elsewhere (the bed's tile sold during the walk) it
-        // runs the casualty chooser again (0x00468420).
+        // State 45 delivers only on a Lair tile, but for a worker, which it puts down anywhere; elsewhere (the
+        // bed's tile sold during the walk) it runs the casualty chooser again (0x00468420).
         // State 41 lays a corpse only on a free floor slot of a Graveyard with a place
         // (0x004E6380, 0x004E6490); elsewhere it looks for another (0x00467AA0).
         bool own = IsOwnCasualty(creature, body);
@@ -788,7 +787,8 @@ public sealed partial class ImpTaskSystem
         }
 
         if (here != creature.TargetTileIndex
-            || (own && RoomIndex.RoomAt(world, context.Database, here) is not { Definition.TypeId: RoomTypeId.Lair })
+            || (own && !IsWorker(context, body)
+                && RoomIndex.RoomAt(world, context.Database, here) is not { Definition.TypeId: RoomTypeId.Lair })
             || (corpse && !GraveyardRules.TryLay(world, context.Database, body, here)))
         {
             // The destination moved or the route was lost. Try again from here;
@@ -934,11 +934,8 @@ public sealed partial class ImpTaskSystem
 
         CarryRules.PutDown(creature, body);
 
-        // 45 kicks the body to 1 and 79, which goes to a bed in this room or makes one here.
-        int bed = LairRules.BedTileIndex(world, context.Database, body);
-        int at = (body.Tile.Y * world.Width) + body.Tile.X;
-        bool bedHere = bed >= 0 && RoomIndex.RoomAt(world, context.Database, at) is { } lair && lair.Contains(bed);
-        if (bedHere ? CreatureDeathRules.Rescue(context.Hooks, body) : CreatureDeathRules.RescueIntoLair(context, body))
+        // 45 kicks the body to 1 and 79, which goes to a bed in this room or makes one here in its own update.
+        if (CreatureDeathRules.Rescue(context.Hooks, body))
         {
             context.Emit(SystemName, "creature_rescued",
                 $"imp={creature.Id} player={creature.OwnerPlayerId} body={body.Id} " +
@@ -1070,14 +1067,14 @@ public sealed partial class ImpTaskSystem
 
     /// <summary>Routes a worker to one tile by index. Returns false if there is no way.</summary>
     private bool RouteTo(
-        SimulationContext context, CreatureState creature, WorldPathGrid grid, int tileIndex)
+        SimulationContext context, CreatureState creature, WorldPathGrid grid, int tileIndex,
+        Navigation.MoveOptions options = Navigation.MoveOptions.ExactSpot)
     {
         WorldState world = context.World;
         var to = new TilePos(tileIndex % world.Width, tileIndex / world.Width);
 
         // A Prison's door tile is walked to with 0xE0, which stops at the cell's boundary; only the
         // cell's own tiles take the walk that crosses it (state 43, 0x00467DD0).
-        Navigation.MoveOptions options = Navigation.MoveOptions.ExactSpot;
         if (context.Database.RoomByTerrain(world.Tile(to).TerrainId)?.TypeId == RoomTypeId.Prison
             && RoomIndex.RoomAt(world, context.Database, tileIndex) is { } room)
         {

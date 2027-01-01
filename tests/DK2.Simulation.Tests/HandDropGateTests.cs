@@ -357,7 +357,7 @@ public class HandDropGateTests
         Paint(db, world, RoomTypeId.DungeonHeart, 8, 4, 12, 8);
         CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(7, 3));
         var events = new ListEventSink();
-        var sim = new GameSimulation(db, world, 42, [new HandSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new HandSystem(), new CreatureStatusSystem()]);
         sim.ObserveWith(events);
 
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
@@ -385,8 +385,13 @@ public class HandDropGateTests
         imp.GoldHeld = 75;
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(10, 6))));
         sim.Tick();
+
+        // The landing only sets 71 (0x0046F0CA); its handler gives the Imp back on its next update.
+        Assert.Equal((DropLandingRules.HeartDropState, 75, 100), (imp.Dk2StateId, imp.GoldHeld, world.Player(Keeper).Mana));
+        Assert.Same(imp, world.CreatureById(imp.Id));
+        sim.Tick();
         Assert.Null(world.CreatureById(imp.Id));
-        Assert.Contains(events.Events, e => e.Kind == "creature_left" && e.Detail.Contains("via=thrown_in") && e.Detail.Contains("gold_lost=75"));
+        Assert.Contains(events.Events, e => e.Kind == "worker_given_back" && e.Detail.Contains("gold_lost=75"));
 
         // 71's give-back: Create Imp's mana cost to the tile owner (Player_AddMana, 0x004C19C0).
         int cost = db.RequireKeeperSpell(KeeperSpellName.CreateImp).ManaCost;
@@ -406,13 +411,13 @@ public class HandDropGateTests
         Set(world, 7, 3, 13, 9, Dk2TerrainFixture.ClaimedPath, Keeper);
         Paint(db, world, RoomTypeId.DungeonHeart, 8, 4, 12, 8);
         CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(7, 3));
-        var sim = new GameSimulation(db, world, 42, [new HandSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new HandSystem(), new CreatureStatusSystem()]);
         int ceiling = ManaRules.Threshold(db);
         world.Player(Keeper).Mana = ceiling - 1;
 
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(10, 6))));
-        sim.Tick();
+        sim.Run(2);
 
         Assert.Null(world.CreatureById(imp.Id));
         Assert.Equal(ceiling, world.Player(Keeper).Mana);

@@ -293,9 +293,13 @@ public class CarryingTests
 
         Assert.Contains(sink.Events, e => e.Kind == "creature_rescued");
 
-        // Asleep in its own bed, which is where a lair heals - and the ONLY
-        // state it heals in (ADR-0049). Asserted at the moment of the rescue
-        // because a Goblin's TimeSleep is nine seconds and it gets up again.
+        // It walks to its own bed itself (79, 81, 82) and sleeps there, which is where a lair heals
+        // (ADR-0049).
+        for (int i = 0; i < 5 * Second && goblin.Activity != CreatureActivity.Sleeping; i++)
+        {
+            sim.Tick();
+        }
+
         Assert.Equal(CreatureActivity.Sleeping, goblin.Activity);
         Assert.True(LairRules.HasBed(world, db, goblin));
 
@@ -483,6 +487,13 @@ public class CarryingTests
         GameSimulation sim = Simulation(db, world, sink);
 
         for (int i = 0; i < 30 * Second && !sink.Events.Any(e => e.Kind == "creature_rescued"); i++)
+        {
+            sim.Tick();
+        }
+
+        // Older than the imp, so 79 has run in its own update later in the same turn, and only set 81 (0x0046F689).
+        Assert.Equal((LairRules.GoingToBedState, false), (goblin.Dk2StateId, goblin.HasRoute));
+        for (int i = 0; i < 5 * Second && goblin.Dk2StateId != LairRules.SleepingState; i++)
         {
             sim.Tick();
         }

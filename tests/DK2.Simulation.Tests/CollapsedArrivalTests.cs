@@ -137,19 +137,22 @@ public sealed class CollapsedArrivalTests
     }
 
     [Fact]
-    public void AnArrivalCanBeRescuedIntoItsBed()
+    public void AnArrivalCanBeRescuedOnALairTile()
     {
         (GameSimulation sim, CreatureState goblin) = Arrive(4000, ShippedFlag, Keeper);
         var hooks = new StateHookContext(sim.World, sim.Database);
         Assert.False(CreatureDeathRules.Rescue(hooks, goblin));
         int bed = (5 * sim.World.Width) + 5;
         LairRules.PlaceBed(sim.World, sim.Database, goblin, bed);
+        Assert.False(CreatureDeathRules.Rescue(hooks, goblin));
+        RoomRules.Place(sim.Database, ref sim.World.Tile(5, 5), sim.Database.Room(RoomTypeId.Lair), Keeper);
+        goblin.PosX = goblin.PosY = CreatureState.CentreOf(5);
 
         Assert.True(CreatureDeathRules.Rescue(hooks, goblin));
 
         Assert.False(CreatureDeathRules.IsDying(goblin));
         Assert.Equal(0, goblin.DyingTicks);
-        Assert.Equal(new TilePos(5, 5), goblin.Tile);
+        Assert.Equal(LairRules.SelectingBedState, goblin.Dk2StateId);
     }
 
     [Fact]

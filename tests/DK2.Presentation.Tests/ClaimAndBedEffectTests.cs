@@ -647,11 +647,14 @@ public class ClaimAndBedEffectTests
         CreatureState creature = world.SpawnCreature(db, goblin.CreatureId, PlayerIds.FirstKeeper, new TilePos(3, 3));
         creature.Health = 0;
         Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), creature));
-        var sim = new GameSimulation(db, world, 1, [new RescueBed(creature)]);
+        var sim = new GameSimulation(db, world, 1, [new RescueBed(creature), new CreatureSleepSystem(), new CreatureMovementSystem()]);
         var events = new ListEventSink();
         sim.ObserveWith(events);
 
-        sim.Tick();
+        for (int i = 0; i < 40 && !LairRules.HasBed(world, db, creature); i++)
+        {
+            sim.Tick();
+        }
 
         Assert.True(LairRules.HasBed(world, db, creature));
         ViewEffectRequest request = Assert.Single(events.Events, e => e.EffectRequest.HasValue).EffectRequest!.Value;
@@ -678,7 +681,10 @@ public class ClaimAndBedEffectTests
 
         public void Execute(SimulationContext context)
         {
-            Assert.True(CreatureDeathRules.RescueIntoLair(context, _creature));
+            if (context.Tick.Value == 0)
+            {
+                Assert.True(CreatureDeathRules.Rescue(context.Hooks, _creature));
+            }
         }
     }
 

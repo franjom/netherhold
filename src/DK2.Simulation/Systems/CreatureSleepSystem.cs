@@ -76,7 +76,19 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
                 break;
 
             case CreatureActivity.GoingToSleep:
-                Arriving(context, creature, definition);
+                if (creature.Dk2StateId == LairRules.GoingToBedState)
+                {
+                    // 81 as 79 set it: its walk, or idle with no way (0x0046F8EC).
+                    if (!GoToBed(context, creature, definition))
+                    {
+                        StateShadow.ToIdle(context, SystemName, creature);
+                    }
+                }
+                else
+                {
+                    Arriving(context, creature, definition);
+                }
+
                 break;
 
             case CreatureActivity.SeekingLair:
@@ -120,7 +132,8 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
         return true;
     }
 
-    /// <summary>State 79 selects a bed in the room where the creature was dropped.</summary>
+    /// <summary>State 79 (<c>0x0046F4F0</c>) selects a bed in the room where the creature was dropped or
+    /// carried to: 81 with its bed here, else a free tile to make one on, else message 42 and idle.</summary>
     private void SelectingBed(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;
@@ -133,7 +146,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
         }
         if (InBedsRoom(context, creature))
         {
-            SetOff(context, creature, definition);
+            StateShadow.Move(context, SystemName, creature, LairRules.GoingToBedState); // 0x0046F689
             return;
         }
         RoomInstance room = RoomIndex.RoomAt(world, database, here)!;
@@ -289,13 +302,6 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
     }
 
     // ---- sleeping in a bed it has ------------------------------------------
-
-    /// <summary>Routes a creature to its own bed.</summary>
-    private static void SetOff(
-        SimulationContext context, CreatureState creature, CreatureDef definition)
-    {
-        GoToBed(context, creature, definition);
-    }
 
     /// <summary>The bed route of Job_Sleep (<c>0x0046F440</c>): the room helper with resume 81. Shared
     /// by the needs routine's tired attempt and the chooser's Sleep job
