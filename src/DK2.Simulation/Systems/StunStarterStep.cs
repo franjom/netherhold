@@ -29,8 +29,9 @@ public sealed class StunStarterStep : ICreatureUpdateStep
 
     public void Update(SimulationContext context, CreatureState creature)
     {
-        // A possessed creature runs no handler (0x0048A026).
-        if (creature.Dk2StateId != StatusEffectRules.StunStarterState || creature.Possessed)
+        // A possessed creature runs no handler (0x0048A026), and its release sets state 1 (0x0048DECD). One felled earlier
+        // in this sweep is out of 209 in DK2, whose damage call collapses it at once; ours collapses after the sweep.
+        if (creature.Dk2StateId != StatusEffectRules.StunStarterState || creature.Possessed || creature.CollapseDue)
         {
             return;
         }

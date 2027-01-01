@@ -17,6 +17,10 @@ public sealed class StunStarterTests
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Rival = PlayerIds.FirstKeeper + 1;
     private const int Edge = 20;
+    private const int StunArt = 24;
+
+    /// <summary>A clip flag that draws on install and names no alternate (<c>0xFC00</c> without <c>0x400</c>).</summary>
+    private const CreatureAnimationFlags DrawsOnInstall = (CreatureAnimationFlags)0x800;
     private static readonly TilePos At = new TilePos(5, 5);
 
     /// <summary>The special gives the state and no more: no sound, no action, no stun counting, and no draw beyond
@@ -74,15 +78,17 @@ public sealed class StunStarterTests
         Assert.Single(events.Events, e => e.ThingSound?.Event == ThingSoundEvent.KnockedDown);
     }
 
-    /// <summary>One pick (<c>0x00481087</c>), not a collapse's two, and the previous position is not written.</summary>
+    /// <summary>One pick (<c>0x00481087</c>), not a collapse's two, after the clip's own draw (<c>0x004B37D0</c>), and the
+    /// previous position is not written.</summary>
     [Fact]
-    public void TheHandlerPicksOneHeadingAndLeavesThePreviousPosition()
+    public void TheHandlerPicksOneHeadingAfterTheClipAndLeavesThePreviousPosition()
     {
         (GameDatabase db, WorldState world, CreatureState imp) = Open();
         imp.Dk2StateId = StatusEffectRules.StunStarterState;
         int lastX = imp.LastPosX = imp.PosX - 7;
         var lcg = new Dk2Lcg(31);
         var expected = new Dk2Lcg(31);
+        expected.NextInt(2);
         int drawn;
         do
         {
@@ -97,21 +103,58 @@ public sealed class StunStarterTests
         Assert.Equal(lastX, imp.LastPosX);
     }
 
-    /// <summary>A possessed creature runs no handler (<c>0x0048A026</c>); it is stunned once it is let go.</summary>
+    /// <summary>A possessed creature runs no handler (<c>0x0048A026</c>), and its release sets state 1
+    /// (<c>0x0048DECD</c>), so it is never stunned.</summary>
     [Fact]
-    public void APossessedImpIsStunnedOnlyOnceItIsReleased()
+    public void APossessedImpStaysInTheStateAndIsReleasedWithoutAStun()
     {
         (GameDatabase db, WorldState world, CreatureState imp) = Open();
         imp.Dk2StateId = StatusEffectRules.StunStarterState;
         imp.Possessed = true;
-        var sim = new GameSimulation(db, world, 42, [new CreatureUpdateSystem(new CreatureStatusSystem(), new StunStarterStep())]);
+        world.Player(Rival).PossessedCreatureId = imp.Id;
+        var sim = new GameSimulation(db, world, 42,
+            [new PossessionSystem(), new CreatureUpdateSystem(new CreatureStatusSystem(), new StunStarterStep())]);
 
         sim.Run(3);
         Assert.Equal(StatusEffectRules.StunStarterState, imp.Dk2StateId);
 
-        imp.Possessed = false;
+        sim.Tick(InputFrame.Of(new LeavePossessionCommand(Rival)));
+        Assert.Equal(CreatureStateMachine.Idle, imp.Dk2StateId);
+        Assert.Equal((IdleActionId.None, 0), (imp.IdleAction, imp.StunTicks));
+    }
+
+    /// <summary>An Imp felled before its own turn in the same sweep has left 209 in DK2 (Q1452): no sound, action or heading.</summary>
+    [Fact]
+    public void AnImpFelledBeforeItsTurnIsNotStunned()
+    {
+        (GameDatabase db, WorldState world, CreatureState imp) = Open();
+        imp.Dk2StateId = StatusEffectRules.StunStarterState;
+        imp.Health = 0;
+        imp.CollapseDue = true;
+        int heading = imp.Heading;
+        var events = new ListEventSink();
+        var sim = new GameSimulation(db, world, 31, [new StunStarterStep()]);
+        sim.ObserveWith(events);
+
         sim.Tick();
-        Assert.Equal(DropLandingRules.StunnedState, imp.Dk2StateId);
+
+        Assert.Equal(StatusEffectRules.StunStarterState, imp.Dk2StateId);
+        Assert.Equal((IdleActionId.None, heading), (imp.IdleAction, imp.Heading));
+        Assert.DoesNotContain(events.Events, e => e.ThingSound?.Event == ThingSoundEvent.KnockedDown);
+    }
+
+    /// <summary>A body lies on no creature list in DK2 (<c>0x00488468</c>; Q1286).</summary>
+    [Fact]
+    public void TheSpecialLeavesABodyAlone()
+    {
+        (GameDatabase db, WorldState world, CreatureState imp) = Open();
+        CreatureDeathRules.BecomeCorpse(world, db, imp);
+        int state = imp.Dk2StateId;
+
+        new GameSimulation(db, world, 42, [new SpecialSystem()]).Tick(Use(db, world));
+
+        Assert.True(CreatureDeathRules.IsCorpse(imp));
+        Assert.Equal(state, imp.Dk2StateId);
     }
 
     private static InputFrame Use(GameDatabase db, WorldState world)
@@ -123,7 +166,12 @@ public sealed class StunStarterTests
     /// <summary>A rival's Imp close to the west edge of a tile with rock all around but to the east.</summary>
     private static (GameDatabase, WorldState, CreatureState) Open()
     {
-        CreatureDef definition = Dk2TerrainFixture.Imp() with { CreatureId = 60, StunDuration = Fp32.FromDouble(30) };
+        var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        slots[StunArt] = new CreatureAnimationTiming
+        {
+            ResourceType = 6, FrameCount = 20, FramesPerSecond = 20, Flags = CreatureAnimationFlags.Present | DrawsOnInstall,
+        };
+        CreatureDef definition = Dk2TerrainFixture.Imp() with { CreatureId = 60, StunDuration = Fp32.FromDouble(30), ArtSlots = slots };
         GameDatabase db = Dk2TerrainFixture.Database(definition);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [PlayerIds.Unowned, PlayerIds.Neutral, Keeper, Rival]);
         for (int dy = -1; dy <= 1; dy++)

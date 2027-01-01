@@ -350,11 +350,13 @@ public static class StatusEffectRules
         return true;
     }
 
-    /// <summary>Stun Imps' move to state 209 (<c>0x004A48BB</c>-<c>0x004A48D6</c>): nothing but the state, and
-    /// nothing for a creature in a hand or one whose transition is refused.</summary>
+    /// <summary>Stun Imps' move to state 209 (<c>0x004A48BB</c>-<c>0x004A48D6</c>): the state, with the fight and
+    /// the job it ends, and nothing for a creature in a hand or one whose transition is refused. A body is on no
+    /// creature list in DK2 (<c>0x00488468</c>), so it is refused here.</summary>
     public static bool KickToStarter(SimulationContext context, CreatureState creature)
     {
-        if (creature.InHand || CreatureStateMachine.Classify(creature, StunStarterState) == StateTransition.Refused)
+        if (creature.InHand || CreatureDeathRules.IsCorpse(creature)
+            || CreatureStateMachine.Classify(creature, StunStarterState) == StateTransition.Refused)
         {
             return false;
         }
