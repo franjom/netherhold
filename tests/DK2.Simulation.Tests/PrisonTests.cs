@@ -2303,6 +2303,60 @@ public class PrisonTests
         Assert.Equal(0, PrisonRules.FlourishTicks(Db.CreatureById(GoblinId), variant));
     }
 
+    /// <summary>Notes the hundred that state 116 is about to draw.</summary>
+    private sealed class NextHundred : ISimulationSystem
+    {
+        public string Name
+        {
+            get
+            {
+                return "NextHundred";
+            }
+        }
+
+        public int Roll { get; private set; }
+
+        public void Execute(SimulationContext context)
+        {
+            Roll = SimRandom.Restore(context.Rng.SaveState()).NextInt(100);
+        }
+    }
+
+    /// <summary>State 116's two limits, every roll: below 10 (<c>0x004734E4</c>) the flourish for a creature with an Angry
+    /// clip, below 20 (<c>0x00473523</c>) 115, from 20 it stays; without the clip 115 from 0.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EveryRollOfAHundredInTheCellFlourishesDecidesOrStays(bool angryClip)
+    {
+        GameDatabase db = FlourishDb();
+        WorldState world = World(db);
+        BigPrison(db, world);
+        CreatureState captive = world.SpawnCreature(db, angryClip ? FlourishingId : GoblinId, Rival, CellB);
+        Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, (CellB.Y * world.Width) + CellB.X));
+        var next = new NextHundred();
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, 42, [next, new PrisonerSystem()]);
+        sim.ObserveWith(sink);
+
+        var seen = new HashSet<int>();
+        for (int i = 0; i < 3000 && seen.Count < 100; i++)
+        {
+            captive.ActionUntilTick = 0;
+            captive.Health = 1000;
+            StatePlacement.Place(captive, PrisonRules.InTheCellState);
+            int events = sink.Events.Count;
+            sim.Tick();
+
+            seen.Add(next.Roll);
+            bool flourishes = angryClip && next.Roll < 10;
+            Assert.Equal(flourishes, sink.Events.Skip(events).Any(e => e.Kind == "prisoner_flourish"));
+            Assert.Equal(next.Roll < 20 && !flourishes ? PrisonRules.DecidingState : PrisonRules.InTheCellState, captive.Dk2StateId);
+        }
+
+        Assert.Equal(100, seen.Count);
+    }
+
     /// <summary>State 116 with HasArt(9): rolls 0..9 start action 41 and the prisoner stands until it
     /// ends; only 10..19 step (0x004734E4). The length is HYPOTHESIS, read from the cycle count.</summary>
     [Fact]
