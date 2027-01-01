@@ -9,7 +9,7 @@ systems: [creatures]
   hand, a raw scan of `.text` for every immediate equal to the id, the `+0xDF` stores
   (`travel-states.md` §2.4) and the room table's `+0x19`/`+0x1D` (`portals-room-handler-table.md`).
 - **Built:** ADR-0402 (60, 62, 70, 154). **Unreachable:** 0, 2, 61, 72, 73, 74, 207, 208, 212, 213,
-  215, 245, 258, 262. **Left unbuilt by the owner's choice:** 158 (Q571).
+  215, 245, 258, 262, and the thirteen of §8. **Left unbuilt by the owner's choice:** 158 (Q571).
 - The dispatcher skips the handler of state 0 (`0x00477282`) and sets 1 when a handler returns 0
   (`0x004772B4`–`0x004772B7`).
 
@@ -155,3 +155,44 @@ reverse of a 20-turn cooldown. The handlers (`0x00474DE0`, `0x00474EE0`) would p
 Reaper in sight, 258 turning to it. A write to `+0x4C3` that the displacement scan cannot see (a
 block copy, a load) is the remaining doubt; a loaded value is still at most the saved turn. Play can
 settle it: Q573.
+
+## 8. Thirteen more with no entry, and five that have one — 2027-01-01
+
+**No entry — unreachable, STRONGLY INFERRED.** Scans behind it:
+
+- every `SetState` (329), `0x0048AD30` (145), `0x00491830` (4), `0x00471890` (112), `0x00471A70` (22)
+  and `0x004651A0` (45) site; a raw `E8`/`E9` scan gives the same counts;
+- every instruction holding one of the ids, followed through jumps to those calls. The jumps matter:
+  a push can reach its call through a shared tail, as 220's does;
+- register arguments, which come to 1, the current state, a resume slot, a room-table state, or
+  `0xD6`/`0xEB` (`0x004ADAA8`) and 1/`0xEE` (`0x004809EC`);
+- the stores: the state id `+0x10` is written only by the constructor and `SetState`; `+0xDF` by the 16
+  sites of `travel-states.md` §2.4; the tunnelling resume `+0xD3` by `0x00485B30` and `0x00485BEB`, whose
+  callers pass a walk's resume or `0xE0`;
+- the room table, which holds none of the ids.
+
+| state | handler | what it would do |
+|---|---|---|
+| 49 | `0x00468510` | one call through the creature's vtable slot `+0x20`, then stays |
+| 50, 241 | `0x004B4C20` | returns 1: stays for ever |
+| 132, 201, 253 | `0x00484940` | returns 0: the dispatcher idles it |
+| 159 | `0x00463320` | on a Hero Gate Front End (room 21) of its own, action 57, or 35 if it has no 57; else 1 |
+| 200 | `0x0045F030` | the fight itself, which 199's handler calls directly (`0x0045EC01`) |
+| 219 | `0x00481970` | walks to the centre of the tile in `+0x439`/`+0x43B`, resuming 1 |
+| 220 | `0x00476390` | runs to a near point; entered only by 206 (`0x004590DF`, tail `0x00459115`), itself unreachable (Q455) |
+| 261 | `0x00461860` | follows a leader; only its own `+0xDF` store names it |
+| 265 | `0x004769D0` | moves the body by its own velocity until its path ends |
+| 268 | `0x00458680` | waits out an action |
+
+`0x00462058` and `0x004565F4` push `0xFD` and `0x10A` as source line numbers for the random generator,
+not as states. Not covered: a state id computed at run time or restored from a save.
+
+**Entered in DK2, not built in ours:**
+
+| state | entry | what it does | question |
+|---|---|---|---|
+| 198 | `0x004DD979`, a Graveyard's new Vampire | action 43, holding the Vampire until it ends | Q1085 |
+| 209 | `0x004A48D6`, Stun Imps | sound 199, action 52, then 255 | Q1308 |
+| 243 | `0x004898AB`, standing on lava without `CanWalkOnLava`, `+0x3E6` bits 21 and 29 clear | spirals out to the first tile that is neither lava nor solid and walks there, resuming 244 | Q1963 |
+| 244 | `0x00481C50`, that walk's end | still on lava: 243 again; else clears bit 29 and idles | Q1963 |
+| 266 | `0x0046175F`, `0x00461776`, a hero's withdrawal to a gate | recuperates until at full health | Q372 |

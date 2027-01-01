@@ -62,8 +62,8 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(46, typeof(ImpStates), nameof(ImpStates.LeavingThePrisoner)));
         rows.Add(Built(47, typeof(ImpStates), nameof(ImpStates.TakingTheRefusedBody)));
         rows.Add(Built(48, typeof(ImpStates), nameof(ImpStates.PuttingDownTheRefusedBody)));
-        rows.Add(Unbuilt(49, "not read"));
-        rows.Add(Unbuilt(50, "its handler 0x004B4C20 returns 1 (state-categories.md §7.1); nothing in src/ enters it"));
+        rows.Add(Unreachable(49, "STRONGLY INFERRED: no entry by any scan; its handler 0x00468510 makes one virtual call on the creature and stays: room-return-states.md §8"));
+        rows.Add(Unreachable(50, "STRONGLY INFERRED: no entry by any scan; its handler 0x004B4C20 only returns 1: room-return-states.md §8"));
         rows.Add(Built(51, typeof(ImpStates), nameof(ImpStates.TeleportingOut)));
         rows.Add(Built(52, typeof(ImpStates), nameof(ImpStates.TeleportingIn)));
         rows.Add(Built(53, typeof(ResearchStep), nameof(ResearchStep.ChoosingState)));
@@ -145,7 +145,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(129, typeof(TortureRules), nameof(TortureRules.TorturerWhippingState)));
         rows.Add(Built(130, typeof(TortureRules), nameof(TortureRules.StrappingState)));
         rows.Add(Built(131, typeof(TortureRules), nameof(TortureRules.TorturedState)));
-        rows.Add(Unbuilt(132, "its handler 0x00484940 returns 0 (hero-party-walk.md); nothing in src/ enters it"));
+        rows.Add(Unreachable(132, "STRONGLY INFERRED: no entry by any scan; its handler 0x00484940 only returns 0: room-return-states.md §8"));
         rows.Add(Built(133, typeof(RescueRules), nameof(RescueRules.FreedState)));
         rows.Add(Built(134, typeof(RescueRules), nameof(RescueRules.RescuingState)));
         rows.Add(Built(135, typeof(TortureRules), nameof(TortureRules.VoluntaryLeaveState)));
@@ -172,7 +172,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(156, typeof(CasinoJackpotRules), nameof(CasinoJackpotRules.ArrivedState)));
         rows.Add(Built(157, typeof(CasinoJackpotRules), nameof(CasinoJackpotRules.CollectingState)));
         rows.Add(Unbuilt(158, "entered only while the host clock reads Saturday 00:58-00:59 (0x0050A850, 0x004C5780); needs an injected clock; the owner chose to leave it unbuilt: room-return-states.md §3, Q571"));
-        rows.Add(Unbuilt(159, "not read"));
+        rows.Add(Unreachable(159, "STRONGLY INFERRED: no entry by any scan; its handler 0x00463320 cheers on an own Hero Gate Front End: room-return-states.md §8"));
         rows.Add(Unreachable(160, "ADR-0223: no shipped creature holds StealSpells, job 14 (steal-gold.md §8)"));
         rows.Add(Unreachable(161, "ADR-0223: no shipped creature holds StealSpells, job 14 (steal-gold.md §8)"));
         rows.Add(Unreachable(162, "ADR-0223: no shipped creature holds StealSpells, job 14 (steal-gold.md §8)"));
@@ -211,10 +211,10 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(195, typeof(LeavingRules), nameof(LeavingRules.AtTheEntranceState)));
         rows.Add(Built(196, typeof(LeavingRules), nameof(LeavingRules.SackedState)));
         rows.Add(Built(197, typeof(LeavingRules), nameof(LeavingRules.PortalDropState)));
-        rows.Add(Unbuilt(198, "not read"));
+        rows.Add(Unbuilt(198, "Q1085: entered by the Graveyard for a new Vampire (0x004DD979); its handler 0x0045A200 holds it for action 43; ours leaves the Vampire idle"));
         rows.Add(Built(199, typeof(CombatStates), nameof(CombatStates.Engaging)));
-        rows.Add(Unbuilt(200, "read in combat-fight-state.md; nothing in src/ enters it"));
-        rows.Add(Unbuilt(201, "its handler 0x00484940 returns 0 (hero-party-walk.md); nothing in src/ enters it"));
+        rows.Add(Unreachable(200, "STRONGLY INFERRED: no entry by any scan; 199's handler calls its handler 0x0045F030 directly (0x0045EC01): room-return-states.md §8"));
+        rows.Add(Unreachable(201, "STRONGLY INFERRED: no entry by any scan; its handler 0x00484940 only returns 0: room-return-states.md §8"));
         rows.Add(Built(202, typeof(CombatStates), nameof(CombatStates.Withdrawn)));
         rows.Add(Built(203, typeof(CombatStates), nameof(CombatStates.Fleeing)));
         rows.Add(Unreachable(204, "Q455 (STRONGLY INFERRED): no fresh stock v1.70 game initiator found; restored saves are outside this scope (traps.md §11)"));
@@ -222,7 +222,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Unreachable(206, "Q455 (STRONGLY INFERRED): no fresh stock v1.70 game path from 205; restored saves are outside this scope (traps.md §11)"));
         rows.Add(Unreachable(207, "no 0xCF push, store or table slot is a state (call and raw byte scans): room-return-states.md §5"));
         rows.Add(Unreachable(208, "no 0xD0 push, store or table slot is a state (call and raw byte scans): room-return-states.md §5"));
-        rows.Add(Unbuilt(209, "functions/00481020.md: read: sound 199, action 52, then SetState(255); Stun Imps enters 255 directly (StatusEffectRules.StunFromStarter)"));
+        rows.Add(Unbuilt(209, "Q1308: entered by Stun Imps (0x004A48D6); sound 199, action 52, then 255 (functions/00481020.md); ours enters 255 directly (StatusEffectRules.StunFromStarter)"));
         rows.Add(Built(210, typeof(TremorRules), nameof(TremorRules.KnockdownState)));
         rows.Add(Built(211, typeof(DropDeliveryRules), nameof(DropDeliveryRules.CelebratingState)));
         rows.Add(Unreachable(212, "no entry by the call, raw byte, +0xDF or room-table scans: room-return-states.md §6"));
@@ -232,8 +232,8 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(216, typeof(CreatureDeathRules), nameof(CreatureDeathRules.FallingState)));
         rows.Add(Built(217, typeof(CreatureDeathRules), nameof(CreatureDeathRules.DyingState)));
         rows.Add(Built(218, typeof(CombatStates), nameof(CombatStates.Frozen)));
-        rows.Add(Unbuilt(219, "not read"));
-        rows.Add(Unbuilt(220, "partly read in traps.md; not built"));
+        rows.Add(Unreachable(219, "STRONGLY INFERRED: no entry by any scan; its handler 0x00481970 walks to the tile in creature +0x439: room-return-states.md §8"));
+        rows.Add(Unreachable(220, "entered only by 206 (0x004590DF, 0x00459115), which nothing reaches (Q455): room-return-states.md §8"));
         rows.Add(Built(221, typeof(Combat.ThreatFleeRules), nameof(Combat.ThreatFleeRules.FledState)));
         rows.Add(Built(222, typeof(HeroJobRules), nameof(HeroJobRules.FollowingState)));
         rows.Add(Built(223, typeof(TunnelRules), nameof(TunnelRules.AdvancingState)));
@@ -254,10 +254,10 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(238, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
         rows.Add(Built(239, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
         rows.Add(Built(240, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
-        rows.Add(Unbuilt(241, "its handler 0x004B4C20 returns 1 (state-categories.md §7.1); nothing in src/ enters it"));
+        rows.Add(Unreachable(241, "STRONGLY INFERRED: no entry by any scan; its handler 0x004B4C20 only returns 1: room-return-states.md §8"));
         rows.Add(Built(242, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
-        rows.Add(Unbuilt(243, "not read"));
-        rows.Add(Unbuilt(244, "not read"));
+        rows.Add(Unbuilt(243, "Q1963: entered on lava without CanWalkOnLava (0x004898AB); its handler 0x004819E0 walks to the nearest tile off the lava, resuming 244"));
+        rows.Add(Unbuilt(244, "Q1963: 243's walk resumes it (0x00481C50); its handler 0x00481C90 returns to 243 while still on lava, else idles"));
         rows.Add(Unreachable(245, "no entry by the call, raw byte, +0xDF or room-table scans: room-return-states.md §6"));
         rows.Add(Built(246, typeof(PossessionRules), nameof(PossessionRules.Follow)));
         rows.Add(Built(247, typeof(PossessionCarryRules), nameof(PossessionCarryRules.CarriedState)));
@@ -266,7 +266,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(250, typeof(DropLandingRules), nameof(DropLandingRules.StandingState)));
         rows.Add(Built(251, typeof(CombatStates), nameof(CombatStates.RespondingToThreat)));
         rows.Add(Built(252, typeof(CombatStates), nameof(CombatStates.StandingDown)));
-        rows.Add(Unbuilt(253, "Q411: its handler 0x00484940 returns 0 (hero-party-walk.md); its entry is not read"));
+        rows.Add(Unreachable(253, "Q411 (STRONGLY INFERRED): no entry by any scan; its handler 0x00484940 only returns 0: room-return-states.md §8"));
         rows.Add(Built(254, typeof(CombatStates), nameof(CombatStates.ReportingDanger)));
         rows.Add(Built(255, typeof(CombatStates), nameof(CombatStates.Stunned)));
         rows.Add(Built(256, typeof(StatusEffectRules), nameof(StatusEffectRules.StunInto)));
@@ -274,14 +274,14 @@ public static partial class CreatureStateCoverage
         rows.Add(Unreachable(258, "set only by the Horned Reaper's proximity scan 0x0048FA70 (0x0048FBBA), whose gate +0x4C3 >= now + 20 never passes: room-return-states.md §7"));
         rows.Add(Built(259, typeof(CombatStates), nameof(CombatStates.AtTheBody)));
         rows.Add(Built(260, typeof(CombatStates), nameof(CombatStates.Celebrating)));
-        rows.Add(Unbuilt(261, "partly read in travel-states.md 2.4; not built"));
+        rows.Add(Unreachable(261, "STRONGLY INFERRED: only its own handler 0x00461860 names it (0x004618BF); possession enters 246: room-return-states.md §8"));
         rows.Add(Unreachable(262, "set only by the Horned Reaper's proximity scan 0x0048FA70 (0x0048FC8D), whose gate +0x4C3 >= now + 20 never passes: room-return-states.md §7"));
         rows.Add(Built(263, typeof(TremorRules), nameof(TremorRules.WaitingState)));
         rows.Add(Built(264, typeof(TremorRules), nameof(TremorRules.GettingUpState)));
-        rows.Add(Unbuilt(265, "partly read in imp-task-objects-and-walks.md 3, steering-behaviours.md; not built"));
-        rows.Add(Unbuilt(266, "read in room-pillar-obstacles.md; not built"));
+        rows.Add(Unreachable(265, "STRONGLY INFERRED: no entry by any scan; its handler 0x004769D0 moves the body by its own velocity: room-return-states.md §8"));
+        rows.Add(Unbuilt(266, "Q372: a withdrawing hero walks to a hero gate into it (0x0046175F, 0x00461776); recuperates until full health (room-pillar-obstacles.md)"));
         rows.Add(Built(267, typeof(RoomAttackRules), nameof(RoomAttackRules.DestroyRoomTile)));
-        rows.Add(Unbuilt(268, "its handler 0x00458680 waits out an action, then idles; no SetState or walk pushes 0x10C (room-health.md §5); +0xDF stores and room tables unscanned"));
+        rows.Add(Unreachable(268, "STRONGLY INFERRED: no entry by any scan; its handler 0x00458680 waits out an action: room-return-states.md §8"));
         rows.Add(Built(269, typeof(PartyArrivalRules), nameof(PartyArrivalRules.WaitingState)));
         rows.Add(Built(270, typeof(FinaleRules), nameof(FinaleRules.Celebrate))); // its handler 0x004B4C20 returns 1
         rows.Add(Built(271, typeof(RebellionRules), nameof(RebellionRules.WaitingState)));

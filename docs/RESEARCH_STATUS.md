@@ -58,7 +58,7 @@ above, at hash 587, with later counts where marked:
   record carries a `verified:` stamp (ADR-0833). Of the 1,826 BUILT and PARTIAL records, 39 do: 5 ok, 27 not-ok, 7 stale
   (the pilot of 2026-12-16 stamped 50; a stamp is removed when the code its record mirrors changes and is set again by a later check; [verification plan §8](VERIFICATION_SWEEP_PLAN.md#8-the-deep-check-and-the-verified-stamp-pilot-of-2026-12-16)).
   `dk2tools kb verified` prints the counts.
-- **Creature states:** 219 of 281 built, 38 unreachable in DK2, 24 unbuilt. **Creature
+- **Creature states:** 224 of 281 built, 51 unreachable in DK2, 6 unbuilt. **Creature
   actions:** 62 of 81 built, 5 unreachable, 14 never begun by any state.
 - **Research notes (2026-12-16):** 178 of 369 name the code that implements them, 191 are research only.
 - **Open questions:** 855 rows to Q919 when counted (863 rows to Q927 on 2026-12-13). About 560 are answered, built, withdrawn or cut.
