@@ -10,8 +10,8 @@ namespace DK2.Tools;
 /// to the tile index it lay on, since piles are interchangeable and our mining makes its
 /// own; the replay picks up whichever of our piles is on that tile. <see cref="DoorTile"/> maps a
 /// door to its tile packed as the packets pack tiles (x | y &lt;&lt; 16), since ours names doors
-/// by tile (<see cref="DK2.Simulation.Commands.LockDoorCommand"/>).</summary>
-/// <summary>What an original slot is mapped to. <see cref="RoomTile"/> is a packed tile, as <see cref="DoorTile"/> is: the tile
+/// by tile (<see cref="DK2.Simulation.Commands.LockDoorCommand"/>).
+/// <see cref="RoomTile"/> is a packed tile, as <see cref="DoorTile"/> is: the tile
 /// of a Casino lever or a Prison Door Bar, or any tile of a Prison named by its room slot.</summary>
 public enum PacketEntityKind { Creature, Object, GoldTile, DoorTile, Trap, RoomTile }
 

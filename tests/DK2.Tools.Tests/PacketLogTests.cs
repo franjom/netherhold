@@ -475,6 +475,8 @@ public sealed class PacketLogTests
     [InlineData(1u)]
     [InlineData(3u)]
     [InlineData(5u)]
+    [InlineData((uint)KeeperSpellRules.Inferno)]
+    [InlineData((uint)TremorRules.SpellId)]
     [InlineData(13u)]
     [InlineData(14u)]
     public void APlaceCastKeepsItsSpellAndPoint_AndAFlaggedOneStops(uint spell)
@@ -549,26 +551,40 @@ public sealed class PacketLogTests
         Assert.Equal(new DeveloperCheatCommand(3, cheat), Assert.Single(Packet((1, 2, 3, kind)).At(1, new PacketEntityMap()).All));
     }
 
-    /// <summary>The no-op handler (32, 44), the two game speed actions (45, 46) and the quick save (100).</summary>
+    /// <summary>The no-op handler (32, 44), the quick save (100), and a game speed action that leaves the speed at 4:
+    /// 45 adds its dword, 46 stores one from 4 to 15 and ignores the rest.</summary>
     [Theory]
-    [InlineData(32u)]
-    [InlineData(44u)]
-    [InlineData(45u)]
-    [InlineData(46u)]
-    [InlineData(100u)]
-    public void AnActionThatChangesNoTurnIsSkipped(uint kind)
+    [InlineData(32u, 5u)]
+    [InlineData(44u, 5u)]
+    [InlineData(100u, 5u)]
+    [InlineData(45u, 0u)]
+    [InlineData(46u, 3u)]
+    [InlineData(46u, 4u)]
+    [InlineData(46u, 16u)]
+    public void AnActionThatChangesNoTurnIsSkipped(uint kind, uint first)
     {
-        Assert.Empty(Packet((5, 6, 7, kind)).At(1, new PacketEntityMap()).All);
+        Assert.Empty(Packet((first, 6, 7, kind)).At(1, new PacketEntityMap()).All);
     }
 
-    /// <summary>Every other handled id of game-actions.md section 4 stops the replay and says why.</summary>
+    /// <summary>DK2's turns read the game speed (0x004D62A2, 0x004E070A) and ours is fixed, so a change stops.</summary>
+    [Theory]
+    [InlineData(45u, 1u)]
+    [InlineData(45u, 0xFFFFFFFFu)]
+    [InlineData(46u, 5u)]
+    [InlineData(46u, 15u)]
+    public void AGameSpeedChangeStops(uint kind, uint first)
+    {
+        Assert.Throws<InvalidDataException>(() => Packet((first, 6, 7, kind)).At(1, new PacketEntityMap()));
+    }
+
+    /// <summary>The ids of game-actions.md section 4.1 that stop the replay say why.</summary>
     [Fact]
     public void AnUndecodedActionStopsWithItsReason()
     {
-        uint[] undecoded = [1, 20, 33, 37, 42, 43, 58, 60, 67, 68, 69, 70, 71, 72, 77, 78, 80, 81, 84, 85, 101, 102, 118, 121, 125, 130];
+        uint[] undecoded = [1, 20, 33, 37, 42, 43, 45, 46, 58, 60, 67, 68, 69, 70, 71, 72, 77, 78, 80, 81, 84, 85, 101, 102, 118, 121, 125, 130];
         Assert.Equal(undecoded, Enumerable.Range(0, 256).Select(id => (uint)id).Where(id => PacketLog.WhyNotDecoded(id) is not null));
         Assert.All(undecoded, kind => Assert.Contains(PacketLog.WhyNotDecoded(kind)!,
-            Assert.Throws<InvalidDataException>(() => Packet((1, 2, 3, kind)).At(1, new PacketEntityMap())).Message));
+            Assert.Throws<InvalidDataException>(() => Packet((5, 2, 3, kind)).At(1, new PacketEntityMap())).Message));
         Assert.Contains("no handler", Assert.Throws<InvalidDataException>(() => Packet((1, 2, 3, 200)).At(1, new PacketEntityMap())).Message);
     }
 

@@ -402,14 +402,15 @@ public sealed class PacketLog
                     // The possessed creature opens a Prison (0x00514420): the room's slot in the word at +0x0.
                     commands.Add(new OpenPossessedPrisonCommand(player, RoomTile(a.First)));
                     break;
-                // Nothing to replay: 32 and 44 share a handler that only returns 1 (0x005172B0), 45 and 46 change
-                // how many turns run in a second (0x005127B0, 0x00512800) and not what a turn does, and 100
-                // writes the quick save (0x00513850).
+                // Nothing to replay: 32 and 44 share a handler that only returns 1 (0x005172B0), and 100 writes the
+                // quick save (0x00513850). 45 steps the game speed (0x005127B0) and 46 sets it (0x00512800), which
+                // turn logic reads (the Casino's timer 0x004D62A2, the Lair finder 0x004E070A); ours is fixed at 4,
+                // so only a change that leaves it there is skipped. 46 stores nothing outside 4 to 15.
                 case 32:
                 case 44:
-                case 45:
-                case 46:
                 case 100:
+                case 45 when a.First == 0:
+                case 46 when a.First is <= SimulationTiming.TicksPerSecond or > 15:
                     break;
                 // Not replayed. 75 reveals the map on the issuing machine only, and 92 is the
                 // window losing or regaining focus. 134 does change state, but only after the
@@ -445,12 +446,13 @@ public sealed class PacketLog
         return action switch
         {
             1 => "it leaves the game",
-            20 => "it sets a player flag whose readers are not identified",
+            20 => "no command stores the possession view choice",
             33 => "no command makes the possessed creature run or walk (Q1777)",
             37 => "no command recruits a follower in possession",
+            45 or 46 => "it changes the turns in a second, which some of DK2's timers read and ours fix at 4",
             42 => "no command tags a gold vein",
             43 => "no command sets a tile's terrain",
-            58 => "no command picks up several creatures at once",
+            58 => "nothing in DK2 was found to send it, so its six slots are not decoded",
             60 => "no command lifts a body",
             67 or 68 or 69 or 70 or 71 or 72 => "the cheat exists only as part of action 66",
             77 or 78 or 80 or 81 or 84 or 85 => "no command carries out the cheat",

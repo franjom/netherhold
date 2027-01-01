@@ -162,11 +162,14 @@ View actions (4, 6, 15, 17, `0x73`, `0x74`, `0x84` and 30 more) have no entry he
 handles them from its own table at `0x0066CE30` ([campaign-win-sequence.md](campaign-win-sequence.md) §4).
 ## 4.1 What a replay does with each id
 
-`PacketLog.At` turns a recorded packet into our command. An id that changes no turn is skipped; any
-other id stops the replay with its reason (`PacketLog.WhyNotDecoded`). Slots for 113, 124 and 136 come
+`PacketLog.At` turns a recorded packet into our command. The ids it does not take stop the replay
+with their reason (`PacketLog.WhyNotDecoded`). Slots for 113, 124 and 136 come
 from the entity map as `RoomTile`, a packed tile.
 
-- **Skipped:** 32 and 44 (no-op), 36, 45 and 46 (game speed), 75, 92, 100 (quick save), 134.
+- **Skipped:** 32, 36 and 44 (no-op), 75 (§3.1), 92 (window focus), 100 (quick save), and 134, which
+  does change state but only after the level's result.
+- **45 and 46, game speed:** skipped when they leave the speed at 4, else they stop. DK2's turns read the speed
+  (the Casino's timer `0x004D62A2`, the Lair finder `0x004E070A`); ours is fixed at 4.
 - **54 in part:** an unflagged cast of Create Imp or of a spell `ExecutesAtPlace` names. A flagged cast stops, because
   `CastAtPlace` refuses one.
 - **Stops, no command of ours:** 20, 33 (Q1777), 37, 42, 43, 58, 60, 118 (Q1889), 121 (Q2444).
