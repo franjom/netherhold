@@ -314,7 +314,7 @@ public class HandTests
     }
 
     [Fact]
-    public void TheSlapBonusRunsOutAfterTwentyFiveGameSecondsAndNotSooner()
+    public void TheSlapBonusLastsNinetyNineTurnsTheSlapsOwnIncluded()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -324,7 +324,8 @@ public class HandTests
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, imp.Id)));
 
-        for (int i = 0; i < EfficiencyRules.SlapBonusTicks - 1; i++)
+        // The creature's update counts the 100 before it reads it (0x0048E236, 0x004895A0), the slap's turn too.
+        for (int i = 0; i < EfficiencyRules.SlapBonusTicks - 2; i++)
         {
             sim.Tick();
         }

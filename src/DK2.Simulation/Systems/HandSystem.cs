@@ -65,10 +65,6 @@ public sealed class HandSystem : ISimulationSystem
 
     public void Execute(SimulationContext context)
     {
-        // The clocks first, then the keeper. A slap sets WorkFasterTicks to its
-        // full length and must not be shortened by the same tick's decrement -
-        // the original decrements in its creature update and slaps from the
-        // input path, so its two never meet on one tick either.
         Tend(context);
 
         // Last turn's drops land in their own update, as 76's handler (0x0046EAB0) runs in the
@@ -1424,8 +1420,7 @@ public sealed class HandSystem : ISimulationSystem
     // ------------------------------------------------------------------ clocks
 
     /// <summary>
-    /// The two clocks the hand starts: a slap's raised Efficiency running out,
-    /// and a creature held too long minding it.
+    /// The clock the hand starts: a creature held too long minding it.
     /// </summary>
     private static void Tend(SimulationContext context)
     {
@@ -1433,11 +1428,6 @@ public sealed class HandSystem : ISimulationSystem
 
         foreach (CreatureState creature in world.Creatures)
         {
-            if (creature.WorkFasterTicks > 0)
-            {
-                creature.WorkFasterTicks--;
-            }
-
             if (!HandRules.AngerDueThisTick(creature, context.Tick))
             {
                 continue;

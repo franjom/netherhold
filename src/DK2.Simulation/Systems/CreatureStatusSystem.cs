@@ -10,7 +10,7 @@ namespace DK2.Simulation.Systems;
 
 /// <summary>The timed-effects update (docs/research/creature-status-effects.md §1, <c>0x0048E160</c>),
 /// once a tick for every creature and skipped whole for an <c>IsHorny</c> definition: each status
-/// word steps down while nonzero; the frozen state ends idle when its word is spent, the speed
+/// word steps down while nonzero; the speed
 /// effect puts the walk back, poison bleeds its amount a tick while the creature is not frozen, and a
 /// spent chicken timer sends the creature to idle whatever it is doing. The
 /// stun is a state with its own clock (§2, state 255) and counts here too.</summary>
@@ -27,7 +27,7 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
         }
     }
 
-    /// <summary>The handlers of 255, 256 and 257. They are state handlers, so in the creature's update
+    /// <summary>The handlers of 218, 255, 256 and 257. They are state handlers, so in the creature's update
     /// they follow its fight scan (<c>0x00488930</c>): the turn 255 ends has no scan, and a scan that
     /// engages a creature in 257 comes before its get-up step.</summary>
     public ICreatureUpdateStep Recovery { get; } = new RecoveryStep();
@@ -66,6 +66,18 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
             if (creature.Dk2StateId is CreatureDeathRules.FallingState or CreatureDeathRules.DyingState)
             {
                 DyingStateRules.Update(context, creature);
+                return;
+            }
+            // 218 (0x00481950): state 1 once the count is spent, and returns 0, so idle's own handler is the next turn's.
+            if (creature.Activity == CreatureActivity.Frozen)
+            {
+                if (creature.FrozenTicks == 0)
+                {
+                    Combat.CombatStates.Idle(context.Hooks, creature);
+                    context.DispatchEndedThisTick.Add(creature);
+                    context.Emit(SystemName, "thawed", $"creature={creature.Id}");
+                }
+
                 return;
             }
             // 71, which 257's tail sets: its handler is a later turn's (0x00459180).
@@ -172,6 +184,12 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
             return;
         }
 
+        // A slap's bonus counts here (0x0048E236), before anything reads it this turn: 100 set, 99 turns worked (Q1809).
+        if (creature.WorkFasterTicks > 0)
+        {
+            creature.WorkFasterTicks--;
+        }
+
         if (creature.ArmourTicks > 0)
         {
             creature.ArmourTicks--;
@@ -192,20 +210,12 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
             creature.TurncoatTicks--;
         }
 
-        if (creature.FrozenTicks > 0 && --creature.FrozenTicks == 0)
+        // The arm is picked on the freeze count before it steps down, so the thaw's turn has no poison
+        // (0x0048E296, 0x0048E332). State 218's own handler thaws it, later in this update.
+        bool frozen = StatusEffectRules.IsFrozen(creature);
+        if (frozen && --creature.FrozenTicks == 0)
         {
             creature.NotifyPossessionColour(PossessionColourEvent.Thawed);
-        }
-
-        if (creature.ChickenTicks > 0 && --creature.ChickenTicks == 0)
-        {
-            ChickenRules.TimerEnded(context, creature);
-        }
-
-        if (creature.Activity == CreatureActivity.Frozen && creature.FrozenTicks == 0)
-        {
-            Combat.CombatStates.Idle(context.Hooks, creature);
-            context.Emit(SystemName, "thawed", $"creature={creature.Id}");
         }
 
         if (creature.SpeedEffectTicks > 0 && --creature.SpeedEffectTicks == 0)
@@ -214,7 +224,7 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
             context.Emit(SystemName, "speed_restored", $"creature={creature.Id}");
         }
 
-        if (creature.PoisonTicks > 0 && !StatusEffectRules.IsFrozen(creature))
+        if (creature.PoisonTicks > 0 && !frozen)
         {
             creature.PoisonTicks--;
             if (!CreatureDeathRules.IsDown(creature))
@@ -222,6 +232,12 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
                 int landed = StatusEffectRules.Hurt(world, database, definition, creature, creature.PoisonAmount, creature.PoisonOwner); // 0x0048E35F: +0x461
                 context.Emit(SystemName, "poison_tick", $"creature={creature.Id} landed={landed} health={creature.Health} left={creature.PoisonTicks}");
             }
+        }
+
+        // After the poison's damage (0x0048E35F, 0x0048E43F).
+        if (creature.ChickenTicks > 0 && --creature.ChickenTicks == 0)
+        {
+            ChickenRules.TimerEnded(context, creature);
         }
 
         PossessionAbilityRules.UpdateFear(context, creature);

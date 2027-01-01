@@ -19,6 +19,7 @@ public class CreatureStatusEffectTests
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Rival = PlayerIds.FirstKeeper + 1;
     private const byte ReaperCreatureId = 50;
+    private const int FrozenState = 218;
 
     [Fact]
     public void AFreezeStandsItsTargetForFortyTicks_AtFiveQuartersDamage_AndNoFight()
@@ -402,6 +403,63 @@ public class CreatureStatusEffectTests
         Assert.Equal(0, frozen.PoisonTicks);
         // Ten ticks at 100 once thawed — the poison's ticks do not run down while frozen.
         Assert.Equal(500, frozen.Health);
+    }
+
+    /// <summary>State 218's handler (<c>0x00481950</c>) sets state 1 late in the update and ends the turn: the fight
+    /// scan of that turn still finds it frozen, and idle's own work waits for the next.</summary>
+    [Fact]
+    public void AThawedCreatureStandsIdleForTheTurnItThaws()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState goblin = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 8, 10);
+        CreatureState enemy = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Keeper, 9, 10);
+        enemy.FrozenTicks = 1000;
+        StatePlacement.Place(enemy, FrozenState);
+        goblin.FrozenTicks = 2;
+        StatePlacement.Place(goblin, FrozenState);
+        var sim = new GameSimulation(db, world, seed: 42, SimulationSystems.Default());
+
+        sim.Run(1);
+        Assert.Equal(FrozenState, goblin.Dk2StateId);
+        sim.Run(1);
+        Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
+        sim.Run(8);
+        Assert.Equal(enemy.Id, goblin.FightTargetId);
+    }
+
+    /// <summary>The freeze count picks the arm before it steps down (<c>0x0048E296</c>, <c>0x0048E332</c>).</summary>
+    [Fact]
+    public void TheTurnAFreezeRunsOutHasNoPoison()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState goblin = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 8, 10);
+        goblin.FrozenTicks = 1;
+        StatePlacement.Place(goblin, FrozenState);
+        (goblin.PoisonTicks, goblin.PoisonAmount, goblin.PoisonOwner) = (3, 100, Keeper);
+        GameSimulation sim = Sim(db, world);
+
+        sim.Run(1);
+        Assert.Equal((0, 3, 1500), (goblin.FrozenTicks, goblin.PoisonTicks, goblin.Health));
+        sim.Run(1);
+        Assert.Equal((2, 1400), (goblin.PoisonTicks, goblin.Health));
+    }
+
+    /// <summary>Poison's damage comes before the chicken timer's end (<c>0x0048E35F</c>, <c>0x0048E43F</c>).</summary>
+    [Fact]
+    public void PoisonHurtsBeforeAChickenTurnsBack()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState goblin = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 8, 10);
+        goblin.ChickenTicks = 1;
+        (goblin.PoisonTicks, goblin.PoisonAmount, goblin.PoisonOwner) = (3, 100, Keeper);
+        GameSimulation sim = Sim(db, world);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Run(1);
+
+        Assert.Equal(["poison_tick", "unchickened"],
+            sink.Events.Where(e => e.Kind is "poison_tick" or "unchickened").Select(e => e.Kind));
     }
 
     [Fact]
