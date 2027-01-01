@@ -218,22 +218,10 @@ public struct TileState
     /// entry whose tile can no longer be dug (<c>0x00469AF0</c>). ADR-0305.</summary>
     public PlayerMask DigTaskOutlivesWallFor;
 
-    /// <summary>
-    /// Health owed to this tile that was too small to apply, carried between
-    /// applications; always smaller in magnitude than
-    /// <summary>
-    /// Ticks left before this tile burns away, or 0 when nothing is burning.
-    /// <para>A wooden bridge over lava does not last
-    /// (<c>WoodBridgeLifeOnLavaSeconds</c> = 30) and <b>the clock starts when the
-    /// bridge is built</b> — not when a creature steps on it, and not as damage to
-    /// the tile's health. CONFIRMED (owner, 2026-09-03; Q67).</para>
-    /// <para>A separate countdown rather than health decay, because health is what
-    /// a rival attacking the bridge reduces and a bridge over water has the same
-    /// 2000 health and never burns. Set by <see cref="RoomRules.Place"/>, spent by
-    /// <see cref="Systems.BridgeBurnSystem"/>, and reset to zero the moment the
-    /// tile stops being that bridge, however it stops.</para>
-    /// </summary>
-    public int BurnTicksRemaining;
+    /// <summary>How far this Wooden Bridge tile over lava has burnt, 0 to <see cref="BridgeRules.BurntStage"/>: the low
+    /// bits <c>1</c>-<c>4</c> of DK2's tile byte <c>+0xB</c>. <see cref="Systems.BridgeBurnStep"/> moves it up; 0 again
+    /// whenever a room takes the tile in (<c>0x004507B5</c>), and when the tile stops being a bridge.</summary>
+    public byte BurnStage;
 
     /// <summary>
     /// Ticks this portal has waited since it last produced a creature, or 0 on every
@@ -479,7 +467,7 @@ public struct TileState
         hash.Add(FreshlyDug ? (byte)1 : (byte)0);
         hash.Add(DigTaskOutlivesWallFor.Bits);
         hash.Add(TagOrder);
-        hash.Add(BurnTicksRemaining);
+        hash.Add(BurnStage);
         hash.Add(EntranceIdleTicks);
         hash.Add(EntranceCreaturesGenerated);
         hash.Add(HatcheryLastGeneratedTick);

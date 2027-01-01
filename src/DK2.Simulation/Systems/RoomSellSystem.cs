@@ -163,21 +163,8 @@ public sealed class RoomSellSystem : ISimulationSystem
         // record names (CONFIRMED, Q64; BridgeRules), so it is counted and reported.
         bool bridge = BridgeRules.IsBridge(room);
 
-        // A Graveyard sold even in part is rebuilt with its tally at 0 (Q321).
-        if (room.TypeId == RoomTypeId.Graveyard
-            && RoomIndex.RoomAt(world, context.Database, index) is RoomInstance graveyard)
-        {
-            GraveyardRules.Forget(world, graveyard);
-        }
-
         // Unmake first, then bank: the other order would let a refund land on the tile being sold.
-        byte terrainBefore = tile.TerrainId, ownerBefore = tile.OwnerPlayerId;
-        int displaced = RoomRules.Unmake(context.World, context.Database, ref tile);
-        SlabChain.Changed(world, context.Database, index, terrainBefore, ownerBefore, context.Rng, context);
-
-        // The store's contents stay where the store was, as a pile on the floor of that very tile
-        // (gold-on-the-floor.md section 4), dropped before the refund is banked.
-        FloorGold.Drop(world, context.Database, index, displaced);
+        int displaced = Unmake(context, index, room);
 
         // 0x004C5EB8 pays it through Player_ChangeGold with flag 0 and the sold tile, so it is the room
         // transaction: even shares over the keeper's Treasuries and Heart in list order, and what none takes
@@ -203,6 +190,26 @@ public sealed class RoomSellSystem : ISimulationSystem
         ThingSoundRules.RequestTile(context, SystemName, room.TerrainId, index, ThingSoundEvent.RoomTileSold,
             height: 0x1000, SoundSourceKind.Room);
         return new TileSale(RoomSale.Allowed, banked, refund - banked, displaced, bridge);
+    }
+
+    /// <summary><c>0x004C5DB0</c> without the pay flag, as far as the two sales share it: the tile leaves its room
+    /// and the store's contents stay where the store was, as a pile on that very tile (gold-on-the-floor.md section 4).</summary>
+    internal static int Unmake(SimulationContext context, int index, RoomDef room)
+    {
+        WorldState world = context.World;
+        // A Graveyard sold even in part is rebuilt with its tally at 0 (Q321).
+        if (room.TypeId == RoomTypeId.Graveyard
+            && RoomIndex.RoomAt(world, context.Database, index) is RoomInstance graveyard)
+        {
+            GraveyardRules.Forget(world, graveyard);
+        }
+
+        ref TileState tile = ref world.TileAtIndex(index);
+        byte terrainBefore = tile.TerrainId, ownerBefore = tile.OwnerPlayerId;
+        int displaced = RoomRules.Unmake(world, context.Database, ref tile);
+        SlabChain.Changed(world, context.Database, index, terrainBefore, ownerBefore, context.Rng, context);
+        FloorGold.Drop(world, context.Database, index, displaced);
+        return displaced;
     }
 
     private static void Apply(SimulationContext context, SellRoomCommand command)

@@ -930,7 +930,7 @@ public static class TileWorkRules
         // out by taking the tile would reward the claim (Q67, Q68).
         if (terrainChanged)
         {
-            tile.BurnTicksRemaining = 0;
+            tile.BurnStage = 0;
         }
 
         if (!next.IsTaggable)

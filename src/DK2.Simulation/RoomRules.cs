@@ -304,10 +304,6 @@ public static class RoomRules
         if (BridgeRules.IsBridge(room) && (covered.IsWater || covered.IsLava))
         {
             tile.Flags = BridgeRules.MarkerFor(covered);
-
-            // And a wooden one over lava starts burning the moment it is laid
-            // (Q67, CONFIRMED: the clock starts at build).
-            tile.BurnTicksRemaining = BridgeRules.LifetimeTicks(database, room, covered);
         }
 
         // Standalone tile bookkeeping for GainPerSecond; world income uses the running
@@ -455,7 +451,7 @@ public static class RoomRules
 
         tile.TerrainId = revertsTo;
         tile.Health = next.StartingHealth;
-        tile.BurnTicksRemaining = 0;
+        tile.BurnStage = 0;
         tile.RoomRuined = false;
         tile.HeartPortalGemCreated = false;
         if (!next.IsTaggable)

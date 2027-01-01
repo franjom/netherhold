@@ -140,7 +140,7 @@ public class ManaTests
         ref TileState tile = ref run.World.Tile(5, 5);
         ManaRules.SetTerrain(run.World, db, ref tile, Dk2TerrainFixture.Lava);
         RoomRules.Place(run.World, db, ref tile, db.Room(RoomTypeId.WoodenBridge), Keeper);
-        tile.BurnTicksRemaining = 1;
+        tile.BurnStage = BridgeRules.BurntStage;
         Assert.Equal(10, run.World.Player(Keeper).TerrainManaGainPerSecond);
         run.Sim.Run(1);
         Assert.Equal(Dk2TerrainFixture.Lava, tile.TerrainId);

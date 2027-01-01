@@ -438,6 +438,7 @@ public static class SlabChain
         {
             world.TileAtIndex(tile).RoomRuined = false;
             world.TileAtIndex(tile).HeartPortalGemCreated = false;
+            world.TileAtIndex(tile).BurnStage = 0;   // each is set as a room tile again (0x004507B5)
         }
 
         // The share is taken of the room as it was, the leaving tile still counted (0x004ED54F).

@@ -51,25 +51,14 @@ public static class BridgeRules
         return covered.IsLava ? SpansLava : SpansWater;
     }
 
-    /// <summary>How long a bridge laid on this terrain lasts, in ticks, or 0 for ever. A wooden
-    /// bridge over lava burns away after <c>WoodBridgeLifeOnLavaSeconds</c> (30), and the clock
-    /// starts when the bridge is built — not when a creature steps on it, and not as tile damage.
-    /// CONFIRMED (owner, 2026-09-03); a stone bridge lasts for ever. The one rule here that names
-    /// a room type, because DK2's variable does: Wooden and Stone Bridge carry identical flags (0x30000034) and health and neither carries <see cref="TerrainFlags.Decay"/>.</summary>
-    public static int LifetimeTicks(GameDatabase database, RoomDef room, TerrainDef covered)
+    /// <summary>The stage at which a burning tile is taken away: the eighth step (<c>0x004D6079</c>) writes 9 at once.</summary>
+    public const byte BurntStage = 9;
+
+    /// <summary>Whether this tile burns: a Wooden Bridge's over lava (room type 8's tick, tile word <c>+8</c> bit
+    /// <c>0x1000</c>). A stone bridge lasts for ever, and so does a wooden one over water.</summary>
+    public static bool Burns(RoomDef room, in TileState tile)
     {
-        if (!covered.IsLava)
-        {
-            return 0;
-        }
-
-        if (room.TypeId != RoomTypeId.WoodenBridge)
-        {
-            return 0;
-        }
-
-        return SimulationTiming.TicksFromSeconds(
-            database[VariableTypeId.WoodBridgeLifeOnLavaSeconds]);
+        return room.TypeId == RoomTypeId.WoodenBridge && tile.Flags == SpansLava;
     }
 
     /// <summary>What a tile becomes when whatever is on it is taken away — a bridge back to its

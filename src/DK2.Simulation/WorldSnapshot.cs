@@ -276,7 +276,7 @@ public static class WorldSnapshot
             w.Write(t.StoreGoldHeading ?? ushort.MaxValue);
             w.Write(t.StoreGoldLinkOrder);
             w.Write(t.StoreGoldTag.Value);
-            w.Write(t.BurnTicksRemaining);
+            w.Write(t.BurnStage);
             w.Write(t.EntranceIdleTicks);
             w.Write(t.EntranceCreaturesGenerated);
             w.Write(t.HatcheryLastGeneratedTick);
@@ -1456,7 +1456,7 @@ public static class WorldSnapshot
                 StoreGoldHeading = r.ReadUInt16() is ushort heading && heading != ushort.MaxValue ? heading : null,
                 StoreGoldLinkOrder = r.ReadInt32(),
                 StoreGoldTag = ReadNativeTag(r),
-                BurnTicksRemaining = r.ReadInt32(),
+                BurnStage = r.ReadByte(),
                 EntranceIdleTicks = r.ReadInt32(),
                 EntranceCreaturesGenerated = r.ReadInt32(),
                 HatcheryLastGeneratedTick = r.ReadInt64(),

@@ -5,6 +5,7 @@
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -295,92 +296,163 @@ public class BridgeTests
 
     // ---- burning (Q67) ---------------------------------------------------
 
-    /// <summary>
-    /// <b>A wooden bridge over lava burns away</b>, and the clock starts when it
-    /// is built — CONFIRMED (owner, 2026-09-03). It is the start-at-build detail
-    /// that made this implementable: the variable's name fits three readings and
-    /// only an observation picks one.
-    /// </summary>
+    /// <summary>Every 20 turns, on the turn its room's id picks (<c>0x004D5FC8</c>-<c>0x004D5FE4</c>), a Wooden
+    /// Bridge over lava burns one stage further, and at the eighth step it is gone.</summary>
     [Fact]
-    public void AWoodenBridgeOverLavaBurnsAwayAfterTheTimeTheDataGives()
+    public void AWoodenBridgeOverLavaIsGoneAtItsEighthStep()
     {
-        GameDatabase database = Dk2TerrainFixture.Database();
         var span = new TilePos(6, 6);
         Run run = Start(Dk2TerrainFixture.Lava, span);
         GiveHeart(run, new TilePos(1, 1), 1000);
 
         run.Tick(BuildRoomCommand.At(Keeper, BridgeId, span));
+        int id = run.World.Tile(span).RoomTag.Value;
+        Assert.NotEqual(0, id);
 
-        int life = SimulationTiming.TicksFromSeconds(
-            database[VariableTypeId.WoodBridgeLifeOnLavaSeconds]);
-        Assert.True(life > 1);
-
-        // Still there just before the clock runs out...
-        for (int i = 0; i < life - 2; i++)
+        int steps = (1 + id) % 20 == 0 ? 1 : 0;   // the building turn itself can be a step
+        for (int turn = 2; steps < 8; turn++)
         {
+            Assert.Equal(Dk2TerrainFixture.WoodenBridgeTerrain, run.World.Tile(span).TerrainId);
+            Assert.Equal(steps, run.World.Tile(span).BurnStage);
             run.Tick();
+            steps += (turn + id) % 20 == 0 ? 1 : 0;
         }
 
-        Assert.Equal(Dk2TerrainFixture.WoodenBridgeTerrain, run.World.Tile(span).TerrainId);
-
-        // ...and gone, back to the lava it spanned, once it does.
-        run.Tick();
-        run.Tick();
         Assert.Equal(Dk2TerrainFixture.Lava, run.World.Tile(span).TerrainId);
+        Assert.Equal(0, run.World.Tile(span).BurnStage);
         // Lava cannot be owned: the neutral player has it, as Tile_SetTerrain gives it (ADR-0362).
         Assert.Equal(PlayerIds.Neutral, run.World.Tile(span).OwnerPlayerId);
         Assert.Contains(run.Of("bridge_burnt"), e => e.Detail.Contains("(6,6)"));
     }
 
+    /// <summary>The sale of a burnt tile carries pay flag 0 (<c>0x004D6187</c>), so the keeper gets nothing back.</summary>
+    [Fact]
+    public void ABurntBridgePaysNothing()
+    {
+        var span = new TilePos(6, 6);
+        Run run = Start(Dk2TerrainFixture.Lava, span);
+        GiveHeart(run, new TilePos(1, 1), 1000);
+        run.Tick(BuildRoomCommand.At(Keeper, BridgeId, span));
+        int gold = GoldStore.Total(run.World, Keeper);
+
+        TickUntilBurnt(run, span);
+
+        Assert.Equal(gold, GoldStore.Total(run.World, Keeper));
+        Assert.Empty(run.Of("gold_dropped"));
+    }
+
+    /// <summary>A tile laid later starts at stage 0 and burns with the room. The older one goes first, and its sale
+    /// rebuilds the room (<c>0x004ED7B0</c>, <c>0x004507B5</c>), which puts the other out: it lasts eight more steps
+    /// of its own. The piece takes the old id, so its steps keep their turn.</summary>
+    [Fact]
+    public void WhenOneTileBurnsAwayTheOtherStartsOver()
+    {
+        TilePos first = new(6, 6), second = new(7, 6);
+        Run run = Start(Dk2TerrainFixture.Lava, first);
+        GiveHeart(run, new TilePos(1, 1), 1000);
+        ManaRules.SetTerrain(run.World, run.Sim.Database, ref run.World.Tile(second), Dk2TerrainFixture.Lava);
+        run.Tick(BuildRoomCommand.At(Keeper, BridgeId, first));
+        while (run.World.Tile(first).BurnStage < 3)
+        {
+            run.Tick();
+        }
+
+        run.Tick(BuildRoomCommand.At(Keeper, BridgeId, second));
+        Assert.Equal(3, run.World.Tile(first).BurnStage);
+        Assert.Equal(0, run.World.Tile(second).BurnStage);
+
+        TickUntilBurnt(run, first);
+        Assert.Equal(Dk2TerrainFixture.WoodenBridgeTerrain, run.World.Tile(second).TerrainId);
+        Assert.Equal(0, run.World.Tile(second).BurnStage);
+
+        Assert.Equal(8 * 20, TickUntilBurnt(run, second));
+    }
+
+    /// <summary>Two tiles that burn out at the same step: the first of the chain goes, and its sale puts the second
+    /// out in the same turn.</summary>
+    [Fact]
+    public void OfTwoTilesBurntOutTogetherOnlyTheFirstOfTheChainGoes()
+    {
+        TilePos west = new(6, 6), east = new(7, 6);
+        Run run = Start(Dk2TerrainFixture.Lava, west);
+        GiveHeart(run, new TilePos(1, 1), 1000);
+        ManaRules.SetTerrain(run.World, run.Sim.Database, ref run.World.Tile(east), Dk2TerrainFixture.Lava);
+        run.Tick(BuildRoomCommand.At(Keeper, BridgeId, west));
+        run.Tick(BuildRoomCommand.At(Keeper, BridgeId, east));
+        RoomInstance room = RoomIndex.RoomAt(run.World, run.Sim.Database, run.World.TileIndex(west))!;
+        int[] chain = SlabChain.Order(run.World, room);
+        Assert.Equal(2, chain.Length);
+        run.World.TileAtIndex(chain[0]).BurnStage = 7;
+        run.World.TileAtIndex(chain[1]).BurnStage = 7;
+
+        TickUntilBurnt(run, run.World.TilePosition(chain[0]));
+
+        Assert.Equal(Dk2TerrainFixture.WoodenBridgeTerrain, run.World.TileAtIndex(chain[1]).TerrainId);
+        Assert.Equal(0, run.World.TileAtIndex(chain[1]).BurnStage);
+        Assert.Single(run.Of("bridge_burnt"));
+    }
+
+    /// <summary>The burnt tile asks for the room's effect at its centre, in the owner's name, and asks for none when the
+    /// definition has 0 (<c>0x004D61BB</c>).</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(77)]
+    public void ABurntTileShowsTheRoomsEffect(ushort effect)
+    {
+        GameDatabase basis = Dk2TerrainFixture.Database();
+        var db = new GameDatabase(basis.Terrain.Values,
+            basis.Rooms.Values.Select(r => r.TypeId == BridgeId ? r with { RoomEffect421Id = effect } : r),
+            basis.Creatures.Values, basis.Variables, basis.KeeperSpells.Values, objects: basis.Objects.Values);
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        var span = new TilePos(6, 6);
+        ManaRules.SetTerrain(world, db, ref world.Tile(span), Dk2TerrainFixture.Lava);
+        RoomRules.Place(world, db, ref world.Tile(span), db.Room(BridgeId), Keeper);
+        world.Tile(span).BurnStage = BridgeRules.BurntStage;
+        var sim = new GameSimulation(db, world, 3, [new RoomTickSystem([new BridgeBurnStep()])]);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Run(1);
+
+        Assert.Equal(Dk2TerrainFixture.Lava, world.Tile(span).TerrainId);
+        ViewEffectRequest[] asked = [.. sink.Events.Where(e => e.EffectRequest.HasValue).Select(e => e.EffectRequest!.Value)];
+        Assert.Equal(effect == 0 ? [] : [ViewEffectRequest.AtTileCentre(new EffectId(effect), Keeper, span, new Fp32(0))], asked);
+    }
+
+    private static int TickUntilBurnt(Run run, TilePos span)
+    {
+        for (int ticks = 1; ticks <= 200; ticks++)
+        {
+            run.Tick();
+            if (run.World.Tile(span).TerrainId == Dk2TerrainFixture.Lava)
+            {
+                return ticks;
+            }
+        }
+
+        Assert.Fail($"the bridge at {span} still stands");
+        return 0;
+    }
+
     /// <summary>
-    /// A wooden bridge over <b>water</b> lasts for ever. The variable is
-    /// <c>WoodBridgeLifeOnLava</c>Seconds, and the hazard is the whole of the
-    /// difference.
+    /// A wooden bridge over <b>water</b> lasts for ever: the hazard is the whole of the difference.
     /// </summary>
     [Fact]
     public void AWoodenBridgeOverWaterNeverBurns()
     {
-        GameDatabase database = Dk2TerrainFixture.Database();
         var span = new TilePos(6, 6);
         Run run = Start(Dk2TerrainFixture.Water, span);
         GiveHeart(run, new TilePos(1, 1), 1000);
 
         run.Tick(BuildRoomCommand.At(Keeper, BridgeId, span));
-        Assert.Equal(0, run.World.Tile(span).BurnTicksRemaining);
-
-        int life = SimulationTiming.TicksFromSeconds(
-            database[VariableTypeId.WoodBridgeLifeOnLavaSeconds]);
-        for (int i = 0; i < life * 2; i++)
+        for (int i = 0; i < 240; i++)
         {
             run.Tick();
         }
 
+        Assert.Equal(0, run.World.Tile(span).BurnStage);
         Assert.Equal(Dk2TerrainFixture.WoodenBridgeTerrain, run.World.Tile(span).TerrainId);
         Assert.Empty(run.Of("bridge_burnt"));
-    }
-
-    /// <summary>
-    /// The clock is set at build, not on the first footstep, and it is visible in
-    /// the tile the moment the bridge lands.
-    /// </summary>
-    [Fact]
-    public void TheClockIsRunningFromTheTickTheBridgeIsBuilt()
-    {
-        GameDatabase database = Dk2TerrainFixture.Database();
-        var span = new TilePos(6, 6);
-        Run run = Start(Dk2TerrainFixture.Lava, span);
-        GiveHeart(run, new TilePos(1, 1), 1000);
-
-        Assert.Equal(0, run.World.Tile(span).BurnTicksRemaining);
-
-        run.Tick(BuildRoomCommand.At(Keeper, BridgeId, span));
-
-        int life = SimulationTiming.TicksFromSeconds(
-            database[VariableTypeId.WoodBridgeLifeOnLavaSeconds]);
-
-        // Set on the build tick, and already one tick down because the burn
-        // system runs after the build system in the same tick.
-        Assert.InRange(run.World.Tile(span).BurnTicksRemaining, life - 1, life);
     }
 
     /// <summary>
@@ -395,34 +467,26 @@ public class BridgeTests
         GiveHeart(run, new TilePos(1, 1), 1000);
 
         run.Tick(BuildRoomCommand.At(Keeper, BridgeId, span));
-        Assert.True(run.World.Tile(span).BurnTicksRemaining > 0);
+        run.World.Tile(span).BurnStage = 5;
 
         run.Tick(SellRoomCommand.At(Keeper, span));
 
-        Assert.Equal(0, run.World.Tile(span).BurnTicksRemaining);
+        Assert.Equal(0, run.World.Tile(span).BurnStage);
         Assert.Equal(Dk2TerrainFixture.Lava, run.World.Tile(span).TerrainId);
     }
 
-    /// <summary>
-    /// The rule reads a variable that names the wooden bridge, so a stone bridge
-    /// over the same lava is permanent. That is the one place the bridge rules
-    /// name a room type, and DK2's own variable name is why.
-    /// </summary>
+    /// <summary>Only the Wooden Bridge's room type has the burning tick, so a stone bridge over the same lava stands
+    /// for ever, and nothing burns over water.</summary>
     [Fact]
-    public void OnlyTheWoodenBridgeBurns()
+    public void OnlyTheWoodenBridgeBurnsAndOnlyOverLava()
     {
         GameDatabase database = Dk2TerrainFixture.Database();
-        TerrainDef lava = database.TerrainById(Dk2TerrainFixture.Lava);
+        var overLava = new TileState { Flags = BridgeRules.SpansLava };
+        var overWater = new TileState { Flags = BridgeRules.SpansWater };
 
-        Assert.True(
-            BridgeRules.LifetimeTicks(database, database.Room(RoomTypeId.WoodenBridge), lava) > 0);
-        Assert.Equal(
-            0, BridgeRules.LifetimeTicks(database, database.Room(RoomTypeId.DungeonHeart), lava));
-
-        // And nothing burns over water, whichever bridge it is.
-        TerrainDef water = database.TerrainById(Dk2TerrainFixture.Water);
-        Assert.Equal(
-            0, BridgeRules.LifetimeTicks(database, database.Room(RoomTypeId.WoodenBridge), water));
+        Assert.True(BridgeRules.Burns(database.Room(RoomTypeId.WoodenBridge), overLava));
+        Assert.False(BridgeRules.Burns(database.Room(RoomTypeId.DungeonHeart), overLava));
+        Assert.False(BridgeRules.Burns(database.Room(RoomTypeId.WoodenBridge), overWater));
     }
 
     /// <summary>
@@ -451,12 +515,7 @@ public class BridgeTests
 
         // Put an imp on the bridge and let it burn out from under it.
         run.World.SpawnCreature(run.Sim.Database, Dk2TerrainFixture.ImpCreatureId, Keeper, span);
-        int life = SimulationTiming.TicksFromSeconds(
-            database[VariableTypeId.WoodBridgeLifeOnLavaSeconds]);
-        for (int i = 0; i < life + 2; i++)
-        {
-            run.Tick();
-        }
+        TickUntilBurnt(run, span);
 
         Assert.Equal(Dk2TerrainFixture.Lava, run.World.Tile(span).TerrainId);
 
@@ -546,8 +605,7 @@ public class BridgeTests
         run.Tick(BuildRoomCommand.At(Keeper, BridgeId, span));
 
         ref TileState tile = ref run.World.Tile(span);
-        int burningBefore = tile.BurnTicksRemaining;
-        Assert.True(burningBefore > 0);
+        tile.BurnStage = 5;
 
         for (int i = 0; i < 5000 && tile.OwnerPlayerId != Rival; i++)
         {
@@ -555,6 +613,6 @@ public class BridgeTests
         }
 
         Assert.Equal(Rival, tile.OwnerPlayerId);
-        Assert.Equal(burningBefore, tile.BurnTicksRemaining);
+        Assert.Equal(5, tile.BurnStage);
     }
 }

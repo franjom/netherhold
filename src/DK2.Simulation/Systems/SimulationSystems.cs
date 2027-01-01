@@ -186,9 +186,7 @@ public static class SimulationSystems
     {
         return [
         // Each worker resolved its own work in its update; this drains any other orders.
-        // Bridges burn after the work (Q67), which makes the fire final.
         new TileWorkSystem(),
-        new BridgeBurnSystem(),
     ];
     }
 
@@ -214,7 +212,9 @@ public static class SimulationSystems
             new CombatPitRoomStep(),
             new PrisonDoorStep(), // the Prison's handler: the door's auto-close (0x004E2AC0)
             new RoomBorderFlameSystem(), // the room tick's border flames (0x004E7CD0), before its health step
-            new RoomHealthSystem()), // the room tick's health step (0x004E4B00)
+            new RoomHealthSystem(), // the room tick's health step (0x004E4B00)
+            // The Wooden Bridge's handler (0x004D5FA0): last, as its sale ends the room the two steps above would tick.
+            new BridgeBurnStep()),
     ];
     }
 

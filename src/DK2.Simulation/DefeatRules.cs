@@ -130,7 +130,7 @@ public static class DefeatRules
             TerrainDef next = database.TerrainById(terrain.DestroyedTypeTerrainId);
             ManaRules.SetTerrain(world, database, ref tile, terrain.DestroyedTypeTerrainId);
             tile.Health = next.StartingHealth;
-            tile.BurnTicksRemaining = 0;
+            tile.BurnStage = 0;
             if (!next.IsTaggable)
             {
                 tile.TaggedBy = PlayerMask.None;

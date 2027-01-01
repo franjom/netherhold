@@ -267,7 +267,7 @@ public class BridgesOnRealDataTests
     }
 
     /// <summary>
-    /// The burn time the rule reads, straight off the install, plus the fact that
+    /// The stored burn time, which DK2 reads nowhere, plus the fact that
     /// makes the rule need a room type at all: <b>the two bridges are
     /// indistinguishable in the terrain table</b>.
     /// </summary>
@@ -292,16 +292,14 @@ public class BridgesOnRealDataTests
 
         // Identical flags and identical health, and neither decays. So nothing in
         // the terrain table distinguishes the bridge that burns from the one that
-        // does not - which is why BridgeRules.LifetimeTicks reads the room type,
-        // following DK2's own variable name.
+        // does not - which is why BridgeRules.Burns reads the room type, whose tick DK2 gives it.
         Assert.Equal(woodenTerrain.Flags, stoneTerrain.Flags);
         Assert.Equal(woodenTerrain.MaxHealth, stoneTerrain.MaxHealth);
         Assert.False(woodenTerrain.Flags.HasFlag(TerrainFlags.Decay));
         Assert.False(stoneTerrain.Flags.HasFlag(TerrainFlags.Decay));
 
-        TerrainDef lava = db.LavaTerrain!;
-        Assert.True(BridgeRules.LifetimeTicks(db, wooden, lava) > 0);
-        Assert.Equal(0, BridgeRules.LifetimeTicks(db, stone, lava));
-        Assert.Equal(0, BridgeRules.LifetimeTicks(db, wooden, db.WaterTerrain!));
+        var overLava = new TileState { Flags = BridgeRules.SpansLava };
+        Assert.True(BridgeRules.Burns(wooden, overLava));
+        Assert.False(BridgeRules.Burns(stone, overLava));
     }
 }

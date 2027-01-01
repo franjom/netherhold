@@ -140,7 +140,7 @@ public class WallsBlockMovementTests
     /// it — digging only makes the world more walkable. Lava, not rock, because
     /// lava is the case DK2 has: a wooden bridge over lava burns out thirty seconds
     /// after it is built and the tile reverts (Q67,
-    /// <see cref="Systems.BridgeBurnSystem"/>), while nothing in DK2 turns floor
+    /// <see cref="Systems.BridgeBurnStep"/>), while nothing in DK2 turns floor
     /// back into rock (see <see cref="DugOutTilesStayDugOutTests"/>). An imp
     /// carries <see cref="CreatureFlags.CanWalkOnWater"/> and not
     /// <see cref="CreatureFlags.CanWalkOnLava"/>, so lava stops it.</summary>

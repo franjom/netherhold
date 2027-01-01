@@ -59,13 +59,13 @@ public class WallSupportTests
         var wall = new TilePos(Centre.X + dx, Centre.Y + dy);
         Put(sim.World, wall, Dk2TerrainFixture.ReinforcedWall, Rival);
         sim.World.Tile(wall).Health = 7;
-        sim.World.Tile(wall).BurnTicksRemaining = 5;
+        sim.World.Tile(wall).BurnStage = 5;
         sim.World.Tile(wall).KeptManaGain = 9;
         Attack(sim);
         Assert.Equal(Dk2TerrainFixture.Rock, sim.World.Tile(wall).TerrainId);
         Assert.Equal(PlayerIds.Neutral, sim.World.Tile(wall).OwnerPlayerId);
         Assert.Equal(Db.TerrainById(Dk2TerrainFixture.Rock).StartingHealth, sim.World.Tile(wall).Health);
-        Assert.Equal(0, sim.World.Tile(wall).BurnTicksRemaining);
+        Assert.Equal(0, sim.World.Tile(wall).BurnStage);
         Assert.Equal(0, sim.World.Tile(wall).KeptManaGain);
     }
 

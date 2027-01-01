@@ -11,6 +11,7 @@ using DK2.Data;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 using DK2.TestSupport;
 
 namespace DK2.Presentation.Tests;
@@ -94,6 +95,25 @@ public class ObjectPlacementTests
         ObjectView[] birds = [.. room.View.Objects(room.World).Where(o => o.ObjectTypeId == HatcheryRules.ChickenObjectId)];
         Assert.Equal(9, birds.Select(o => (o.PosX, o.PosY)).Distinct().Count());
         Assert.True(birds.Select(o => o.Tile).Distinct().Count() > 1);
+    }
+
+    /// <summary>A Roulette Table's two wheels are drawn where they stand, 0x7D0 to each side of the table, at their own
+    /// heading, and the view adds none of its own.</summary>
+    [InstallFact]
+    public void ARouletteTablesTwoWheelsAreDrawnWhereTheyStand()
+    {
+        Room room = Carve(RoomTypeId.Casino, 7, 7);
+        new GameSimulation(room.Database, room.World, 1, [new AutoFurnitureSystem()]).Run(1);
+        ObjectState table = room.World.Objects.First(o => o.ObjectTypeId == CasinoStep.RouletteTableObjectId);
+        ObjectState[] wheels = [.. room.World.Objects.Where(o => o.ObjectTypeId == 30 && o.TileIndex == table.TileIndex)];
+        Assert.Equal(2, wheels.Length);
+        wheels[0].Heading = 300;
+
+        ObjectView[] drawn = [.. wheels.Select(w => room.View.Objects(room.World).Single(o => o.Id == w.Id))];
+
+        int x = Centre(table.TileIndex % room.World.Width), y = Centre(table.TileIndex / room.World.Width);
+        Assert.Equal([(x, y + 0x7D0, 300), (x, y - 0x7D0, 0)], drawn.Select(o => (o.PosX, o.PosY, o.Heading)));
+        Assert.Empty(Decorations(room, 30));
     }
 
     [InstallFact]
