@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Steering;
 using DK2.Simulation.Systems;
 using Xunit;
 
@@ -47,6 +48,26 @@ public sealed class LavaEscapeTests
         Assert.False(c.LeavingLava);
         Assert.NotEqual(Dk2TerrainFixture.Lava, world.Tile(c.Tile).TerrainId);
         Assert.Same(c, world.CreatureById(c.Id));   // alive: an Imp leaves the map as it dies
+    }
+
+    /// <summary>An Imp's state 6 steps it and then tests the arrival (<c>0x00470C80</c>), so the turn that ends the
+    /// walk leaves it in 244 already.</summary>
+    [Fact]
+    public void AnImpIsIn244OnTheTurnItsWalkEnds()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        Pool(world, 7, 5, 9, 7);
+        CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, Middle);
+        var sim = new GameSimulation(db, world, 42, SimulationSystems.Default());
+        int ticks = 0;
+        do
+        {
+            sim.Tick();
+            Assert.False(imp.Dk2StateId == TravelToPoint && FollowPathRules.Progress(imp.Body) == Fixed16.One);
+        }
+        while (imp.Dk2StateId == TravelToPoint && ++ticks < 100);
+
+        Assert.Equal(LavaEscapeRules.OffLavaState, imp.Dk2StateId);
     }
 
     /// <summary>The order of the spiral: of two tiles off the lava the one it meets first. Offsets from the creature.</summary>
