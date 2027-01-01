@@ -41,7 +41,7 @@ checkout and the function KB. The binary checks it called for were made on
 | [#1449](https://github.com/tonihele/OpenKeeper/pull/1449) | `PaydaySystem.Take` and `CasinoJackpotRules.Collect` (`PaydayTests`, `CasinoStateTests`). |
 | [#1451](https://github.com/tonihele/OpenKeeper/pull/1451) | `CostNumberRules.Show` from both take sites ([0050FB70](functions/0050FB70.md)). |
 | [#1452](https://github.com/tonihele/OpenKeeper/pull/1452) | OpenKeeper's KMF converter NaN. Our `RenderAnimation` has no such weight. |
-| [#1453](https://github.com/tonihele/OpenKeeper/pull/1453) | **Gap:** `PrisonerWanderSystem` asks 0xD0 for the Angry flourish (action 41, state 116) through `CreatureActionSounds.Begin` when it starts ([00473350](functions/00473350.md), [00496A30](functions/00496A30.md), `PrisonTests`). Built. |
+| [#1453](https://github.com/tonihele/OpenKeeper/pull/1453) | **Gap:** `PrisonerSystem` asks 0xD0 for the Angry flourish (action 41, state 116) through `CreatureActionSounds.Begin` when it starts ([00473350](functions/00473350.md), [00496A30](functions/00496A30.md), `PrisonTests`). Built. |
 | [#1454](https://github.com/tonihele/OpenKeeper/pull/1454) | `TrapRules.Remove` asks 0xF4 for built traps and blueprints alike ([004A7B20](functions/004A7B20.md)). |
 | [#1455](https://github.com/tonihele/OpenKeeper/pull/1455) | `TrainingStep` asks 0xD3 (`CreatureJobTests`). |
 | [#1456](https://github.com/tonihele/OpenKeeper/pull/1456) | 0x133/0x134/0x135 match `cheats.md` §2. Blocked on the cheat-entry UI (ADR-0589). |

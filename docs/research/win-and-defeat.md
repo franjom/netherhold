@@ -358,9 +358,8 @@ slot `+0x20` even for foreign jailers. What a Destructor does is UNKNOWN.
 `DefeatRules` consequences, under its [caller guard](functions/004BB2A0.md). Gold uses neutral tile piles within the [store boundary](functions/004F38C0.md);
 rooms and roomless land follow the general arm above.
 Workers die; non-workers use [LeavingRules](creature-leaving.md#1-state-194-chooses-across-every-players-entrances).
-At hash 600, retained rooms lose auto objects and represented stored memberships; see
-[cleanup scope](functions/004E0110.md). Hash 668: the new Obstacle pushes walkers (Q1856), the unconscious die (Q1857). Unbuilt: the
-own jailer's slot, local collapse. The ruined Heart stays listed; condition type 25's exclusion remains UNKNOWN.
+At hash 600, retained rooms lose auto objects and stored memberships ([cleanup scope](functions/004E0110.md)). Hash 668: the new Obstacle pushes walkers (Q1856), the unconscious die (Q1857).
+Hash 698: a creature still bound to the fallen keeper ends with the sweep (Q1859); his pit throws its fighters out as it turns neutral (Q1398). Unbuilt: the local collapse. Condition type 25's exclusion remains UNKNOWN.
 
 ## 8. What this project builds (ADR-0162)
 

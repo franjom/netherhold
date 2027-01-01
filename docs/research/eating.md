@@ -328,7 +328,7 @@ its arguments.
 
 ## 9. Implementation
 
-ADR-0067: `EatingRules` + `CreatureEatSystem`, with `PrisonerEatSystem` for the
+ADR-0067: `EatingRules` + `CreatureEatSystem`, with `PrisonerSystem` for the
 prison path. `CreatureState.HungerNeed` is the accumulator (§3's "it adds"),
 `LastAteTick` the clock's stamp, checked by `CreatureEatSystem.Clock` at the top of the eat step (ADR-0782), and
 `LastFoodAttemptTick` the retry stamp `+0x50`, gated by `EatingRules.RetryTicks` (ADR-0784). `EatingRules` carries `HungerFill`

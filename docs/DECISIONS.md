@@ -20207,3 +20207,21 @@ Read in the binary twice, not seen in a running DK2; filed as a suspected defect
 
 **Consequences.** A declared difference, in `SlabChain.AsLoaded`, tested by
 `RoomTagTests.TouchingRoomsSurviveASaveAndBecomeOneWithANewTileBetweenThem`.
+
+## ADR-0857 - a captive's states run one a turn in its own update
+**Date:** 2027-01-01 · **Status:** accepted · **Hash version:** 698 · Q1375, Q1366, Q1370, Q1316, Q1447, Q1393, Q990 · **Systems:** rooms, creatures
+
+**Context.** ADR-0073 to ADR-0075 ran a prisoner's step, its hunger and its meal in two systems after the rooms and the players, and
+rolled the jail break once a second. DK2 runs the Prison's drain and then one state's handler inside the creature's own update
+(`0x00476FC0`), and rolls the break only inside the claim of a place (`0x004E5C77`).
+
+**Decision.** `PrisonerSystem` is a step of `CreatureUpdateSystem`. It runs `PrisonSystem.Wither` and then the handler of the state
+the creature is in: 114 to 119, 121 and 123 to 126. A state set by a handler runs on the next turn. `RoomCapacityRules` rolls the
+break as the place is claimed, through `StateHookContext.BreakJail`. A Combat Pit state set by another creature runs the same turn
+when the creature's own update is still to come. Every strap on a torture device binds the creature to the room's owner, so a binding
+no longer means "captive": rules that mean a captive ask for the state (`PrisonRules.IsPrisonInmate`), as DK2 does. This amends
+ADR-0073, ADR-0074, ADR-0075 and ADR-0191.
+
+**Consequences.** A captive eats only what lies on its own tile at the end of its walk, and decides on food only in 115. Two oddities
+of DK2 are built as they are and described in [00473550](research/functions/00473550.md) and
+[004739E0](research/functions/004739E0.md). A captive that something else killed is still settled once a second (ADR-0140).

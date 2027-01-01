@@ -110,7 +110,7 @@ result. Off a Prison, 0. `0x00473990` counts 126 as a captive with category 14.
 (`0x004E2C30`) kick every place-holder to 126 (`0x004E2C11`, `0x004E2B57`, `0x004E2C41`); slot `+0x0D` then
 releases the new owner's creatures on the floor through `0x004E2E70` (Q971).
 
-**Ours.** `RoomEvictRules` and `PrisonRules.Return` (in `PrisonerWanderSystem`): 114 then 115, as
+**Ours.** `RoomEvictRules` and `PrisonRules.Return` (called by `PrisonerSystem`): 114 then 115, as
 the admission does, or let out and idle off a Prison; the freed and ownership slots kick as a rebuild
 does (ADR-0406), and `JailBreakRules.OnOwnerChanged` releases after the owner-change kick. Not built: the neutral captive's owner change. A neighbour's change does not kick a
 Prison: `0x004E44E0` has no arm for it.

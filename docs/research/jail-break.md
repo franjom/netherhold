@@ -117,8 +117,7 @@ per creature it releases, and on the no-door path only when a rim tile is found.
 
 - The door's three flags are one byte, `PrisonDoor`, on the room's lowest tile, like
   `HatcheryLastGeneratedTick`.
-- The overcrowding break now releases through the door. It used to free prisoners where they
-  stood.
+- The overcrowding break is rolled inside the claim and releases through the door (Q1447); the captive put in last stays.
 - A prisoner on a 3x3 Prison's rim is not on its floor, and no release reaches it, as in DK2.
   `PrisonTests` now puts all three on the floor tile.
 - The release takes every creature of the side standing on the floor, captive or not, and 121

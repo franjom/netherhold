@@ -6,11 +6,11 @@ systems: [rooms, creatures]
 | | |
 |---|---|
 | Source(s) | `DKII.EXE` v1.70 (facts in our own words, ADR-0046) — `FUN_004e70a0` and `FUN_00490240` (the shipped debug dumps), `FUN_0047b7c0` (the drain), `FUN_004e2e70` (`prison.cpp`'s jail break), `FUN_00473550` / `FUN_00473750` (the food hunt), `Room.cpp:1717` (the step), the state and category tables; 1999 manual p.23; owner play 2026-09-05 to 2026-09-13 |
-| Implementation | `PrisonRules`, `Systems/PrisonSystem`, `Systems/PrisonerWanderSystem`, `Systems/PrisonerEatSystem`, the enemy branch of `CarryRules.TryDestinationFor`, the ownership exception in `HandRules.CanPickUp`, `CreatureState.PrisonOwnerPlayerId`, `EatingRules.EatInPrison`. Decisions: ADR-0064, ADR-0070 to ADR-0075 |
+| Implementation | `PrisonRules`, `Systems/PrisonSystem`, `Systems/PrisonerSystem` (the states 114 to 126, in the creature's own update), the enemy branch of `CarryRules.TryDestinationFor`, the ownership exception in `HandRules.CanPickUp`, `CreatureState.PrisonOwnerPlayerId`, `EatingRules.EatInPrison`. Decisions: ADR-0064, ADR-0070 to ADR-0075, ADR-0857 |
 | Tests | `PrisonTests`, `EatingTests`; `scenarios/creatures/an_imp_drags_an_enemy_to_prison.yaml`, `scenarios/creatures/a_keeper_drops_a_chicken_in_a_prison.yaml` |
 | Confidence | **CONFIRMED**: the drain and its hunger gate, the capacity rule, the arrival health, the wander loop, the food race, the jail-break trigger, that only an imp captures, that an available prison is preferred over a full one, and that a prison filling during the carry leaves the body on its rim. **STRONGLY INFERRED**: that with every prison already full no imp sets off (`0x0046D810`, ADR-0354; the owner recalls it, a recollection, not an observation), the Skeleton on death and a lost prison freeing its enemies — the manual states each. **UNKNOWN**: the pick-up handler's real ownership gate (Q161), tie-breaking among eligible prisons and what the two refused creature states are, which shipped field the occupancy byte is |
-| Known exceptions | Ours drains in single seconds without the accompanying anger, rolls the jail break once a second (Q168), frees prisoners where they stand rather than at the door, torture chamber or combat pit — §5 |
-| Open questions | Q161 (the pick-up handler's real ownership gate), Q164, Q166, Q168 (our jail-break cadence), Q171, Q184, Q185, Q186, Q188 |
+| Known exceptions | Frees a prisoner whose cell is gone where it stands; a captive killed by something else is settled once a game second - §5 |
+| Open questions | Q161 (the pick-up handler's real ownership gate), Q164, Q166, Q171, Q184, Q185, Q186, Q188 |
 
 Milestone M8. The other branch of DK2's imp task **kind 13**, and the half of carrying that `creature-death.md` and ADR-0063 had to stop short of.
 ## 1. What DK2 keeps, in its own words
@@ -128,7 +128,7 @@ From the manual (p.23) and the shipped variables:
 | Chickens dropped on a prisoner keep it alive | `manual-1999.md` §Hatchery | yes (ADR-0074, ADR-0075, §7) |
 | The door bar stops further deliveries | `SafeCreatureCapacity` on the room | **no** — no keeper-set limit here |
 | Full prison | owner play, 2026-09-13 and 2026-10-05 | yes (ADR-0148, ADR-0354): already full, no imp sets off; filled during the carry, the body is put down on the room point, a rim tile |
-| Jail break on overcrowding | `OvercrowdingJailBreakPercentagePerExtraCreature` = **50** | the rule is built; its once-a-second cadence contradicts DK2's one roll per over-capacity insertion (Q168) |
+| Jail break on overcrowding | `OvercrowdingJailBreakPercentagePerExtraCreature` = **50** | yes: one roll as a captive is put in over the safe capacity (Q168, Q1447) |
 | Jail break on selling part of a prison in use | manual | yes, by a different route — below |
 | Losing a prison frees every enemy, and keeps every friendly | manual | yes |
 | *"Motionless in prison"* | `MotionlessInPrisonSeconds` = 8 | no — and **the engine does not read it either** (§6.2), so it is dead in v1.70 |
@@ -211,17 +211,9 @@ support (Q171).
 
 ## 5. What is ours, stated
 
-
-- **The jail break is rolled once a game second here, and that is wrong**
-  (Q168). DK2 rolls only in the room-insertion path, once, after a creature joins
-  a Prison whose occupancy now exceeds its safe capacity: `random(100)` against
-  `extra creatures × 50`, with no re-roll while occupancy is unchanged. One extra
-  creature gets one 50% chance; two or more make that insertion certain.
-  Re-read independently 2026-09-07, two nuances: the room's occupancy counters
-  grow by a per-creature-type byte from the definition (runtime `+0x672`) rather
-  than by one, so "extra" is in those units and which shipped field that byte is
-  remains UNKNOWN; and an overcrowding event is raised on every over-capacity
-  insertion regardless of the roll.
+- **The jail break is DK2's** (`RoomCapacityRules.RollJailBreak`, `0x004E5C77`): one `random(100)` against `extra × 50` inside the claim,
+  no re-roll while nobody is put in; the captive that tips the balance stays. "Extra" counts the definition's units (`+0x672`).
+  A creature walking out in 121 may claim again at the end of a leg, and roll again ([004739E0](functions/004739E0.md)).
 - **A refused body waits for a free cell**: with every Prison full it has no destination, and once a cell frees an imp carries it in (ADR-0354; ADR-0148's guard is gone). A body lying on a Prison floor slot sinks and rises on a rim tile, as in a Combat Pit ([combat-pit.md](combat-pit.md) section 4; `CorpseSinkRules`).
 - **The Door Bar is the keeper's lock**: a click sends `TogglePrisonCommand` (`0x00514280`) to
   `JailBreakRules.ToggleLock` (`0x004E3680`); the routed search (`0x004C6610`) skips a locked Prison. The bar is also a hand target ([prison-gate.md](prison-gate.md#5-the-door-bar-as-a-hand-target)).
@@ -307,7 +299,7 @@ state 116, which is code rather than a table entry.
   and the [fight census](neutral-ambient-effect.md#native-draw-log-level-5-seed-1-turns-1901-3400).
   The mover gate is [004739C0](functions/004739C0.md).
 - The art-gated Angry flourish and narrower step roll are built (Q188, ADR-0301;
-  `PrisonerWanderSystem`), with its begin sound 0xD0 asked on the tick it starts; see
+  `PrisonerSystem`), with its begin sound 0xD0 asked on the tick it starts; see
   [00473350](functions/00473350.md) and [00494A00](functions/00494A00.md) for the art test.
 - The three unread function pointers in every state record, and the 32 category
   records category 14 indexes (Q184, Q186).
@@ -335,16 +327,15 @@ is the whole of what the owner described, and it needs no mechanism beyond
 leaving one out. Two consequences: **the ranking is straight-line, not path
 length**, so a bird two tiles away through a wall beats one three tiles down a
 corridor (inside a prison the two rarely disagree); and **the tie is broken by
-the room's own tile order**, the comparison being strict `<`, where ours breaks
-it by object id (ADR-0001) — so the original's answer depends on the order a
-room happens to hold its tiles in and ours may legitimately differ.
+the room's own tile order**, the comparison being strict `<`, and on one tile by
+the latest arrival, which heads the tile's list. Ours does the same (`EatingRules.NearestFoodIn`).
 
 ### 7.3 One bird fills a prisoner
 
 State 118 passes the level-scaled `HungerFill` to the routine its **hatchery**
 counterpart passes a literal `1` to, so a caged Bile Demon, which owes five
 helpings, is filled by a single chicken where a free one eats five.
-`EatingRules.EatInPrison` carries the number; `PrisonerEatSystem` calls it.
+`EatingRules.EatInPrison` carries the number; `PrisonerSystem` calls it.
 
 ### 7.4 The anger is a quarter of the tabled figure
 
@@ -390,13 +381,8 @@ creature without a binding that holds a place in a Prison. Ours has no such arm 
 
 ### 7.7 What is ours in the implementation
 
-- **The route to the bird is restricted to the cell's own tiles.** DK2 issues an
-  ordinary move and relies on the bird being in the room the prisoner stands in;
-  ours would route an L-shaped prison's corner through the corridor outside,
-  which would look exactly like an escape. A narrowing, and named.
-- **The search runs from a system rather than a state machine.**
-  `PrisonerEatSystem` runs before `PrisonerWanderSystem` because the original's
-  single handler asks about hunger first.
+- **The walk to the bird is an ordinary one** (`0x80`), as in DK2, which relies on the bird
+  being in the room the prisoner stands in.
 - **`CreatureAngerRules.CanBeAngered`** is DK2's own gate: `CreatureFlags2.NeverAngered`,
   bit 2 of CREATURES `0x1545`, carried by the Skeleton and Jack (ADR-0087, Q210).
   The Imp, the Dwarf and Horny are not flagged and express it with a rate of 1.

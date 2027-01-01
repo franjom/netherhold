@@ -199,9 +199,7 @@ Evidence: Level 5 seed 1, native turn 2003 has two reaction draws (`ObjectState.
 Ours (ADR-0789, hash 504): `ObjectState.DeathEffectCleared` is hashed and saved. `CreatureEatSystem.Swallow`
 and `PossessionRules.EatChicken` zero the bird's health (a meal also sets the flag; the possessed kill
 keeps the effect) and `ChickenMovementRules.Decay` removes it in its own update, asking the death
-effect unless the flag is set. `WalkOverGoldSystem` and `PrisonerEatSystem` still remove at once, on
-purpose: ours run them after the object update, so deferring would give the bird a second update
-next turn. Recorded deviation: a second walker the same turn finds no bird, and prison food that is
+effect unless the flag is set. `WalkOverGoldSystem` and `PrisonerSystem` still remove at once. Recorded deviation: a second walker the same turn finds no bird, and prison food that is
 not a chicken likewise. Residuals: a held bird's `Tick` returns before `Decay` (native runs the tail
 for every object), reachable only if a health-0 bird is lifted before its update; two meals on one
 tile the same turn are not pinned by a test; the `+0x278` refusal call at `0x004637B3` and whether

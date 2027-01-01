@@ -192,8 +192,8 @@ Do not copy these.
 | [#1667](https://github.com/tonihele/OpenKeeper/pull/1667) | Workshop creatures take the nearest free piece, then stand beside a busy one | `WorkshopStep.cs` | record: [004F5BE0](functions/004F5BE0.md) |
 | [#1668](https://github.com/tonihele/OpenKeeper/pull/1668) | Anger evil and good creatures that share a room they work in | `HatedCompanySystem.cs:51` | record: [004E8C60](functions/004E8C60.md) |
 | [#1669](https://github.com/tonihele/OpenKeeper/pull/1669) | Let the Transfer Creature special take a creature to the next level | `SpecialSystem.cs:153` | record |
-| [#1670](https://github.com/tonihele/OpenKeeper/pull/1670) | Let an idle prisoner wander about the Prison's cage | `PrisonerWanderSystem.cs:131` | record: [004731F0](functions/004731F0.md), [00473350](functions/00473350.md), [004E50F0](functions/004E50F0.md) |
-| [#1672](https://github.com/tonihele/OpenKeeper/pull/1672) | Make a prisoner angry now and then and let it finish its meal | `PrisonerWanderSystem.cs:134` | record: [00473350](functions/00473350.md), [00473750](functions/00473750.md) |
+| [#1670](https://github.com/tonihele/OpenKeeper/pull/1670) | Let an idle prisoner wander about the Prison's cage | `PrisonerSystem.cs` | record: [004731F0](functions/004731F0.md), [00473350](functions/00473350.md), [004E50F0](functions/004E50F0.md) |
+| [#1672](https://github.com/tonihele/OpenKeeper/pull/1672) | Make a prisoner angry now and then and let it finish its meal | `PrisonerSystem.cs` | record: [00473350](functions/00473350.md), [00473750](functions/00473750.md) |
 | [#1674](https://github.com/tonihele/OpenKeeper/pull/1674) | Don't possess Jack, nor a second creature while possessing one | `PossessionRules.cs:32` | record: [004AEEA0](functions/004AEEA0.md) |
 | [#1675](https://github.com/tonihele/OpenKeeper/pull/1675) | Play the Raise Dead impact sound when the shot hits a corpse | `ShotSystem.cs:127` | record: [004ABD60](functions/004ABD60.md) |
 | [#1680](https://github.com/tonihele/OpenKeeper/pull/1680) | Reach a creature in melee from half its width further away, as DK II does | `CombatRules.cs:376` | record: [0045A550](functions/0045A550.md) |

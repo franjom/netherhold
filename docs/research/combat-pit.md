@@ -287,6 +287,7 @@ and is set to 141. Then it records the room's entry point (`+0x4B`, `+0x4F`: the
 north of the first interior tile, in chain order, whose three northern neighbours are not
 interior; `+0xA3` = 1 when any tile is interior) and sets every creature on its attached
 list (`room+0x0A`) to 141. **`0x004D8000`** (freed, owner changed) does only the last.
+Set before a fighter's own update, 138 and 141 run that same turn (`CombatPitSystem.StampEntry`, Q1393).
 
 ## 8. The room's own turn, and the finder's messages
 The room turn (`0x004D7A60`) advances byte countdowns `+0x49` and `+0x4A`,
