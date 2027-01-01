@@ -516,6 +516,8 @@ public sealed class CallToArmsTests
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, to)));
         ObjectState flag = world.ObjectById(id)!;
         Assert.False(flag.InHand);
+        Assert.Equal(ObjectLandingRules.FallingState, flag.ProcessState);
+        sim.Run(2);
         Assert.Equal(onATreasury ? (byte)5 : CallToArmsRules.Activated, flag.ProcessState);
         CreatureState late = Goblin(world, db, 10, 10);
 

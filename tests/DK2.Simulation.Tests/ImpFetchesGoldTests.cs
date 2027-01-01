@@ -344,7 +344,7 @@ public class ImpFetchesGoldTests
         Treasury(run, new TilePos(1, 1));
 
         // In the tile's corner cell, just out of reach of a pick-up in passing (0x555).
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 2)), 0, 400);
+        Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 2)), 0, 400);
 
         run.Ticks(1);
         run.Tick(); // 1 hands the imp to 10, which chooses on the next tick (mining-cadence.md §6)
@@ -366,7 +366,7 @@ public class ImpFetchesGoldTests
         Run run = Start(new TilePos(3, 2));
         Treasury(run, new TilePos(1, 1));
 
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 0, 400);
+        Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 0, 400);
 
         run.Ticks(1);
         run.Tick(); // 1 hands the imp to 10, which chooses on the next tick (mining-cadence.md §6)
@@ -382,12 +382,12 @@ public class ImpFetchesGoldTests
     /// level's maximum (imp-hands-full.md). The same pile one cell off the imp's point is not.
     /// </summary>
     [Theory]
-    [InlineData(MiningSlots.AnyCell, true)]
+    [InlineData(4, true)]
     [InlineData(0, false)]
     public void GoldAtAnImpsFeetIsPickedUpInPassing(byte cell, bool inPassing)
     {
         Run run = Start(new TilePos(2, 2));
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 2)), cell, 400);
+        Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 2)), cell, 400);
 
         run.Ticks(1);
 
@@ -618,8 +618,8 @@ public class ImpFetchesGoldTests
                 floor.OwnerPlayerId = Keeper;
             }
             WallsAlreadyReinforced(run);
-            FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 2)), 0, 300);
-            FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(6, 2)), 0, 300);
+            Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 2)), 0, 300);
+            Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(6, 2)), 0, 300);
             run.Imp.LastTaskKind = ImpTaskKind.FetchGold;
             run.Imp.DroppedTask = ImpTaskKind.FetchGold;
 
@@ -659,8 +659,8 @@ public class ImpFetchesGoldTests
         water.Health = waterDef.StartingHealth;
         water.OwnerPlayerId = PlayerIds.Unowned;
 
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 4)), 0, 273);
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(5, 2)), 0, 300);
+        Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 4)), 0, 273);
+        Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(5, 2)), 0, 300);
 
         // Aimed at gold by the hand, and back from its first pile: the same-kind retry runs.
         run.Imp.LastTaskKind = ImpTaskKind.FetchGold;
@@ -688,7 +688,7 @@ public class ImpFetchesGoldTests
         water.Health = waterDef.StartingHealth;
         WallsAlreadyReinforced(run);
         // Cell 0, a third of a tile off the centre on both axes: out of reach in passing.
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 2)), 0, 273);
+        Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(2, 2)), 0, 273);
 
         run.Ticks(3);
 
@@ -708,8 +708,8 @@ public class ImpFetchesGoldTests
         WallsAlreadyReinforced(run);
         run.Imp.GoldHeld = 0;
         // Cells 0 and 2, row 0: out of reach in passing from the tile's centre.
-        ObjectState second = FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 2, 300)!;
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 0, 1300);   // the newest first
+        ObjectState second = Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 2, 300)!;
+        Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 0, 1300);   // the newest first
 
         run.Ticks(SimulationTiming.TicksFromSeconds(3));
 
@@ -730,7 +730,7 @@ public class ImpFetchesGoldTests
         run.Imp.GoldHeld = 0;
         run.Imp.PosX = (2 * 4096) + 4000;
         // Cell 3 of (3,2): its centre is 778 east of the imp and level with it.
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 3, 200);
+        Dk2TerrainFixture.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 3, 200);
 
         run.Tick();
 

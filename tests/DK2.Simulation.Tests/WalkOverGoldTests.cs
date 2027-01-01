@@ -61,7 +61,7 @@ public sealed class WalkOverGoldTests
             }
         }
         world.Tile(Spot.X, Spot.Y).TerrainId = terrain;
-        return new Run(db, world, new GameSimulation(db, world, 1, [new WalkOverGoldSystem()]));
+        return new Run(db, world, new GameSimulation(db, world, 1, [new WalkOverGoldSystem(), new ObjectMovementSystem()]));
     }
 
     [Fact]

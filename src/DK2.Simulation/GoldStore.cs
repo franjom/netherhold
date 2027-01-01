@@ -145,11 +145,30 @@ public static class GoldStore
         ref TileState destination = ref world.TileAtIndex(tileIndex);
         if (put > 0 && destination.GoldHeld == 0)
         {
-            destination.StoreGoldLinkOrder = ++world.NextTileLinkOrder;
+            MakePile(world, ref destination);
         }
 
         destination.GoldHeld += put;
         return put;
+    }
+
+    /// <summary>A store pile is an object in DK2, made with the tile's first gold (<c>0x004F3D8C</c>,
+    /// <c>0x004F41C3</c>): it takes the next thing slot and goes to the head of its tile's chain.</summary>
+    private static void MakePile(WorldState world, ref TileState tile)
+    {
+        tile.StoreGoldLinkOrder = ++world.NextTileLinkOrder;
+        tile.StoreGoldTag = world.ThingSlots.Take();
+    }
+
+    /// <summary>The pile goes with its last gold (<c>0x004F4510</c>) and frees its slot. Nothing while gold is left.</summary>
+    internal static void FreeEmptiedPile(WorldState world, ref TileState tile)
+    {
+        if (tile.GoldHeld == 0)
+        {
+            tile.StoreGoldLinkOrder = 0;
+            world.ThingSlots.Release(tile.StoreGoldTag);
+            tile.StoreGoldTag = NativeThingTag.None;
+        }
     }
 
     /// <summary>Everything <paramref name="playerId"/> can spend.</summary>
@@ -411,15 +430,12 @@ public static class GoldStore
         }
 
         int[] chain = SlabChain.Order(world, captured);
-        int[] stored = new int[chain.Length];
+        var stored = new (int Gold, NativeThingTag Slot)[chain.Length];
         for (int i = 0; i < chain.Length; i++)
         {
-            ref TileState tile = ref world.TileAtIndex(chain[i]);
-            stored[i] = tile.GoldHeld;
-            tile.GoldHeld = 0;
-            tile.StoreGoldLinkOrder = 0;
-            tile.StoreGoldHeading = null;
+            stored[i] = EmptyToFloor(world, chain[i]);
         }
+
         BankFloorGold(world, database, room, chain, stored, rng, context);
     }
 
@@ -447,32 +463,39 @@ public static class GoldStore
         }
 
         int[] chain = SlabChain.Order(world, room);
-        int[]? emptied = null;
+        (int Gold, NativeThingTag Slot)[]? emptied = null;
         if (freed is { Count: > 0 })
         {
-            emptied = new int[chain.Length];
+            emptied = new (int Gold, NativeThingTag Slot)[chain.Length];
             for (int i = 0; i < chain.Length; i++)
             {
-                if (!freed.Contains(chain[i]))
+                if (freed.Contains(chain[i]))
                 {
-                    continue;
+                    emptied[i] = EmptyToFloor(world, chain[i]);
                 }
-
-                ref TileState tile = ref world.TileAtIndex(chain[i]);
-                emptied[i] = tile.GoldHeld;
-                tile.GoldHeld = 0;
-                tile.StoreGoldLinkOrder = 0;
-                tile.StoreGoldHeading = null;
             }
         }
         BankFloorGold(world, database, room, chain, emptied, rng, context);
+    }
+
+    /// <summary><c>0x004F38C0</c> for one tile: its store pile becomes a floor pile, made (<c>0x004F3946</c>) before the
+    /// store pile is freed (<c>0x004F3984</c>). The caller banks it at once, so ours keeps only its gold and its slot.</summary>
+    private static (int Gold, NativeThingTag Slot) EmptyToFloor(WorldState world, int tileIndex)
+    {
+        ref TileState tile = ref world.TileAtIndex(tileIndex);
+        int gold = tile.GoldHeld;
+        NativeThingTag slot = gold > 0 ? world.ThingSlots.Take() : NativeThingTag.None;
+        tile.GoldHeld = 0;
+        tile.StoreGoldHeading = null;
+        FreeEmptiedPile(world, ref tile);
+        return (gold, slot);
     }
 
     /// <summary><c>0x004F3B60</c>'s walk: chain tile by tile, a tile's things newest first
     /// (<c>Thing_LinkToTile</c> <c>0x004B4E70</c> links at the head), each floor pile deposited from
     /// its tile. <paramref name="emptied"/> is the store gold just emptied on each tile, its newest pile.</summary>
     private static void BankFloorGold(WorldState world, GameDatabase database, RoomInstance room, int[] chain,
-        int[]? emptied, SimRandom? rng, SimulationContext? context)
+        (int Gold, NativeThingTag Slot)[]? emptied, SimRandom? rng, SimulationContext? context)
     {
         // One pass over the things: each chain tile's floor piles, oldest first.
         var position = new Dictionary<int, int>(chain.Length);
@@ -493,9 +516,10 @@ public static class GoldStore
 
         for (int i = 0; i < chain.Length; i++)
         {
-            if (emptied is not null && emptied[i] > 0)
+            if (emptied is not null && emptied[i].Gold > 0)
             {
-                DepositFrom(world, database, room, chain[i], emptied[i], rng, context);
+                DepositFrom(world, database, room, chain[i], emptied[i].Gold, rng, context);
+                world.ThingSlots.Release(emptied[i].Slot);
             }
 
             if (piles[i] is not { } loose)
@@ -506,9 +530,8 @@ public static class GoldStore
             for (int k = loose.Count - 1; k >= 0; k--)   // newest first, as the tile's list
             {
                 ObjectState pile = loose[k];
-                int amount = pile.GoldHeld;
-                world.RemoveObject(pile.Id);
-                DepositFrom(world, database, room, chain[i], amount, rng, context);
+                DepositFrom(world, database, room, chain[i], pile.GoldHeld, rng, context);
+                world.RemoveObject(pile.Id);   // after the deposit (0x004F3BF4, 0x004F3BD1)
             }
         }
     }
@@ -544,7 +567,7 @@ public static class GoldStore
         ref TileState state = ref world.TileAtIndex(tile);
         if (state.GoldHeld == 0)
         {
-            state.StoreGoldLinkOrder = ++world.NextTileLinkOrder;
+            MakePile(world, ref state);
             context?.RequestEffect("gold store", ViewEffectRequest.AtTileCentre(
                 new EffectId(room.Definition.RoomEffect425Id), room.OwnerPlayerId,
                 world.TilePosition(tile), new Fp32(0)));
@@ -587,7 +610,7 @@ public static class GoldStore
             ref TileState tile = ref world.TileAtIndex(index);
             if (tile.GoldHeld == 0)
             {
-                tile.StoreGoldLinkOrder = ++world.NextTileLinkOrder;
+                MakePile(world, ref tile);
             }
 
             tile.GoldHeld += put;
@@ -724,11 +747,7 @@ public static class GoldStore
             ref TileState state = ref world.TileAtIndex(tile);
             int take = Math.Min(state.GoldHeld, amount);
             state.GoldHeld -= take;
-            if (state.GoldHeld == 0)
-            {
-                state.StoreGoldLinkOrder = 0;
-            }
-
+            FreeEmptiedPile(world, ref state);
             amount -= take;
         }
     }

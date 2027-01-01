@@ -2055,6 +2055,13 @@ internal static class Dk2TerrainFixture
         };
     }
 
+    /// <summary>Gold put down in the middle of one of a tile's nine cells, where a miner in that slot stands.</summary>
+    public static ObjectState? PutDown(WorldState world, GameDatabase database, int tileIndex, int cell, int amount)
+    {
+        return FloorGold.PutDown(world, database, (tileIndex % world.Width * 0x1000) + (cell % 3 * 0x555) + 0x2AA,
+            (tileIndex / world.Width * 0x1000) + (cell / 3 * 0x555) + 0x2AA, amount);
+    }
+
     /// <summary>A small dungeon: impenetrable border, a rock body, a
     /// claimed-path room at the top-left owned by
     /// <see cref="PlayerIds.FirstKeeper"/>, one gold seam and one gem face. The

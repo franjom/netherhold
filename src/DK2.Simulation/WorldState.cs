@@ -143,6 +143,9 @@ public struct TileState
     /// <summary>The store pile's mixed tile-link order; zero when no order was restored.</summary>
     public int StoreGoldLinkOrder;
 
+    /// <summary>The thing slot the store pile holds (DK2 keeps it as an object, <c>0x004F3D8C</c>); none without one.</summary>
+    public NativeThingTag StoreGoldTag;
+
     /// <summary>
     /// Which players have this tile tagged for digging: bit <c>n</c> is set for
     /// player id <c>n</c>. STRONGLY INFERRED that tagging is per player rather
@@ -467,6 +470,7 @@ public struct TileState
         hash.Add(GoldHeld);
         hash.Add(StoreGoldHeading ?? ushort.MaxValue);
         hash.Add(StoreGoldLinkOrder);
+        hash.Add(StoreGoldTag.Value);
         hash.Add(TaggedBy.Bits);
         hash.Add(SecretDoor);
         hash.Add(SecretDoorTasks.Bits);
@@ -1881,6 +1885,14 @@ public sealed partial class WorldState
     public ObjectState SpawnObject(
         GameDatabase database, byte objectTypeId, PlayerId ownerPlayerId, int tileIndex)
     {
+        return SpawnObject(database, objectTypeId, ownerPlayerId, tileIndex, NativeThingTag.None);
+    }
+
+    /// <summary>The same for a thing that has its slot already, a store pile lifted into the hand; with none it takes
+    /// the next.</summary>
+    internal ObjectState SpawnObject(
+        GameDatabase database, byte objectTypeId, PlayerId ownerPlayerId, int tileIndex, NativeThingTag slot)
+    {
         if ((uint)tileIndex >= (uint)_tiles.Length)
         {
             throw new ArgumentOutOfRangeException(
@@ -1899,7 +1911,7 @@ public sealed partial class WorldState
         var instance = new ObjectState
         {
             Id = _nextObjectId++,
-            NativeTag = ThingSlots.Take(),
+            NativeTag = slot.IsNone ? ThingSlots.Take() : slot,
             ObjectTypeId = objectTypeId,
             OwnerPlayerId = ownerPlayerId.Value,
             TileIndex = tileIndex,

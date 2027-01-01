@@ -13,9 +13,9 @@ namespace DK2.Simulation;
 /// stops it, and each commit keeps (<c>0x1000</c> - air friction) / <c>0x1000</c> of the horizontal vector.
 /// A slap is the writer of that vector for an ordinary object (<see cref="ObjectSlapRules"/>, Q949); an Egg keeps its
 /// own pass (<see cref="EggLaunchRules"/>).</summary>
-/// <remarks>Gravity (an object with mass above its floor, <c>0x004B7230</c>, <c>0x004B2069</c>) is built for the Bat,
-/// made in the air, and the Rat, and for no other: ours keeps no height for most objects, and nothing but an Egg writes an object's
-/// vertical vector, so the floor's vertical response (<c>0x0049CD70</c>) is not built. The temporary vector has no object writer here.</remarks>
+/// <remarks>Gravity pulls an object with mass while it is above its floor (<c>0x004B7230</c>, <c>0x004B2069</c>). Ours
+/// keeps no height for most objects at rest (0), which lie on their floor. The floor's response (<c>0x0049CD70</c>) spends the
+/// vertical vector there. The temporary vector has no object writer here.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/object-drawing.md#8-furniture-eggs-and-chickens")]
 public static class ObjectPhysicsRules
 {
@@ -39,8 +39,7 @@ public static class ObjectPhysicsRules
 
     public static void Step(SimulationContext context, ObjectState thing)
     {
-        if (thing.ObjectTypeId is RatRules.RatObjectId or BatRules.BatObjectId
-            && thing.PosZ > FloorHeightRules.At(context.World, context.Database, thing.PosX, thing.PosY))
+        if (ObjectLandingRules.IsFalling(context.World, context.Database, thing))
         {
             thing.PhysicalVelocityZ -= context.Database[VariableTypeId.GravityConstant] * 0x100;
         }
@@ -167,7 +166,7 @@ public static class ObjectPhysicsRules
         TilePos tile = CreatureState.TileOf(x, y);
         thing.TileIndex = world.TileIndex(tile);
         int floor = FloorHeightRules.At(world, context.Database, x, y);
-        if (z < floor)
+        if (z <= floor)
         {
             z = floor;
             thing.PhysicalVelocityZ = 0;

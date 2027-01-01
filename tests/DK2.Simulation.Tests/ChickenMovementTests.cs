@@ -418,10 +418,11 @@ public class ChickenMovementTests
         chicken.MoveDestinationX = chicken.PosX + 128;
         chicken.MoveDestinationY = chicken.PosY;
         chicken.MoveTicksRemaining = 1;
-        var sim = new GameSimulation(db, world, 42, [new HandSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new HandSystem(), new ObjectMovementSystem()]);
         sim.Tick(InputFrame.Of(new PickUpObjectCommand(PlayerIds.FirstKeeper, chicken.Id)));
         Assert.True(chicken.InHand);
         sim.Tick(InputFrame.Of(new DropCommand(PlayerIds.FirstKeeper, landing)));
+        sim.Run(2);
         Assert.False(chicken.InHand);
         Assert.Equal(expectedProcess, chicken.ProcessState);
         Assert.Equal(0, chicken.ProcessAgeTicks);

@@ -71,7 +71,6 @@ public sealed class SimulationContext
     internal HashSet<CreatureState> PossessedMeleeAdvancedThisTick { get; } = [];
     internal HashSet<CreatureState> PossessedExcavationsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> PossessedExcavationsAdvancedThisTick { get; } = [];
-    internal HashSet<CreatureState> WorkerPreludeProcessedThisTick { get; } = [];
     internal HashSet<CreatureState> WorkerPreludeClaimedThisTick { get; } = [];
 
     /// <summary>The creature is in state 1 because a combat, home or eating handler set it this turn, so 1's own

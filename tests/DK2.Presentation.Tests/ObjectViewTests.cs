@@ -290,6 +290,30 @@ public class ObjectViewTests
         Assert.True(rendered.PlaysAnimation);
     }
 
+    /// <summary>What the hand let go is drawn where it is in the air (Q1873), a chicken in its frightened clip
+    /// (<c>0x0049F4B3</c>); on the floor nothing changes.</summary>
+    [InstallTheory]
+    [InlineData(1, 0)]
+    [InlineData(9, 6)]
+    [InlineData(117, 0)]
+    public void AFallingObjectIsDrawnAtItsHeight(byte type, int slot)
+    {
+        if (RealLevel() is not var (database, world))
+        {
+            return;
+        }
+
+        ObjectState thing = world.SpawnObject(database, type, 3, 40);
+        thing.ProcessState = ObjectLandingRules.FallingState;
+        (thing.PosX, thing.PosY) = ((40 % world.Width * Fp32.One) + 0x300, (40 / world.Width * Fp32.One) + 0xC00);
+        thing.PosZ = 0x1900;
+        ObjectView rendered = new WorldView(database).Objects(world).Single(o => o.Id == thing.Id);
+        Assert.Equal((thing.PosX, thing.PosY, 0x1900), (rendered.PosX, rendered.PosY, rendered.Height));
+        ObjectState resting = world.SpawnObject(database, type, 3, 41);
+        resting.ChickenScared = slot == 6;
+        Assert.Equal(new WorldView(database).Objects(world).Single(o => o.Id == resting.Id).Mesh, rendered.Mesh);
+    }
+
     private static (GameDatabase Database, WorldState World)? RealLevel()
     {
         string dir = Dk2InstallGate.Path;

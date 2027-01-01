@@ -8,6 +8,7 @@ public sealed partial class WorldState
 {
     internal IEnumerable<NativeThingTag> DynamicNativeTags()
     {
+        for (int i = 0; i < TileCount; i++) { yield return TileAtIndex(i).StoreGoldTag; }
         foreach (ObjectState thing in Objects) { yield return thing.NativeTag; }
         foreach (ShotState shot in Shots) { yield return shot.NativeTag; }
         foreach (DoorState door in Doors) { yield return door.NativeTag; }

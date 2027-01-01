@@ -19,8 +19,7 @@ public readonly record struct DropDelivery(bool Gold, int Healed, int Pocketed, 
 /// the named creature gets it; the mechanism is the binary's. The creature never fetches it, and
 /// no search anywhere honours the earmark.
 /// <para>DK2 writes the creature's id into the object (<c>WhoGetsThisFromADrop</c>, <c>+0x142</c>)
-/// and delivers from the object's landing hook once it settles. Ours has no fall, so the drop
-/// delivers in the same tick and the field is not carried: it would always read zero.</para></summary>
+/// and delivers from the object's landing (<see cref="ObjectLandingRules"/>), wherever the creature is by then.</para></summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hand-drop-earmark.md")]
 public static class DropDeliveryRules
 {
@@ -54,6 +53,18 @@ public static class DropDeliveryRules
         }
 
         return null;
+    }
+
+    /// <summary>The delivery from the object's landing, and its event.</summary>
+    public static void Land(SimulationContext context, ObjectState thing, CreatureState recipient)
+    {
+        const string system = "object landing";
+        DropDelivery given = Deliver(context, system, thing, recipient);
+        context.Emit(system, "object_delivered",
+            $"object={thing.Id} creature={recipient.Id} " +
+            $"{(given.Gold
+                ? $"gold pocketed={given.Pocketed} wage_cleared={given.WageCleared}"
+                : $"chicken healed={given.Healed} hunger={recipient.HungerNeed}")}");
     }
 
     /// <summary>The landing hook's delivery (<c>0x0049EF90</c>), then the object is removed.

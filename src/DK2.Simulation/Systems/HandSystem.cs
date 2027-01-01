@@ -24,7 +24,7 @@ namespace DK2.Simulation.Systems;
 public sealed class HandSystem : ISimulationSystem
 {
     private const string SystemName = "Hand";
-    public const byte FallingObjectProcess = 1;
+    public const byte FallingObjectProcess = ObjectLandingRules.FallingState;
     private const int PickupPreparationTicks = 1;
 
     /// <summary>Effect 32, Gold From Hand: the glint of gold leaving the hand (<c>0x004BC9CA</c>).</summary>
@@ -468,8 +468,10 @@ public sealed class HandSystem : ISimulationSystem
         ref TileState tile = ref world.TileAtIndex(tileIndex);
         int gold = tile.GoldHeld;
         tile.GoldHeld = 0;
-        tile.StoreGoldLinkOrder = 0;
-        ObjectState pile = world.SpawnObject(database, FloorGold.TreasuryPileObjectId, PlayerIds.Neutral, tileIndex);
+        NativeThingTag slot = tile.StoreGoldTag;   // the pile itself is lifted
+        tile.StoreGoldTag = NativeThingTag.None;
+        GoldStore.FreeEmptiedPile(world, ref tile);
+        ObjectState pile = world.SpawnObject(database, FloorGold.TreasuryPileObjectId, PlayerIds.Neutral, tileIndex, slot);
         pile.GoldHeld = gold;
         // The pile's whole amount floats up where it lay (0x004C0DDA; the store pile is a gold object).
         CostNumberRules.Show(context, SystemName, command.PlayerId, ThingSoundRules.PointOf(context, pile), gold);
@@ -1016,13 +1018,6 @@ public sealed class HandSystem : ISimulationSystem
     }
 
 
-    /// <summary>Puts an object down where DK2's drop gate lets it (<see cref="HandRules.CanDrop"/>,
-    /// ADR-0526): allied ground, or any open tile for Call To Arms; a computer keeper's anywhere but on a
-    /// live Heart's platform (Q541).</summary>
-    /// <remarks>A chicken or gold dropped onto a creature feeds or pays it at once
-    /// (<see cref="DropDeliveryRules"/>, ADR-0217). Not implemented: the handler's
-    /// branch giving a chicken to the keeper of the Hatchery it lands in, which the
-    /// hand reaches only on an ally's Hatchery.</remarks>
     /// <summary>The position the human drop hands Hand_Drop (<c>0x004C0EE0</c>): height 0x2000, written at
     /// <c>0x004C0F68</c> on both arms; X and Y from the thing under the hand when that creature is live,
     /// else the pointer's. Deviates for the keeper AI, which drops with its own position, and where ours
@@ -1039,6 +1034,11 @@ public sealed class HandSystem : ISimulationSystem
         return new FpPosition3(at.X, at.Y, new Fp32(DropLandingRules.DropHeight));
     }
 
+    /// <summary>Puts an object down where DK2's drop gate lets it (<see cref="HandRules.CanDrop"/>,
+    /// ADR-0526): allied ground, or any open tile for Call To Arms; a computer keeper's anywhere but on a
+    /// live Heart's platform (Q541).</summary>
+    /// <remarks>It falls from there, and its own update lands it (<see cref="ObjectLandingRules"/>): on the creature
+    /// it was dropped on (<see cref="DropDeliveryRules"/>), or on the floor.</remarks>
     private static void DropObject(
         SimulationContext context, DropCommand command, HandItem held)
     {
@@ -1063,73 +1063,24 @@ public sealed class HandSystem : ISimulationSystem
         }
 
         AcceptedDrop(context, command.PlayerId, context.Database.ObjectById(thing.ObjectTypeId)!.IsGold);
-        // 0x004BC9AB: gold (types 1-3) dropped with no thing under the hand asks for effect 32, Gold
-        // From Hand, at the drop point for the keeper. Ours puts it on the floor (the fall is collapsed).
+        FpPosition3 point = DropPoint(world, command);
+        ReleaseObject(context, command.PlayerId, thing, point);
+        // 0x004BC9AB: gold (types 1-3) dropped with no creature under the hand asks for effect 32, Gold From Hand, at
+        // the drop point for the keeper, and is the neutral player's from here (0x004BC9DD).
         if (FloorGoldLandingRules.Handles(thing) && world.CreatureById(command.TargetCreatureId) is null)
         {
-            FpPosition2 at = command.Position ?? new FpPosition2(
-                new Fp32(CreatureState.CentreOf(command.Tile.X)), new Fp32(CreatureState.CentreOf(command.Tile.Y)));
-            context.RequestEffect(SystemName, new ViewEffectRequest(GoldFromHandEffect, command.PlayerId,
-                new FpPosition3(at.X, at.Y, new Fp32(EggLaunchRules.FloorHeight(world, context.Database, at.X, at.Y)))));
+            context.RequestEffect(SystemName, new ViewEffectRequest(GoldFromHandEffect, command.PlayerId, point));
+            thing.OwnerPlayerId = PlayerIds.Neutral;
         }
+
+        // 0x004BC92B, 0x004BC994: the creature it is for; the landing gives it.
+        thing.DropRecipientId = DropDeliveryRules.RecipientOf(world, context.Database, thing, command.TargetCreatureId)?.Id ?? 0;
         // 0x004BCA02: every object drop ends on C4 in the object's category, with its handle.
-        ThingSoundRules.Request(context, SystemName, thing, ThingSoundEvent.Dropped, DropPoint(world, command));
-
-        int landingTileIndex = (command.Tile.Y * world.Width) + command.Tile.X;
-        TempleSacrificeRules.Reconcile(world, context.Database);
-        RoomInstance? temple = RoomIndex.RoomAt(world, context.Database, landingTileIndex);
-        // Object state 4 offers only on a tile the Temple surrounds (0x0049F632), the pool.
-        if (TempleSacrificeRules.IsTemple(temple, command.PlayerId) && TempleStep.InThePool(world, temple!, landingTileIndex))
-        {
-            hand.RemoveAt(hand.Count - 1);
-            thing.InHand = false;
-            SacrificeResult result = TempleSacrificeRules.OfferObject(
-                world, context.Database, temple!, thing, landingTileIndex);
-            EmitSacrifice(context, command.PlayerId, "object", thing.ObjectTypeId,
-                command.Tile, hand.Count, result);
-            return;
-        }
-
-        var releasePoint = new FpPosition3(
-            new Fp32(command.Position?.X.Raw ?? CreatureState.CentreOf(command.Tile.X)),
-            new Fp32(command.Position?.Y.Raw ?? CreatureState.CentreOf(command.Tile.Y)), new Fp32(thing.PosZ));
-        ReleaseObject(context, command.PlayerId, thing, releasePoint);
-        if (FloorGoldLandingRules.Handles(thing)
-            || thing.ObjectTypeId is HatcheryRules.ChickenObjectId or HatcheryRules.EggObjectId
-            || ObjectCarryRules.HomeRoomFor(context.Database, thing.ObjectTypeId) is not null)
-        {
-            FpPosition2? point = FloorGoldLandingRules.Handles(thing) ? command.Position : null;
-            thing.PosX = point?.X.Raw ?? CreatureState.CentreOf(command.Tile.X);
-            thing.PosY = point?.Y.Raw ?? CreatureState.CentreOf(command.Tile.Y);
-        }
-
+        ThingSoundRules.Request(context, SystemName, thing, ThingSoundEvent.Dropped, point);
         context.Emit(SystemName, "object_dropped",
             $"player={command.PlayerId} object={thing.Id} " +
             $"type={thing.ObjectTypeId} " +
             $"tile={command.Tile.X},{command.Tile.Y} held={hand.Count}");
-
-        if (DropDeliveryRules.RecipientOf(world, context.Database, thing, command.TargetCreatureId)
-            is not { } recipient)
-        {
-            if (FloorGoldLandingRules.Handles(thing))
-            {
-                FloorGoldLandingRules.Land(context, thing);
-            }
-
-            if (thing.ObjectTypeId == HatcheryRules.ChickenObjectId)
-            {
-                ChickenMovementRules.Land(context, thing);
-            }
-
-            return;
-        }
-
-        DropDelivery given = DropDeliveryRules.Deliver(context, SystemName, thing, recipient);
-        context.Emit(SystemName, "object_delivered",
-            $"player={command.PlayerId} object={thing.Id} creature={recipient.Id} " +
-            $"{(given.Gold
-                ? $"gold pocketed={given.Pocketed} wage_cleared={given.WageCleared}"
-                : $"chicken healed={given.Healed} hunger={recipient.HungerNeed}")}");
     }
 
     private static void ReleaseObject(SimulationContext context, PlayerId playerId, ObjectState thing, FpPosition3 point)

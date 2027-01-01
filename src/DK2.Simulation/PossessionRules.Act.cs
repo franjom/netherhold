@@ -281,11 +281,7 @@ public static partial class PossessionRules
         }
 
         tile.GoldHeld -= take;
-        if (tile.GoldHeld == 0)
-        {
-            tile.StoreGoldLinkOrder = 0;
-        }
-
+        GoldStore.FreeEmptiedPile(context.World, ref tile);
         Pocket(context, me, mine, take, aim);
     }
 

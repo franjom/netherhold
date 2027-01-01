@@ -159,7 +159,7 @@ public class CreatureBurningTests
         Assert.Equal(0, draws.Remaining);
         Assert.Equal([second.Id, first.Id], after.Order);
         Assert.Equal(second.PosX - w / 2 + 2, events.Events.First(e => e.EffectRequest.HasValue).EffectRequest!.Value.Position.X.Raw);
-        Assert.IsType<CreatureStatusSystem>(SimulationSystems.Default().OfType<CreatureUpdateSystem>().Single().Steps[0]);
+        Assert.IsType<CreatureStatusSystem>(SimulationSystems.Default().OfType<CreatureUpdateSystem>().Single().Steps[2]);   // after the two gold arms
         Assert.DoesNotContain(SimulationSystems.Default(), system => system is CreatureStatusSystem);
     }
 

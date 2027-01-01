@@ -70,6 +70,7 @@ public class HandTests
             new TileWorkSystem(),
             new CreatureAngerSystem(),
             new CreatureStatusSystem(),   // the slap's reaction, 77 (ADR-0401)
+            new ObjectMovementSystem(),
         ]);
         if (sink is not null)
         {
@@ -1169,6 +1170,10 @@ public class HandTests
         sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, thing.Id)));
         Assert.True(thing.InHand);
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, onto.Tile, target)));
+        Assert.NotNull(sim.World.ObjectById(thing.Id));
+        sim.Run(1);
+        Assert.NotNull(sim.World.ObjectById(thing.Id));   // it falls for two turns and lands in the third (0x0049EF90)
+        sim.Run(1);
     }
 
     /// <summary>CONFIRMED by the owner that dropped gold goes to the creature it lands on; the
@@ -1219,7 +1224,7 @@ public class HandTests
             db, FloorGold.FloorGoldObjectId, PlayerIds.Neutral, Index(world, new TilePos(3, 3)));
         pile.GoldHeld = 200;
         var sink = new ListEventSink();
-        var hand = new GameSimulation(db, world, seed: 42, [new HandSystem()]);
+        var hand = new GameSimulation(db, world, seed: 42, [new HandSystem(), new ObjectMovementSystem()]);
         hand.ObserveWith(sink);
 
         LiftAndDropOnto(hand, pile, goblin, goblin.Id);
@@ -1262,7 +1267,7 @@ public class HandTests
         ObjectState pile = world.SpawnObject(db, FloorGold.FloorGoldObjectId, PlayerIds.Neutral, Index(world, new TilePos(3, 3)));
         pile.GoldHeld = 200;
 
-        LiftAndDropOnto(new GameSimulation(db, world, seed: 42, [new HandSystem()]), pile, goblin, goblin.Id);
+        LiftAndDropOnto(new GameSimulation(db, world, seed: 42, [new HandSystem(), new ObjectMovementSystem()]), pile, goblin, goblin.Id);
 
         Assert.Equal(DropDeliveryRules.CelebratingState, goblin.Dk2StateId);
         Assert.Equal(IdleActionId.None, goblin.IdleAction);
@@ -1396,7 +1401,7 @@ public class HandTests
         goblin.HungerNeed = 1;
         ObjectState bird = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, Index(world, new TilePos(3, 3)));
         var sink = new ListEventSink();
-        var hand = new GameSimulation(db, world, seed: 42, [new HandSystem()]);
+        var hand = new GameSimulation(db, world, seed: 42, [new HandSystem(), new ObjectMovementSystem()]);
         hand.ObserveWith(sink);
 
         LiftAndDropOnto(hand, bird, goblin, goblin.Id);
@@ -1440,7 +1445,7 @@ public class HandTests
         int before = goblin.Dk2StateId;
         ObjectState bird = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, Index(world, new TilePos(3, 3)));
         var sink = new ListEventSink();
-        var hand = new GameSimulation(db, world, seed: 42, [new HandSystem()]);
+        var hand = new GameSimulation(db, world, seed: 42, [new HandSystem(), new ObjectMovementSystem()]);
         hand.ObserveWith(sink);
 
         LiftAndDropOnto(hand, bird, goblin, goblin.Id);

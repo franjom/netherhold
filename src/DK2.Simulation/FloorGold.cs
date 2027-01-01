@@ -183,44 +183,51 @@ public static class FloorGold
         return Drop(world, database, tileIndex, amount, PlayerIds.Neutral);
     }
 
-    /// <summary>Puts gold down at a point, DK2's <c>0x004510C0</c>: onto a floor pile already
-    /// within 1/64 of a tile of it (<c>0x40</c>, Chebyshev), else as a new pile owned by the
-    /// neutral player. Its one caller that matters is the mining strike (<c>0x004971D0</c>),
-    /// for the gold its miner cannot hold (Q140, gold-on-the-floor.md §10). Deviates: "at that
-    /// point" is "in that third-of-a-tile cell" (<see cref="MiningSlots"/>), and a miner always
-    /// stands at the same point of its slot, so the two merge the same piles. A pile with a point of its
-    /// own is measured from the middle of the cell.</summary>
-    public static ObjectState? PutDown(
-        WorldState world, GameDatabase database, int tileIndex, byte cell, int amount)
+    /// <summary>Puts gold down at a point, DK2's <c>0x004510C0</c>: onto the first floor pile of the tile's chain, the
+    /// newest link first, that lies within 1/64 of a tile of it (<c>0x40</c>, Chebyshev), whatever its owner or state; else
+    /// as a new pile of the neutral player at that very point (<c>0x00451160</c>). Its callers are the mining strike, for
+    /// what its miner cannot hold (Q140, gold-on-the-floor.md §10), and the Increase Gold box
+    /// (<c>0x004A47DC</c>).</summary>
+    public static ObjectState? PutDown(WorldState world, GameDatabase database, int x, int y, int amount)
     {
-        if (world is null)
-        {
-            throw new ArgumentNullException(nameof(world));
-        }
-
+        ArgumentNullException.ThrowIfNull(world);
         if (amount <= 0)
         {
             return null;
         }
 
+        int tileIndex = world.TileIndex(CreatureState.TileOf(x, y));
+        ObjectState? pile = null;
         foreach (ObjectState instance in world.Objects)
         {
-            if (!IsLoosePile(instance, tileIndex) || instance.Cell != cell
-                || (FloorGoldLandingRules.HasPosition(instance) && !IsBesideCellPoint(instance, cell)))
+            if (!IsLoosePile(instance, tileIndex) || (pile is not null && instance.TileLink.Order < pile.TileLink.Order))
             {
                 continue;
             }
 
-            instance.GoldHeld += amount;
-            return instance;
-        }
-        ObjectState? pile = Drop(world, database, tileIndex, amount);
-        if (pile is not null)
-        {
-            pile.Cell = cell;
+            (int pileX, int pileY) = FloorGoldLandingRules.PointOf(world, instance);
+            if (Math.Max(Math.Abs(pileX - x), Math.Abs(pileY - y)) < MergeReach)
+            {
+                pile = instance;
+            }
         }
 
+        if (pile is not null)
+        {
+            pile.GoldHeld += amount;
+            return pile;
+        }
+
+        pile = Drop(world, database, tileIndex, amount)!;
+        (pile.PosX, pile.PosY, pile.PosZ) = (x, y, FloorHeightRules.At(world, database, x, y));
+        pile.Cell = CellOf(x & (PileScatter - 1), y & (PileScatter - 1));
         return pile;
+    }
+
+    /// <summary>The third of the tile a point within it lies in, as <see cref="MiningSlots.Cell"/> counts them.</summary>
+    private static byte CellOf(int x, int y)
+    {
+        return (byte)((Math.Min(y / CellWidth, 2) * 3) + Math.Min(x / CellWidth, 2));
     }
 
     /// <summary>The largest loose floor pile in one cell of a tile, what the miner's two tests
@@ -243,13 +250,6 @@ public static class FloorGold
         }
 
         return largest;
-    }
-
-    private static bool IsBesideCellPoint(ObjectState pile, byte cell)
-    {
-        int column = cell < 9 ? cell % 3 : 1, row = cell < 9 ? cell / 3 : 1;
-        int x = (column * CellWidth) + (CellWidth / 2), y = (row * CellWidth) + (CellWidth / 2);
-        return Math.Max(Math.Abs((pile.PosX & (PileScatter - 1)) - x), Math.Abs((pile.PosY & (PileScatter - 1)) - y)) < MergeReach;
     }
 
     private static bool IsLoosePile(ObjectState instance, int tileIndex)
@@ -364,6 +364,6 @@ public static class FloorGold
         pile.PosX = (tile.X << 12) | x;
         pile.PosY = (tile.Y << 12) | y;
         pile.PosZ = 0x3000;
-        pile.Cell = (byte)((Math.Min(y / CellWidth, 2) * 3) + Math.Min(x / CellWidth, 2));
+        pile.Cell = CellOf(x, y);
     }
 }

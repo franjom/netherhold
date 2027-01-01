@@ -10,7 +10,7 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-create-gold.md")]
 public static class FloorGoldLandingRules
 {
-    private enum LandingState : byte { ImplicitPosition = 0, Temple = 4, Store = 5, Standing = 16, Idle = 31 }
+    private enum LandingState : byte { ImplicitPosition = 0, Standing = 16 }
     private const int BandWidth = 0x555, PositionMask = Fp32.One - 1;
 
     public static bool Handles(ObjectState pile)
@@ -25,40 +25,25 @@ public static class FloorGoldLandingRules
         return Handles(pile) && (pile.ProcessState != (byte)LandingState.ImplicitPosition || pile.PosZ != 0);
     }
 
-    /// <summary>The gold arm of 0x0049EF90. Height is collapsed; positions and strict candidate
-    /// bounds are retained. Legacy floor piles use their represented cell or tile centre.</summary>
+    /// <summary>The gold arm of 0x0049EF90 outside a store and a Temple: positions and strict candidate bounds are
+    /// retained. The tile's chain is walked newest link first, and neither height nor process state is asked: a
+    /// pile still falling over this one takes it. Legacy floor piles use their represented cell or tile centre.</summary>
     public static void Land(SimulationContext context, ObjectState incoming)
     {
         WorldState world = context.World;
         int x = incoming.PosX & PositionMask, y = incoming.PosY & PositionMask;
         int bandX = Math.Min(x / BandWidth, 2), bandY = Math.Min(y / BandWidth, 2);
         incoming.Cell = (byte)(bandY * 3 + bandX);
-        RoomInstance? room = RoomIndex.RoomAt(world, context.Database, incoming.TileIndex);
-        LandingState state = room?.Definition.TypeId switch
-        {
-            RoomTypeId.Treasury or RoomTypeId.DungeonHeart => LandingState.Store,
-            RoomTypeId.Temple => LandingState.Temple,
-            _ => LandingState.Standing,
-        };
-        incoming.ProcessState = (byte)state;
-        if (state == LandingState.Store)
-        {
-            Store(context, room!, incoming);
-            return;
-        }
-        if (state != LandingState.Standing)
-        {
-            return;
-        }
-
+        incoming.ProcessState = (byte)LandingState.Standing;
+        incoming.ProcessAgeTicks = 0;
         incoming.OwnerPlayerId = PlayerIds.Neutral;
 
         int lowX = bandX * BandWidth, highX = bandX == 2 ? PositionMask : lowX + BandWidth - 1;
         int lowY = bandY * BandWidth, highY = bandY == 2 ? PositionMask : lowY + BandWidth - 1;
-        for (int index = world.Objects.Count - 1; index >= 0; index--)
+        ObjectState? pile = null;
+        foreach (ObjectState candidate in world.Objects)
         {
-            ObjectState candidate = world.Objects[index];
-            if (candidate.Id == incoming.Id || candidate.ObjectTypeId != FloorGold.FloorGoldObjectId
+            if (candidate.Id == incoming.Id || (pile is not null && candidate.TileLink.Order < pile.TileLink.Order) || candidate.ObjectTypeId != FloorGold.FloorGoldObjectId
                 || candidate.TileIndex != incoming.TileIndex || candidate.Health <= 0
                 || candidate.InHand || candidate.CarriedByCreatureId >= 0)
             {
@@ -73,30 +58,52 @@ public static class FloorGoldLandingRules
                 continue;
             }
 
-            candidate.GoldHeld = Math.Max(0, unchecked(candidate.GoldHeld + incoming.GoldHeld));
-            candidate.OwnerPlayerId = PlayerIds.Neutral;
-            world.RemoveObject(incoming.Id);
-            context.Emit("gold landing", "merged", $"incoming={incoming.Id} pile={candidate.Id} gold={candidate.GoldHeld}");
+            pile = candidate;
+        }
+
+        if (pile is null)
+        {
             return;
         }
+
+        pile.GoldHeld = Math.Max(0, unchecked(pile.GoldHeld + incoming.GoldHeld));
+        pile.OwnerPlayerId = PlayerIds.Neutral;
+        world.RemoveObject(incoming.Id);
+        context.Emit("gold landing", "merged", $"incoming={incoming.Id} pile={pile.Id} gold={pile.GoldHeld}");
     }
 
-    /// <summary>State 5, <c>0x0049F730</c>: gold not in a room's object list (a lifted store pile was
-    /// unlinked by <c>0x004E6130</c>) goes to the deposit <c>0x004F3C60</c> from its tile and is
-    /// destroyed; what does not fit comes back as one new pile at one of eight points. The handler
-    /// returns 0, so on a ruined Heart the gold falls back to its start state 31 and lies inert.
-    /// Deviates: DK2 runs it on the update after the landing; ours in the landing tick.</summary>
-    private static void Store(SimulationContext context, RoomInstance room, ObjectState incoming)
+    /// <summary>State 5, <c>0x0049F730</c>, the update after the landing: gold in no room's object list (a lifted
+    /// store pile was unlinked by <c>0x004E6130</c>) on a standing Treasury or Heart goes to the deposit
+    /// <c>0x004F3C60</c> from its tile and is destroyed; what does not fit comes back as one new pile at one of
+    /// eight points. Elsewhere the handler returns 0: the gold falls back to its start state and lies there.</summary>
+    public static bool Bank(SimulationContext context, ObjectState incoming)
     {
-        if (!GoldStore.Accepts(context.World, room))
+        WorldState world = context.World;
+        if (RoomIndex.RoomAt(world, context.Database, incoming.TileIndex) is not
+            { Definition.TypeId: RoomTypeId.Treasury or RoomTypeId.DungeonHeart } room || !GoldStore.Accepts(world, room))
         {
-            incoming.ProcessState = (byte)LandingState.Idle;
-            return;
+            return false;
         }
+
         int gold = incoming.GoldHeld;
         int stored = GoldStore.DepositFrom(context, room, incoming.TileIndex, gold);
-        context.World.RemoveObject(incoming.Id);
+        world.RemoveObject(incoming.Id);
         context.Emit("gold landing", "stored",
             $"incoming={incoming.Id} player={room.OwnerPlayerId} stored={stored} left={gold - stored}");
+        return true;
+    }
+
+    /// <summary>A pile's own point, otherwise its represented cell or tile centre.</summary>
+    public static (int X, int Y) PointOf(WorldState world, ObjectState pile)
+    {
+        if (HasPosition(pile))
+        {
+            return (pile.PosX, pile.PosY);
+        }
+
+        int x = pile.TileIndex % world.Width * Fp32.One, y = pile.TileIndex / world.Width * Fp32.One;
+        return pile.Cell >= 9
+            ? (x + (Fp32.One / 2), y + (Fp32.One / 2))
+            : (x + (pile.Cell % 3 * BandWidth) + (BandWidth / 2), y + (pile.Cell / 3 * BandWidth) + (BandWidth / 2));
     }
 }

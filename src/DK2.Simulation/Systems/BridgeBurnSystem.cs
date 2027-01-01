@@ -73,7 +73,7 @@ public sealed class BridgeBurnSystem : ISimulationSystem
 
             int lostGold = tile.GoldHeld;
             tile.GoldHeld = 0;
-            tile.StoreGoldLinkOrder = 0;
+            GoldStore.FreeEmptiedPile(world, ref tile);
 
             context.Emit(SystemName, "bridge_burnt",
                 $"player={tile.OwnerPlayerId} at=({i % world.Width},{i / world.Width}) " +

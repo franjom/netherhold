@@ -108,7 +108,7 @@ public sealed class DroppedGoldPointTests
         pile.PosX = (5 << 12) + 0x7FF + away;
         pile.PosY = (6 << 12) + 0x7FF;
 
-        FloorGold.PutDown(world, Db, pile.TileIndex, 4, 100);
+        Dk2TerrainFixture.PutDown(world, Db, pile.TileIndex, 4, 100);
 
         Assert.Equal(piles, world.Objects.Count(o => o.ObjectTypeId == FloorGold.FloorGoldObjectId));
         Assert.Equal(piles == 1 ? 600 : 500, pile.GoldHeld);

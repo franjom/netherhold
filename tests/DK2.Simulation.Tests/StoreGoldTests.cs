@@ -195,11 +195,12 @@ public sealed class StoreGoldTests
     private static ListEventSink DropFromHand(GameDatabase db, WorldState world, int gold, TilePos onto, int target = 0)
     {
         ObjectState pile = FloorGold.Drop(world, db, world.TileIndex(new TilePos(2, 2)), gold)!;
-        var sim = new GameSimulation(db, world, 42, [new HandSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new HandSystem(), new ObjectMovementSystem()]);
         var sink = new ListEventSink();
         sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, pile.Id)));
         sim.ObserveWith(sink);
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, onto, target)));
+        sim.Run(5);   // two turns of fall, the landing, the store's state, then the start state
         return sink;
     }
 
@@ -230,7 +231,7 @@ public sealed class StoreGoldTests
     }
 
     [Fact]
-    public void GoldDroppedOnAHeartRim_IsStoredAtOnce_WithoutARoomEffect_AndTheRestIsOnePile()
+    public void GoldDroppedOnAHeartRim_IsStoredAfterItsFall_WithoutARoomEffect_AndTheRestIsOnePile()
     {
         // State 5 (0x0049F730) deposits through 0x004F3C60; the Heart's room effect (+0x425) is 0.
         (GameDatabase db, WorldState world) = World();
@@ -270,10 +271,13 @@ public sealed class StoreGoldTests
         (GameDatabase db, WorldState world) = World();
         Room(db, world, Dk2TerrainFixture.TreasuryTerrain, 5, 5, 7, 5);
         world.Tile(6, 5).GoldHeld = 2500;
-        var sim = new GameSimulation(db, world, 42, [new HandSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new HandSystem(), new ObjectMovementSystem()]);
 
         sim.Tick(InputFrame.Of(new PickUpStoreGoldCommand(Keeper, new TilePos(6, 5))));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(6, 5))));
+        sim.Run(2);
+        Assert.Equal(0, world.Tile(6, 5).GoldHeld);   // landed, in the store's state (0x0049F089)
+        sim.Run(1);
 
         Assert.Equal(2500, world.Tile(6, 5).GoldHeld);
         Assert.Empty(world.Objects);

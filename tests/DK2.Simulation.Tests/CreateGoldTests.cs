@@ -78,7 +78,7 @@ public sealed class CreateGoldTests
 
     private static ISimulationSystem[] Systems()
     {
-        return [new KeeperSpellSystem(), new ShotSystem()];
+        return [new KeeperSpellSystem(), new ShotSystem(), new ObjectMovementSystem()];
     }
 
     [Theory]
@@ -178,6 +178,7 @@ public sealed class CreateGoldTests
         world.Tile(At).GoldHeld = capacity - space;
         var sim = new GameSimulation(db, world, 1, Systems());
         sim.Tick(InputFrame.Of(Cast()));
+        sim.Run(5);
         Assert.Equal(capacity, world.Tile(At).GoldHeld);
         Assert.Equal(1000 - space, Assert.Single(world.Objects).GoldHeld);
         Assert.Equal(30000, world.Player(Keeper).Mana);
@@ -205,6 +206,7 @@ public sealed class CreateGoldTests
         int first = Assert.Single(world.Objects).Id;
         sim.Tick(InputFrame.Of(Cast()));
         sim.Tick(InputFrame.Of(Cast()));
+        sim.Run(3);
         ObjectState pile = Assert.Single(world.Objects);
         Assert.Equal(first, pile.Id);
         Assert.Equal(db.KeeperSpellById(SpellId)!.ShotData2 * 3, pile.GoldHeld);
@@ -231,6 +233,7 @@ public sealed class CreateGoldTests
 
         Assert.Equal(9, world.Objects.Count);
         sim.Tick(InputFrame.Of(CastAtOffsets(new Fp32(0x800), new Fp32(0x800))));
+        sim.Run(3);
         Assert.Equal(9, world.Objects.Count);
         Assert.Equal(db.KeeperSpellById(SpellId)!.ShotData2 * 2,
             Assert.Single(world.Objects, pile => pile.Cell == 4).GoldHeld);
@@ -257,6 +260,7 @@ public sealed class CreateGoldTests
         CastSpellAtPlaceCommand cast = CastAtOffsets(new Fp32(vertical ? 0x800 : boundary), new Fp32(vertical ? boundary : 0x800));
         sim.Tick(InputFrame.Of(cast));
         sim.Tick(InputFrame.Of(cast));
+        sim.Run(3);
         Assert.Equal(2, world.Objects.Count);
         Assert.All(world.Objects, pile => Assert.Equal(db.KeeperSpellById(SpellId)!.ShotData2, pile.GoldHeld));
     }
@@ -275,6 +279,7 @@ public sealed class CreateGoldTests
         sim.Tick(InputFrame.Of(CastAtOffsets(new Fp32(interior), new Fp32(0x800))));
         int first = Assert.Single(world.Objects).Id;
         sim.Tick(InputFrame.Of(CastAtOffsets(new Fp32(boundary), new Fp32(0x800))));
+        sim.Run(3);
         Assert.Equal(first, Assert.Single(world.Objects).Id);
         Assert.Equal(db.KeeperSpellById(SpellId)!.ShotData2 * 2, Assert.Single(world.Objects).GoldHeld);
     }
@@ -304,7 +309,9 @@ public sealed class CreateGoldTests
             case 4: existing.CarriedByCreatureId = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, At).Id; break;
             case 5: existing.TileIndex++; break;
         }
-        new GameSimulation(db, world, 1, Systems()).Tick(InputFrame.Of(Cast()));
+        var sim = new GameSimulation(db, world, 1, Systems());
+        sim.Tick(InputFrame.Of(Cast()));
+        sim.Run(3);
         Assert.Equal(2, world.Objects.Count);
         Assert.Equal(db.KeeperSpellById(SpellId)!.ShotData2, existing.GoldHeld);
     }
@@ -315,7 +322,9 @@ public sealed class CreateGoldTests
         (GameDatabase? db, WorldState? world) = Setup();
         ObjectState existing = FloorGold.Drop(world, db, At.Y * world.Width + At.X,
             db.KeeperSpellById(SpellId)!.ShotData2, Rival)!;
-        new GameSimulation(db, world, 1, Systems()).Tick(InputFrame.Of(Cast()));
+        var sim = new GameSimulation(db, world, 1, Systems());
+        sim.Tick(InputFrame.Of(Cast()));
+        sim.Run(3);
         Assert.Same(existing, Assert.Single(world.Objects));
         Assert.Equal(PlayerIds.Neutral, existing.OwnerPlayerId);
         Assert.Equal(db.KeeperSpellById(SpellId)!.ShotData2 * 2, existing.GoldHeld);
@@ -347,7 +356,7 @@ public sealed class CreateGoldTests
     public void AHandDropUpdatesTheLandingPositionBeforeMerging_StronglyInferredFromBinary()
     {
         (GameDatabase? db, WorldState? world) = Setup();
-        ISimulationSystem[] systems = [new KeeperSpellSystem(), new ShotSystem(), new HandSystem()];
+        ISimulationSystem[] systems = [new KeeperSpellSystem(), new ShotSystem(), new HandSystem(), new ObjectMovementSystem()];
         var sim = new GameSimulation(db, world, 1, systems);
         sim.Tick(InputFrame.Of(CastAtOffsets(new Fp32(0x2AA), new Fp32(0x2AA))));
         int held = Assert.Single(world.Objects).Id;
@@ -357,6 +366,8 @@ public sealed class CreateGoldTests
         GameSimulation copy = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db, systems);
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, At)));
         copy.Tick(InputFrame.Of(new DropCommand(Keeper, At)));
+        sim.Run(3);
+        copy.Run(3);
         Assert.Equal(sim.StateHash(), copy.StateHash());
         Assert.Empty(world.Player(Keeper).Hand);
         ObjectState pile = Assert.Single(world.Objects);

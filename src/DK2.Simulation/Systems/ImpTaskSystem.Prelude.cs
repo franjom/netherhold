@@ -12,7 +12,10 @@ public sealed partial class ImpTaskSystem
 {
     private ICreatureUpdateStep? _prelude;
 
-    /// <summary>Reinforcement's claim/pickup block (0048904E), before the action poll at00489A68.</summary>
+    private readonly LooseThings _loose = new LooseThings();
+
+    /// <summary>A worker's block at the head of the creature update (<c>0x0048904E</c>), in any state: the claim on the
+    /// way, then the gold underfoot. Before the hand's landing, the timed effects and the action.</summary>
     public ICreatureUpdateStep Prelude
     {
         get
@@ -43,50 +46,37 @@ public sealed partial class ImpTaskSystem
             CreatureUpdateSystem.RunAlone(context, this);
         }
 
+        public void BeginTurn(SimulationContext context)
+        {
+            _owner._loose.Begin(context.World);
+        }
+
         public void Update(SimulationContext context, CreatureState creature)
         {
             CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-            if (!creature.ReinforcementAction.Active && !ReinforcementActionRules.UsesClock(creature, definition)
-                && creature.ClaimAction.Kind == ClaimActionKind.None && !ClaimActionRules.UsesClock(creature, definition))
+            if (WalkOverGoldSystem.IsWorkerArm(context.World, definition, creature)
+                && !CreatureDeathRules.IsCorpse(creature) && context.World.Contains(creature.Tile))
             {
-                return;
+                _owner.RunWorkerPrelude(context, creature, definition);
             }
-
-            if (creature.Possessed || HeroJobRules.IsHero(creature) || !((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker)
-                || context.TremorRecoveryCompletedThisTick.Contains(creature)
-                || CreatureEligibility.IsExcluded(creature,
-                    CreatureGuards.Held | CreatureGuards.Imprisoned | CreatureGuards.Down | CreatureGuards.Preoccupied))
-            {
-                return;
-            }
-
-            _owner.RunWorkerPrelude(context, creature, definition);
         }
     }
 
-    private bool RunWorkerPrelude(SimulationContext context, CreatureState creature, CreatureDef definition, WorldPathGrid? grid = null)
+    private void RunWorkerPrelude(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        if (!context.WorkerPreludeProcessedThisTick.Add(creature))
-        {
-            return context.WorkerPreludeClaimedThisTick.Contains(creature);
-        }
-
-        bool claimed = false;
         if (CreatureStateMachine.HasState(creature)
             && NeedRules.ResolvedCategory(creature) == CreatureStateCategory.WorkerJob
             && creature.CarriedObjectId < 0 && creature.CarriedCreatureId < 0)
         {
             using (context.Profiler.Scope(SimulationMarkers.ImpClaimOnTheWay))
             {
-                claimed = TryClaimOnTheWay(context, creature, grid ?? new WorldPathGrid(context.Database, context.World, definition));
+                if (TryClaimOnTheWay(context, creature, definition))
+                {
+                    context.WorkerPreludeClaimedThisTick.Add(creature);
+                }
             }
         }
-        PickUpGoldInPassing(context, creature, definition);
-        if (claimed)
-        {
-            context.WorkerPreludeClaimedThisTick.Add(creature);
-        }
 
-        return claimed;
+        PickUpGoldInPassing(context, creature, definition);
     }
 }

@@ -56,34 +56,22 @@ public sealed partial class ImpTaskSystem
         return Math.Abs(pile.X - creature.PosX) < PileReach && Math.Abs(pile.Y - creature.PosY) < PileReach;
     }
 
-    /// <summary>
-    /// The worker arm of DK2's walk-over pick-up (<c>0x0048904E</c>), which the creature update
-    /// runs every tick before the state handler, so state 10 then sees the gold in the hands. A
-    /// keeper's worker below the hands test's mark takes the first neutral pile on its own tile
-    /// whose centre is within <see cref="PileReach"/>, as much as it lacks against the level's
-    /// full maximum (imp-hands-full.md, gold-on-the-floor.md §12, ADR-0293, ADR-0378). DK2 walks
-    /// the tile's thing list; ours its objects in world order.
-    /// </summary>
-    private static void PickUpGoldInPassing(SimulationContext context, CreatureState creature, CreatureDef definition)
+    /// <summary>The worker arm of DK2's walk-over pick-up (<c>0x0048904E</c>), at the head of the creature update, in
+    /// every state: a worker below the hands test's mark takes the first neutral pile in its own tile's chain, newest
+    /// link first, whose centre is within <see cref="PileReach"/>, as much as it lacks against the level's full maximum
+    /// (imp-hands-full.md, gold-on-the-floor.md §12, ADR-0293, ADR-0378).</summary>
+    private void PickUpGoldInPassing(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        // A possessed worker is the creature arm's (WalkOverGoldSystem.IsWorkerArm).
-        if (!WalkOverGoldSystem.IsWorkerArm(context.World, definition, creature)
-            || creature.GoldHeld >= FullAt(context, creature, definition))
+        if (creature.GoldHeld >= FullAt(context, creature, definition))
         {
             return;
         }
 
         WorldState world = context.World;
-        int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        foreach (ObjectState pile in world.Objects)
+        foreach (ObjectState pile in _loose.On(world, world.TileIndex(creature.Tile)))
         {
-            if (pile.TileIndex != here || !FloorGold.IsPile(context.Database, pile) || pile.InHand
-                || pile.CarriedByCreatureId >= 0 || pile.OwnerPlayerId != PlayerIds.Neutral)
-            {
-                continue;
-            }
-
-            if (!InReach(creature, PileCentre(world, pile)))
+            if (!FloorGoldLandingRules.Handles(pile) || pile.OwnerPlayerId != PlayerIds.Neutral
+                || !InReach(creature, FloorGoldLandingRules.PointOf(world, pile)))
             {
                 continue;
             }
@@ -92,26 +80,9 @@ public sealed partial class ImpTaskSystem
             int taken = FloorGold.Take(world, context.Database, pile, lacks);
             creature.GoldHeld += taken;
             context.Emit(SystemName, "gold_picked_up_in_passing",
-                $"imp={creature.Id} at={Describe(world, pile.TileIndex)} gold={taken} holding={creature.GoldHeld}");
+                $"imp={creature.Id} at={Describe(world, world.TileIndex(creature.Tile))} gold={taken} holding={creature.GoldHeld}");
             return;
         }
-    }
-
-    /// <summary>A pile's explicit point, otherwise its represented cell or tile centre.</summary>
-    private static (long X, long Y) PileCentre(WorldState world, ObjectState pile)
-    {
-        if (FloorGoldLandingRules.HasPosition(pile))
-        {
-            return (pile.PosX, pile.PosY);
-        }
-
-        long x = (pile.TileIndex % world.Width) * 4096L, y = (pile.TileIndex / world.Width) * 4096L;
-        if (pile.Cell == MiningSlots.AnyCell)
-        {
-            return (x + 2048, y + 2048);
-        }
-
-        return (x + 682 + (pile.Cell % 3) * 1365, y + 682 + (pile.Cell / 3) * 1365);
     }
 
     /// <summary>The gold handler's list walk (<c>0x0046B6D0</c>) on one tile: its neutral piles, newest
@@ -138,7 +109,7 @@ public sealed partial class ImpTaskSystem
 
         foreach (ObjectState pile in _looseTileObjects)
         {
-            (long px, long py) = PileCentre(world, pile);
+            (long px, long py) = FloorGoldLandingRules.PointOf(world, pile);
             if (FetchHolder(world, creature, tileIndex) is { } holder)
             {
                 // DK2 asks for the route first (0x0046B7ED); it only answers, so ours asks the cheap tests before it.
@@ -312,7 +283,7 @@ public sealed partial class ImpTaskSystem
         int taken = 0;
         foreach (ObjectState pile in piles)
         {
-            if (pile.OwnerPlayerId != PlayerIds.Neutral || !InReach(creature, PileCentre(context.World, pile)))
+            if (pile.OwnerPlayerId != PlayerIds.Neutral || !InReach(creature, FloorGoldLandingRules.PointOf(context.World, pile)))
             {
                 continue;
             }

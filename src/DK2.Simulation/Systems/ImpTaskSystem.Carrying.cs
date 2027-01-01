@@ -144,7 +144,7 @@ public sealed partial class ImpTaskSystem
                 continue;
             }
 
-            (long tx, long ty) = PileCentre(world, thing);
+            (long tx, long ty) = FloorGoldLandingRules.PointOf(world, thing);
             if (!PointReachable(context, creature, (int)tx, (int)ty))
             {
                 continue;

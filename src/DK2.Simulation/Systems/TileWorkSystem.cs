@@ -428,9 +428,7 @@ public sealed class TileWorkSystem : ISimulationSystem
         worker.GoldHeld += taken;
 
         int spilled = goldReleased - taken;
-        byte cell = worker.WorkSlot == MiningSlots.None ? MiningSlots.AnyCell : MiningSlots.Cell(worker.WorkSlot);
-        if (spilled > 0 && FloorGold.PutDown(context.World, context.Database,
-                worker.Tile.Y * context.World.Width + worker.Tile.X, cell, spilled) is { } pile)
+        if (FloorGold.PutDown(context.World, context.Database, worker.PosX, worker.PosY, spilled) is { } pile)
         {
             putDown = spilled;
             context.Emit(SystemName, "gold_put_down",

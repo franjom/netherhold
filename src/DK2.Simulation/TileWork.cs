@@ -182,6 +182,7 @@ public static class TileWorkRules
     {
         TileState before = tile;
         TileWorkResult result = Apply(database, ref tile, kind, playerId, efficiency, multiplier, strike);
+        GoldStore.FreeEmptiedPile(world, ref tile);
         ManaRules.RecordTileChange(world, database, before, tile);
         return result;
     }
@@ -191,6 +192,7 @@ public static class TileWorkRules
     {
         TileState before = tile;
         TileWorkResult result = ApplyDelta(database, ref tile, delta, playerId);
+        GoldStore.FreeEmptiedPile(world, ref tile);
         ManaRules.RecordTileChange(world, database, before, tile);
         return result;
     }
@@ -200,6 +202,7 @@ public static class TileWorkRules
     {
         TileState before = tile;
         TileWorkResult result = ApplyDamage(database, ref tile, damage);
+        GoldStore.FreeEmptiedPile(world, ref tile);
         ManaRules.RecordTileChange(world, database, before, tile);
         return result;
     }
@@ -971,11 +974,6 @@ public static class TileWorkRules
 
         int spilled = Math.Max(0, tile.GoldHeld - GoldStore.Capacity(database, tile));
         tile.GoldHeld -= spilled;
-        if (tile.GoldHeld == 0)
-        {
-            tile.StoreGoldLinkOrder = 0;
-        }
-
         return spilled;
     }
 }

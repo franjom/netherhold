@@ -275,6 +275,7 @@ public static class WorldSnapshot
             w.Write(t.GoldHeld);
             w.Write(t.StoreGoldHeading ?? ushort.MaxValue);
             w.Write(t.StoreGoldLinkOrder);
+            w.Write(t.StoreGoldTag.Value);
             w.Write(t.BurnTicksRemaining);
             w.Write(t.EntranceIdleTicks);
             w.Write(t.EntranceCreaturesGenerated);
@@ -1007,6 +1008,7 @@ public static class WorldSnapshot
             w.Write(o.ChickenScared);
             w.Write(o.ChickenReactionTicks);
             w.Write(o.DeathEffectCleared);
+            w.Write(o.DropRecipientId);
             w.Write(o.MoveResumeState);
             w.Write(o.MoveDestinationX);
             w.Write(o.MoveDestinationY);
@@ -1451,6 +1453,7 @@ public static class WorldSnapshot
                 GoldHeld = r.ReadInt32(),
                 StoreGoldHeading = r.ReadUInt16() is ushort heading && heading != ushort.MaxValue ? heading : null,
                 StoreGoldLinkOrder = r.ReadInt32(),
+                StoreGoldTag = ReadNativeTag(r),
                 BurnTicksRemaining = r.ReadInt32(),
                 EntranceIdleTicks = r.ReadInt32(),
                 EntranceCreaturesGenerated = r.ReadInt32(),
@@ -2158,6 +2161,7 @@ public static class WorldSnapshot
                 ChickenScared = r.ReadBoolean(),
                 ChickenReactionTicks = r.ReadInt32(),
                 DeathEffectCleared = r.ReadBoolean(),
+                DropRecipientId = r.ReadInt32(),
                 MoveResumeState = r.ReadByte(),
                 MoveDestinationX = r.ReadInt32(),
                 MoveDestinationY = r.ReadInt32(),

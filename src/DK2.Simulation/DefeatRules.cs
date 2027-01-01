@@ -72,8 +72,8 @@ public static class DefeatRules
 
             int amount = tile.GoldHeld;
             tile.GoldHeld = 0;
-            tile.StoreGoldLinkOrder = 0;
             FloorGold.Drop(world, database, i, amount, PlayerIds.Neutral);
+            GoldStore.FreeEmptiedPile(world, ref tile);
             gold += amount;
             piles++;
         }

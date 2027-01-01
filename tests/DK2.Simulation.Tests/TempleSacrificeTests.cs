@@ -440,7 +440,7 @@ public class TempleSacrificeTests
         // update steps follow the hand.
         return (db, world, new GameSimulation(db, world, seed: 42,
             [new HandSystem(), new TempleSacrificeSystem(), new CreatureStatusSystem(), new ImpTaskSystem(),
-             new CreatureMovementSystem(), new CreatureJobSystem()]));
+             new CreatureMovementSystem(), new CreatureJobSystem(), new ObjectMovementSystem()]));
     }
 
     private static void Paint(GameDatabase db, WorldState world, TilePos tile)
@@ -473,6 +473,7 @@ public class TempleSacrificeTests
         ObjectState thing = world.SpawnObject(db, objectTypeId, Keeper, (2 * world.Width) + 2);
         sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, thing.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, temple)));
+        sim.Run(3);   // the fall, the landing and the Temple's state
     }
 
     private static void RememberSpell(

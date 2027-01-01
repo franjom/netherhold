@@ -396,6 +396,7 @@ namespace DK2.Simulation
             Id = other.Id;
             ObjectTypeId = other.ObjectTypeId;
             OwnerPlayerId = other.OwnerPlayerId;
+            DropRecipientId = other.DropRecipientId;
             _tileIndex = other._tileIndex;
             _carriedByCreatureId = other._carriedByCreatureId;
             _inHand = other._inHand;

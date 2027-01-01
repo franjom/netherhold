@@ -35,8 +35,9 @@ public class SimulationSystemsOrderTests
             "PossessionSystem",
             "FootprintSystem",
             "CreatureUpdateSystem",
+            "CreatureUpdateSystem/WorkerPrelude", // 0x0048904E: the gold underfoot before all else (Q1962)
+            "CreatureUpdateSystem/WalkOverGoldSystem",
             "CreatureUpdateSystem/CreatureStatusSystem",
-            "CreatureUpdateSystem/WorkerPrelude", // ADR-0638: reinforcement gold precedes its action poll.
             "CreatureUpdateSystem/CombatSystem",
             "CreatureUpdateSystem/PreviousPositionStep",
             "CreatureUpdateSystem/CreatureExperienceSystem",
@@ -90,7 +91,6 @@ public class SimulationSystemsOrderTests
             "DeadBodyRemovalSystem",
             "CallToArmsSystem",
             "ChickenSystem",
-            "WalkOverGoldSystem",
             "TileWorkSystem",
             "BridgeBurnSystem",
             "RoomTickSystem",

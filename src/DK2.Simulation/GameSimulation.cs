@@ -319,7 +319,6 @@ public sealed class GameSimulation
         _context.PossessedMeleeAdvancedThisTick.Clear();
         _context.PossessedExcavationsPolledThisTick.Clear();
         _context.PossessedExcavationsAdvancedThisTick.Clear();
-        _context.WorkerPreludeProcessedThisTick.Clear();
         _context.CreaturesUpdatedThisTick.Clear();
         _context.DyingStatesUpdatedThisTick.Clear();
         _context.BodiesMadeThisTick.Clear();

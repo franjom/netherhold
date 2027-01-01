@@ -951,7 +951,9 @@ public static partial class ShotRules
         {
             made.GoldHeld = Math.Max(0, shot.Data2);
             made.OwnerPlayerId = PlayerIds.Neutral;
-            FloorGoldLandingRules.Land(context, made);
+            made.PosZ = Math.Max(shot.PosZ + FloorHeightRules.Ordinary,
+                FloorHeightRules.At(world, context.Database, made.PosX, made.PosY));
+            made.ProcessState = ObjectLandingRules.FallingState; // 0x004ADFAF
         }
         context.Emit(SystemName, "shot_object_created", $"shot={shot.Id} object={made.Id} type={shot.Data1} tile={tile.X},{tile.Y}");
     }

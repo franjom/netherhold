@@ -402,7 +402,7 @@ public sealed class SpecialSystem : ISimulationSystem
 
         if (remaining > 0)
         {
-            FloorGold.PutDown(world, database, box.TileIndex, box.Cell, remaining);
+            FloorGold.PutDown(world, database, box.PosX, box.PosY, remaining);
         }
 
         return stored;

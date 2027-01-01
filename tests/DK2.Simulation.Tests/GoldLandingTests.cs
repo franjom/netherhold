@@ -24,9 +24,9 @@ public class GoldLandingTests
         var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(),
             [PlayerIds.Unowned, PlayerIds.Neutral, Keeper.Value]);
         int index = Destination.Y * world.Width + Destination.X;
-        ObjectState target = FloorGold.PutDown(world, database, index, 2, 1800)!;
+        ObjectState target = Dk2TerrainFixture.PutDown(world, database, index, 2, 1800)!;
         ObjectState incoming = FloorGold.Drop(world, database, index + 1, 500)!;
-        var simulation = new GameSimulation(database, world, 42, [new HandSystem()]);
+        var simulation = new GameSimulation(database, world, 42, [new HandSystem(), new ObjectMovementSystem()]);
         var sink = new ListEventSink();
         simulation.ObserveWith(sink);
         simulation.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, incoming.Id)));
@@ -35,7 +35,7 @@ public class GoldLandingTests
         Assert.Equal((500, new TilePos(Destination.X + 1, Destination.Y)), ((int)shown.Amount!, shown.Tile));
         if (restore)
         {
-            simulation = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(simulation), database, [new HandSystem()]);
+            simulation = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(simulation), database, [new HandSystem(), new ObjectMovementSystem()]);
         }
 
         var point = new FpPosition2(new Fp32(Destination.X * Fp32.One + 0xD54),
@@ -44,6 +44,8 @@ public class GoldLandingTests
         command = JsonSerializer.Deserialize<DropCommand>(JsonSerializer.Serialize(command))!;
 
         simulation.Tick(InputFrame.Of(command));
+        Assert.Equal(2, simulation.World.Objects.Count);
+        simulation.Run(2);
 
         ObjectState merged = Assert.Single(simulation.World.Objects);
         Assert.Equal(target.Id, merged.Id);
@@ -120,7 +122,7 @@ public class GoldLandingTests
         var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(),
             [PlayerIds.Unowned, PlayerIds.Neutral, Keeper.Value]);
         ObjectState pile = FloorGold.Drop(world, database, 0, 500)!;
-        var simulation = new GameSimulation(database, world, 42, [new HandSystem()]);
+        var simulation = new GameSimulation(database, world, 42, [new HandSystem(), new ObjectMovementSystem()]);
         simulation.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, pile.Id)));
         simulation.Tick(InputFrame.Of(new DropCommand(Keeper, Destination,
             Position: new FpPosition2(new Fp32(0), new Fp32(0)))));
@@ -158,7 +160,7 @@ public class GoldLandingTests
             [PlayerIds.Unowned, PlayerIds.Neutral, Keeper.Value]);
         int destination = Destination.Y * world.Width + Destination.X;
         ObjectState existing = FloorGold.Drop(world, database, destination, 1800)!;
-        var simulation = new GameSimulation(database, world, 42, [new HandSystem()]);
+        var simulation = new GameSimulation(database, world, 42, [new HandSystem(), new ObjectMovementSystem()]);
 
         foreach (int amount in new[] { 100, 300, 700 })
         {
@@ -170,6 +172,7 @@ public class GoldLandingTests
             simulation.Tick(InputFrame.Of(new DropCommand(Keeper, Destination)));
         }
 
+        simulation.Run(2);
         Assert.Same(existing, Assert.Single(world.Objects));
         Assert.Equal(2900, existing.GoldHeld);
         Assert.Empty(world.Player(Keeper).Hand);
@@ -184,16 +187,41 @@ public class GoldLandingTests
         int destination = Destination.Y * world.Width + Destination.X;
         ObjectState first = FloorGold.Drop(world, database, destination + 1, 100)!;
         ObjectState second = FloorGold.Drop(world, database, destination + 1, 200)!;
-        var simulation = new GameSimulation(database, world, 42, [new HandSystem()]);
+        var simulation = new GameSimulation(database, world, 42, [new HandSystem(), new ObjectMovementSystem()]);
         foreach (ObjectState pile in new[] { first, second })
         {
             simulation.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, pile.Id)));
             simulation.Tick(InputFrame.Of(new DropCommand(Keeper, Destination)));
+            simulation.Run(2);
         }
 
         Assert.Same(first, Assert.Single(world.Objects));
         Assert.Equal(300, first.GoldHeld);
         Assert.Equal(CreatureState.CentreOf(Destination.X), first.PosX);
         Assert.Equal(CreatureState.CentreOf(Destination.Y), first.PosY);
+    }
+
+    /// <summary>The merge walks the tile's chain and asks neither height nor state (<c>0x0049F269</c>-<c>0x0049F2E3</c>):
+    /// a pile that lands joins the one still falling over it, the newest link before an older pile on the floor.</summary>
+    [Fact]
+    public void APileThatLandsJoinsTheNewestOfItsTile_OneStillFallingToo()
+    {
+        GameDatabase database = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(),
+            [PlayerIds.Unowned, PlayerIds.Neutral, Keeper.Value]);
+        int destination = world.TileIndex(Destination);
+        ObjectState later = FloorGold.Drop(world, database, destination + 1, 200)!;
+        ObjectState floor = FloorGold.Drop(world, database, destination, 50)!;
+        ObjectState first = FloorGold.Drop(world, database, destination + 1, 100)!;
+        var simulation = new GameSimulation(database, world, 42, [new HandSystem(), new ObjectMovementSystem()]);
+        foreach (ObjectState pile in new[] { first, later })
+        {
+            simulation.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, pile.Id)));
+            simulation.Tick(InputFrame.Of(new DropCommand(Keeper, Destination)));
+        }
+
+        Assert.Null(world.ObjectById(first.Id));
+        Assert.Equal((300, 50), (later.GoldHeld, floor.GoldHeld));
+        Assert.Equal(ObjectLandingRules.FallingState, later.ProcessState);
     }
 }

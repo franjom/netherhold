@@ -106,7 +106,7 @@ public class KeeperPayTests
         var at = new TilePos(4, 4);
         KeeperOwns(db, world, at);
         CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, at);
-        return (db, world, goblin, new GameSimulation(db, world, seed: 1, [new HandSystem()]));
+        return (db, world, goblin, new GameSimulation(db, world, seed: 1, [new HandSystem(), new ObjectMovementSystem()]));
     }
 
     private static void KeeperOwns(GameDatabase db, WorldState world, TilePos at)
@@ -125,6 +125,7 @@ public class KeeperPayTests
         int purse = goblin.GoldHeld;
 
         sim.Tick(InputFrame.Of(new MintWageCommand(Keeper, goblin.Id), new DropCommand(Keeper, goblin.Tile, goblin.Id)));
+        sim.Run(2);
 
         Assert.True(wage > 0);
         Assert.Equal(2000 - wage, GoldStore.Total(world, Keeper));

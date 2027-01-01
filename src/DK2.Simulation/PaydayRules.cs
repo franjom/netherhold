@@ -173,11 +173,7 @@ public static class PaydayRules
             ref TileState tile = ref world.TileAtIndex(tiles[(first + k) % tiles.Length]);
             int take = Math.Min(tile.GoldHeld, wanted - taken);
             tile.GoldHeld -= take;
-            if (tile.GoldHeld == 0)
-            {
-                tile.StoreGoldLinkOrder = 0;
-            }
-
+            GoldStore.FreeEmptiedPile(world, ref tile);
             taken += take;
         }
         return taken;

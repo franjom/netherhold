@@ -437,7 +437,8 @@ public sealed partial class WorldView
                     }
 
                     heading = thing.Heading;
-                    slot = thing.ChickenScared ? 6 : thing.ProcessState == 8 && thing.ProcessAgeTicks > 0 ? 5 : 0;
+                    // Falling, it flaps in the frightened clip (0x0049F47F-0x0049F4B3).
+                    slot = thing.ChickenScared || thing.ProcessState == ObjectLandingRules.FallingState ? 6 : thing.ProcessState == 8 && thing.ProcessAgeTicks > 0 ? 5 : 0;
                     // Object_Init draws 0x1000 + random(0x800); ours has no draw to keep, so the id stands in.
                     scale = One + Spread(thing.Id, 0x800);
                     break;
@@ -467,6 +468,12 @@ public sealed partial class WorldView
         else if (ObjectCarryRules.StandsAtOwnPoint(_database, world.Width, thing))
         {
             (posX, posY, heading) = (thing.PosX, thing.PosY, thing.Heading);
+        }
+
+        // Dropped by the hand or a shot, or fallen from a dead creature, it is drawn where it is in the air.
+        if (!thing.InHand && !IsAttached(thing) && ObjectLandingRules.IsFalling(world, _database, thing))
+        {
+            (posX, posY, z) = (thing.PosX, thing.PosY, thing.PosZ);
         }
 
         // A loose level gem bobs and spins in its state-50 process (0x004A3C30).

@@ -38,9 +38,12 @@ public sealed partial class ObjectState
     public byte ObjectTypeId;
 
     /// <summary>Whose object it is — a bed belongs to the keeper whose creature sleeps in
-    /// it. DK2's <c>WhoGetsThisFromADrop</c> is not an owner but the creature a dropped chicken or
-    /// pile is for, and is not carried: ours delivers in the drop's own tick (<see cref="DropDeliveryRules"/>).</summary>
+    /// it.</summary>
     public byte OwnerPlayerId;
+
+    /// <summary><c>WhoGetsThisFromADrop</c> (<c>+0x142</c>): the creature a falling chicken or pile was dropped on, 0
+    /// for none; read and cleared at the landing (<see cref="ObjectLandingRules"/>).</summary>
+    public int DropRecipientId;
 
     /// <summary>The occupancy tile; a moving object's position writer updates it when crossing a tile.</summary>
     public int TileIndex
@@ -247,6 +250,7 @@ public sealed partial class ObjectState
         hash.Add(Id);
         hash.Add(ObjectTypeId);
         hash.Add(OwnerPlayerId);
+        hash.Add(DropRecipientId);
         hash.Add(TileIndex);
         hash.Add(CreatureId);
         hash.Add(GoldHeld);

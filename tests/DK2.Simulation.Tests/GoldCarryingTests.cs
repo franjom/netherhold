@@ -532,7 +532,7 @@ public class GoldCarryingTests
         int spot = 5 * run.World.Width + 4;
         foreach (byte cell in SeamSlotCells)
         {
-            FloorGold.PutDown(run.World, database, spot, cell, pile);
+            Dk2TerrainFixture.PutDown(run.World, database, spot, cell, pile);
         }
 
         run.Tick(TagTilesCommand.Tag(Keeper, new TilePos(5, 5)));
@@ -567,7 +567,7 @@ public class GoldCarryingTests
         GameDatabase database = Dk2TerrainFixture.Database();
         Run run = AtTheSeam();
         int spot = 5 * run.World.Width + 4;
-        FloorGold.PutDown(run.World, database, spot, SeamSlotCells[0], 1500);
+        Dk2TerrainFixture.PutDown(run.World, database, spot, SeamSlotCells[0], 1500);
 
         run.Tick(TagTilesCommand.Tag(Keeper, new TilePos(5, 5)));
         int most = 0;
@@ -597,7 +597,7 @@ public class GoldCarryingTests
         GameDatabase database = Dk2TerrainFixture.Database();
         Run run = AtTheSeam(workClip: true);
         int spot = 5 * run.World.Width + 4;
-        FloorGold.PutDown(run.World, database, spot, SeamSlotCells[0], FloorGold.MaxPile(database) - 400);
+        Dk2TerrainFixture.PutDown(run.World, database, spot, SeamSlotCells[0], FloorGold.MaxPile(database) - 400);
         run.Imp.GoldHeld = CreatureLevelRules.MaxGoldHeld(database, database.CreatureById(Dk2TerrainFixture.ImpCreatureId), level: 1);
 
         run.Tick(TagTilesCommand.Tag(Keeper, new TilePos(5, 5)));

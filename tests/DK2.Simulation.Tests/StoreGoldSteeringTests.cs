@@ -174,7 +174,7 @@ public sealed class StoreGoldSteeringTests
         var at = new TilePos(2, 2);
         Store(db, world, at);
         GoldStore.Deposit(world, db, PlayerIds.FirstKeeper, 1000);
-        Assert.Equal(1000, RoomRules.Unmake(db, ref world.Tile(at)));
+        Assert.Equal(1000, RoomRules.Unmake(world, db, ref world.Tile(at)));
         Assert.Equal(0, world.Tile(at).StoreGoldLinkOrder);
     }
 
@@ -185,7 +185,7 @@ public sealed class StoreGoldSteeringTests
         var at = new TilePos(2, 2);
         Store(db, world, at);
         GoldStore.Deposit(world, db, PlayerIds.FirstKeeper, 1000);
-        TileWorkRules.ApplyDamage(db, ref world.Tile(at), new TileHealthDamage(world.Tile(at).Health));
+        TileWorkRules.ApplyDamage(world, db, ref world.Tile(at), new TileHealthDamage(world.Tile(at).Health));
         Assert.Equal(0, world.Tile(at).GoldHeld);
         Assert.Equal(0, world.Tile(at).StoreGoldLinkOrder);
     }

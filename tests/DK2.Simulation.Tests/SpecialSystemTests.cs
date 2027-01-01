@@ -393,6 +393,7 @@ public sealed class SpecialSystemTests
         Assert.Equal(12000, before);
         int box = 1 + world.Width;
         ObjectState special = world.SpawnObject(db, Dk2TerrainFixture.IncreaseGoldSpecialObjectId, PlayerIds.Neutral, box);
+        (special.PosX, special.PosY) = (0x1234, 0x1987);   // off its tile's centre
 
         sim.Tick(InputFrame.Of(new ActivateSpecialCommand(PlayerIds.FirstKeeper, special.Id)));
 
@@ -405,6 +406,7 @@ public sealed class SpecialSystemTests
         int floor = world.Objects.Where(o => o.TileIndex == box && o.ObjectTypeId == FloorGold.FloorGoldObjectId).Sum(o => o.GoldHeld);
         Assert.Equal(16000, stored);
         Assert.Equal(6000, floor);
+        Assert.Equal((0x1234, 0x1987), FloorGoldLandingRules.PointOf(world, world.Objects.Single(o => o.ObjectTypeId == FloorGold.FloorGoldObjectId)));
         Assert.Null(world.ObjectById(special.Id));
     }
 

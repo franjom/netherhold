@@ -120,6 +120,14 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 hasStatusStep = true;
             }
         }
+        // The walk over the tile's loose gold and chickens (0x0048902E-0x0048954B) comes before all else, a landing's
+        // handler too.
+        int head = 0;
+        while (head < steps.Length && steps[head] is ImpTaskSystem.WorkerPrelude or WalkOverGoldSystem)
+        {
+            head++;
+        }
+
         EntityList<CreatureState> creatures = context.World.Creatures;
         int below = int.MaxValue;
         for (int i = creatures.Count - 1; ; i--)
@@ -141,6 +149,11 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
             CreatureState creature = creatures[i];
             below = creature.Id;
+            foreach (ICreatureUpdateStep step in steps[..head])
+            {
+                step.Update(context, creature);
+            }
+
             HandSystem.LandDue(context, creature);
             if (creature.LinkWorld is null)
             {
@@ -159,7 +172,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 PossessionAbilityRules.BeginPrayer(context, creature);
             }
 
-            foreach (ICreatureUpdateStep step in steps)
+            foreach (ICreatureUpdateStep step in steps[head..])
             {
                 // 00481351 returns from 257 after room entry; 004772AA dispatches no second handler.
                 if (context.DropRecoveryCompletedThisTick.Contains(creature)
@@ -183,9 +196,8 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                         continue;
                     }
                 }
-                // The native runner follows timed effects and the worker gold block, before combat.
-                if (!actionPolled && (step is CombatSystem
-                    || (!hasCombatStep && step is not CreatureStatusSystem and not ImpTaskSystem.WorkerPrelude)))
+                // The native runner follows timed effects, before combat.
+                if (!actionPolled && (step is CombatSystem || (!hasCombatStep && step is not CreatureStatusSystem)))
                 {
                     PossessedMeleeRules.Poll(context, creature);
                     PossessionAbilityRules.PollPrayer(context, creature);

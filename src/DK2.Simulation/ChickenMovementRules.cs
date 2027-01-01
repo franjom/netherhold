@@ -9,7 +9,7 @@ using DK2.Simulation.Steering;
 
 namespace DK2.Simulation;
 
-public enum ChickenProcess : byte { None = 0, Prison = 3, Temple = 4, Store = 5, Hatchery = 6, Reaction = 8, Moving = 9, Loose = 10, Portal = 52 }
+public enum ChickenProcess : byte { None = 0, Falling = 1, Prison = 3, Temple = 4, Store = 5, Hatchery = 6, Reaction = 8, Moving = 9, Loose = 10, Portal = 52 }
 
 [Flags]
 public enum ObjectMoveFlags : byte { None = 0, Turning = 1, Interruptible = 2 }
@@ -100,9 +100,28 @@ public static class ChickenMovementRules
             Decay(context, chicken);
             return;
         }
+        if ((ChickenProcess)chicken.ProcessState == ChickenProcess.Falling)
+        {
+            ObjectLandingRules.Update(context, chicken);
+            if (chicken.LinkWorld is not null)
+            {
+                Decay(context, chicken);
+            }
+
+            return;
+        }
+
         chicken.ProcessAgeTicks = unchecked(chicken.ProcessAgeTicks + 1);
         switch ((ChickenProcess)chicken.ProcessState)
         {
+            case ChickenProcess.Temple or ChickenProcess.Store or ChickenProcess.Portal:
+                ObjectLandingRules.RunRoomState(context, chicken);
+                if (chicken.LinkWorld is null)
+                {
+                    return;
+                }
+
+                break;
             case ChickenProcess.Hatchery:
                 ChooseRoomPoint(context, chicken);
                 break;
@@ -167,22 +186,6 @@ public static class ChickenMovementRules
     {
         chicken.ProcessState = (byte)process;
         chicken.ProcessAgeTicks = 0;
-    }
-
-    public static void Land(SimulationContext context, ObjectState chicken)
-    {
-        RoomTypeId? room = context.Database.RoomByTerrain(
-            context.World.TileAtIndex(chicken.TileIndex).TerrainId)?.TypeId;
-        // FallAndLand selects the room handler without checking the object's owner.
-        SetProcess(chicken, room switch
-        {
-            RoomTypeId.Hatchery => ChickenProcess.Hatchery,
-            RoomTypeId.Prison => ChickenProcess.Prison,
-            RoomTypeId.Temple => ChickenProcess.Temple,
-            RoomTypeId.Treasury or RoomTypeId.DungeonHeart => ChickenProcess.Store,
-            RoomTypeId.Portal or RoomTypeId.HeroPortal => ChickenProcess.Portal,
-            _ => ChickenProcess.Loose,
-        });
     }
 
     public static void UnlinkHatchery(ObjectState chicken)

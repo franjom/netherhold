@@ -268,7 +268,7 @@ public class ImpClaimsWhatItDugTests
 
         SetTile(run, 1, 2, Dk2TerrainFixture.Rock, PlayerIds.Unowned);
         run.World.Tile(5, 2).FreshlyDug = true;
-        FloorGold.PutDown(run.World, run.Db, (2 * run.World.Width) + 5, 5, 100);
+        Dk2TerrainFixture.PutDown(run.World, run.Db, (2 * run.World.Width) + 5, 5, 100);
         Mark(run, new TilePos(1, 2));
 
         run.Ticks(SimulationTiming.TicksFromSeconds(4));

@@ -310,12 +310,6 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
             return;
         }
 
-        if (creature.ReinforcementAction.Active || ReinforcementActionRules.UsesClock(creature, definition)
-            || creature.ClaimAction.Kind != ClaimActionKind.None || ClaimActionRules.UsesClock(creature, definition))
-        {
-            RunWorkerPrelude(context, creature, definition);
-        }
-
         ReinforcementActionRules.Poll(context, creature);
         ClaimActionRules.Poll(context, creature);
         bool handlerWasDone = creature.ActionHandlerDone;
@@ -356,7 +350,7 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
         var grid = new WorldPathGrid(context.Database, context.World, definition);
 
         ISimulationProfiler profiler = context.Profiler;
-        if (RunWorkerPrelude(context, creature, definition, grid))
+        if (context.WorkerPreludeClaimedThisTick.Contains(creature))
         {
             return;
         }
@@ -497,7 +491,12 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
     public bool ChooseJob(SimulationContext context, CreatureState creature)
     {
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        PickUpGoldInPassing(context, creature, definition);
+        _loose.Begin(context.World);
+        if (WalkOverGoldSystem.IsWorkerArm(context.World, definition, creature))
+        {
+            PickUpGoldInPassing(context, creature, definition);
+        }
+
         var grid = new WorldPathGrid(context.Database, context.World, definition);
         return TryTakeJob(context, creature, definition, grid);
     }

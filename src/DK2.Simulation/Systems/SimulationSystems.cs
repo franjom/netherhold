@@ -115,10 +115,9 @@ public static class SimulationSystems
         // The Call to Arms flag is an object the shot puts down; its recall, release and the
         // heeding states run in the thing update, before the payment that keeps it (ADR-0279).
         // Ours after the whole creature list, not in each creature's update: Call to Arms' heeding
-        // states, state 96 and the gold underfoot.
+        // states and state 96.
         new CallToArmsSystem(),
         new ChickenSystem(), // state 96: the walk to the Hatchery or the wander (keeper-spell-inferno-chicken.md §3)
-        new WalkOverGoldSystem(), // gold underfoot, after movement (ADR-0300)
     ];
     }
 
@@ -136,8 +135,9 @@ public static class SimulationSystems
         var anger = new CreatureAngerSystem();
         var jobs = new CreatureJobSystem();
         return new CreatureUpdateSystem(
+            workers.Prelude, // 0x0048904E: a worker's claim on the way and the gold underfoot, before all else
+            new WalkOverGoldSystem(), // 0x00489246: every other creature's gold and chickens underfoot
             status, // 0x0048957D: timed effects before this creature's action and fight
-            workers.Prelude, // reinforcement's gold block precedes its action poll (0048904E/00489A68)
             combat, // the action runner, the fight scan and the fear radiation
             new PreviousPositionStep(), // 0x00489FE6: the position into +0xF6, before the dispatcher
             new CreatureExperienceSystem(), // 00476FC0 category update, before needs and the state handler

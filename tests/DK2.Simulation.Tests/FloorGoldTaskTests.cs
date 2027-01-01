@@ -210,14 +210,14 @@ public sealed class FloorGoldTaskTests
         pile.PosZ = 1;   // a point of its own (FloorGoldLandingRules.HasPosition)
     }
 
-    /// <summary>State 27 walks the same list (<c>0x004669E4</c>): after the pick-up in passing took the small pile,
-    /// the newest fills the hands and the middle one stays whole.</summary>
+    /// <summary>State 27 walks the same list (<c>0x004669E4</c>): after the pick-up in passing took the small pile on
+    /// top, the newest left fills the hands and the middle one stays whole.</summary>
     [Fact]
     public void TheTakeStartsAtTheNewestPile()
     {
         (GameSimulation sim, CreatureState imp) = Start(12);
         int hands = sim.Database.CreatureById(Dk2TerrainFixture.ImpCreatureId).MaxGoldHeld;
-        ObjectState small = Drop(sim, 12), middle = Drop(sim, 12), newest = Drop(sim, 12);
+        ObjectState middle = Drop(sim, 12), newest = Drop(sim, 12), small = Drop(sim, 12);
         (middle.GoldHeld, newest.GoldHeld) = (hands, hands);
         imp.TargetTileIndex = Tile(sim, 12);
         StatePlacement.Place(imp, ImpStates.PickingUpGold);

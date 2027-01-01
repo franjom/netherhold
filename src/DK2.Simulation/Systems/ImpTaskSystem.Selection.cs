@@ -947,7 +947,7 @@ public sealed partial class ImpTaskSystem
     /// job and fetch walks alike: Level 1 seeds 3–5 open their first room from a walk to a dig
     /// (Q489, ADR-0303).
     /// </summary>
-    private bool TryClaimOnTheWay(SimulationContext context, CreatureState creature, WorldPathGrid grid)
+    private bool TryClaimOnTheWay(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         if (!PlayerIds.IsKeeper(creature.OwnerPlayerId) || creature.LastTaskTileIndex < 0)
         {
@@ -983,6 +983,7 @@ public sealed partial class ImpTaskSystem
             tile.FreshlyDug = false;
             return false;
         }
+        var grid = new WorldPathGrid(context.Database, context.World, definition);
         if (!TryJobOn(context, grid, at, at, creature.OwnerPlayerId, JobPriority.ClaimFreshlyDug, creature.Id,
                       out int tileIndex, out TileWorkKind kind))
         {
