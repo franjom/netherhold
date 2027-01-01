@@ -39,7 +39,7 @@ public sealed class GraveyardRiseTests
         Assert.NotNull(vampire);
         Assert.Equal(GraveyardRules.RisingState, vampire.Dk2StateId);
         Assert.Equal(IdleActionId.None, vampire.IdleAction);
-        ViewEffectRequest effect = Assert.Single(events.Events, e => e.EffectRequest?.EffectId == GraveyardRules.RiseEffect).EffectRequest!.Value;
+        ViewEffectRequest effect = Assert.Single(events.Events, e => e.EffectRequest?.EffectId == new EffectId(0x138)).EffectRequest!.Value;
         // On the Graveyard's own floor, which lies below the ordinary one.
         int floor = FloorHeightRules.At(world, db, vampire.PosX, vampire.PosY);
         Assert.InRange(floor, 0xE00, 0xF00);
