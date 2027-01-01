@@ -40,7 +40,8 @@ public sealed class GraveyardRiseTests
         Assert.Equal(GraveyardRules.RisingState, vampire.Dk2StateId);
         Assert.Equal(IdleActionId.None, vampire.IdleAction);
         ViewEffectRequest effect = Assert.Single(events.Events, e => e.EffectRequest?.EffectId == GraveyardRules.RiseEffect).EffectRequest!.Value;
-        Assert.Equal((vampire.PosX, vampire.PosY), (effect.Position.X.Raw, effect.Position.Y.Raw));
+        Assert.Equal((vampire.PosX, vampire.PosY, vampire.PosZ + FloorHeightRules.Ordinary),
+            (effect.Position.X.Raw, effect.Position.Y.Raw, effect.Position.Z.Raw));
 
         int rising = 0, x = vampire.PosX, y = vampire.PosY;
         for (; rising < 100; rising++)
