@@ -395,8 +395,8 @@ public static class GoldStore
     /// into the room, now the captor's. So the gold changes hands, loose gold on the tiles is banked
     /// with it, and each refilled tile draws a fresh pile angle. Within a tile DK2 walks its thing
     /// list, newest first (<c>Thing_LinkToTile</c> <c>0x004B4E70</c> links at the head): the emptied
-    /// store pile, then the older floor piles newest first. Ours deposits along the room as it stands,
-    /// which a capture can merge with the captor's; DK2's captured room keeps its own chain.</summary>
+    /// store pile, then the older floor piles newest first. A Treasury of the captor's beside it joins only
+    /// after this, and only on an Imp's conversion (<see cref="SlabChain.MergeNeighbours"/>).</summary>
     public static void Recapture(WorldState world, GameDatabase database, RoomInstance captured, SimRandom? rng,
         SimulationContext? context = null)
     {

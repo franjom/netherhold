@@ -465,4 +465,33 @@ public sealed class RoomTagTests
 
         Assert.Equal(0, HatcheryRules.ChickensGenerated(world, Room(world, 4, 4)));
     }
+
+    /// <summary>An Imp's conversion banks the taken Treasury's gold in it, then takes in the captor's own
+    /// beside it, whose store is emptied to the floor and banked again (<c>0x004D9670</c>, <c>0x004F3B60</c>);
+    /// an attack merges nothing and leaves the captor's gold alone (Q1383).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyAConversionBanksTheCaptorsOwnGoldAgain(bool converted)
+    {
+        WorldState world = World();
+        Build(world, 4, 4);
+        Build(world, 5, 4, Rival);
+        (world.Tile(4, 4).GoldHeld, world.Tile(4, 4).StoreGoldLinkOrder) = (100, 1_000_000);
+        (world.Tile(5, 4).GoldHeld, world.Tile(5, 4).StoreGoldLinkOrder) = (50, 1_000_001);
+
+        if (converted)
+        {
+            RoomHealthRules.Set(world, Db, Room(world, 5, 4), 1);
+            RoomHealthRules.Convert(world, Db, new TilePos(5, 4), Keeper);
+        }
+        else
+        {
+            Attack(world, 5, 4, Keeper);
+        }
+
+        Assert.Equal((100, 50), (world.Tile(4, 4).GoldHeld, world.Tile(5, 4).GoldHeld));
+        Assert.NotEqual(1_000_001, world.Tile(5, 4).StoreGoldLinkOrder);
+        Assert.Equal(converted, world.Tile(4, 4).StoreGoldLinkOrder != 1_000_000);
+    }
 }
