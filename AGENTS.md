@@ -74,7 +74,7 @@ Before implementing DK2 behavior, check, in this order:
    against this repo on the owner's say-so; a SessionStart hook asks on
    Wednesdays and Fridays. After a review, write the highest PR number
    reviewed to `tools/openkeeper-review/last-reviewed.txt`.
-5. **Flame** — cloned at `D:\Flame` (pinned `f6e2a3d`, 2026-03-01).
+5. **Flame** — cloned at `D:\Flame` (pinned `033726e`, 2026-11-08).
    **Unlicensed: no reuse rights at all**, so facts only and *never* one of its
    identifiers in `src/`, `tests/` or the Godot adapter, comments included
    (`FlameIdentifierTests`); documents may *cite* a Flame name as Flame's
