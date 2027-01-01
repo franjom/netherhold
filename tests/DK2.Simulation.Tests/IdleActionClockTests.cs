@@ -31,7 +31,8 @@ public sealed class IdleActionClockTests
     {
         return new GameDatabase(source.Terrain.Values, source.Rooms.Values,
             source.Creatures.Values.Select(c => c.CreatureId == Dk2TerrainFixture.ImpCreatureId ? ImpWithArt(c) : c),
-            source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values);
+            source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values,
+            traps: source.Traps.Values, doors: source.Doors.Values);
     }
 
     private static CreatureDef ImpWithArt(CreatureDef imp)

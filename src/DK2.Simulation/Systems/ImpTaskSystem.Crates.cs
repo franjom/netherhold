@@ -308,13 +308,19 @@ public sealed partial class ImpTaskSystem
         byte kind = KindOfState(creature.Dk2StateId);
         byte crateObject = world.ObjectById(creature.TargetObjectId)?.ObjectTypeId ?? 0;
         var to = new TilePos(creature.TargetTileIndex % world.Width, creature.TargetTileIndex / world.Width);
-        foreach (ObjectState crate in world.Objects)
+        _looseTileObjects.Clear();
+        foreach (ObjectState candidate in world.Objects)
         {
-            if (crate.TileIndex != here || crate.CarriedByCreatureId >= 0 || crate.InHand)
+            if (candidate.TileIndex == here && candidate.CarriedByCreatureId < 0 && !candidate.InHand)
             {
-                continue;
+                _looseTileObjects.Add(candidate);
             }
+        }
+        // The tile's own list, newest first (0x00467071).
+        _looseTileObjects.Sort(static (a, b) => b.TileLink.Order.CompareTo(a.TileLink.Order));
 
+        foreach (ObjectState crate in _looseTileObjects)
+        {
             if (crate.ObjectTypeId != crateObject || CrateRules.KindOf(database, crate.ObjectTypeId) != kind)
             {
                 continue;

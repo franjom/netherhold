@@ -654,8 +654,9 @@ public sealed partial class ImpTaskSystem
 
     /// <summary>States 40 and 42, the turn after the walk. 42 (<c>0x00467D00</c>) offers each creature on
     /// the Imp's tile, newest first, to the casualty chooser <c>0x0046E610</c> until one is taken, which
-    /// refuses anything not dying; 40 takes the corpse it came for. With none the Imp sets 10. The walk
-    /// itself never looked at the body.</summary>
+    /// refuses anything not dying. 40 (<c>0x004678A0</c>) takes the first corpse within <c>0x555</c> of the
+    /// Imp; ours keeps the one it set out for, anywhere on the tile, as its walk ends at the tile's centre
+    /// (Q1071). With none the Imp sets 10. The walk itself never looked at the body.</summary>
     private void UpdateFetchingBody(
         SimulationContext context, CreatureState creature, WorldPathGrid grid)
     {

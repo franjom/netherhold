@@ -476,9 +476,10 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
     /// <summary>Whether a worker whose job has gone keeps on anyway, because its state does not look
     /// at the task: a walk (state 6, <c>0x00470C80</c>) only moves and tests arrival, so the state it
     /// resumes decides; the dig and mine entries (states 13 and 25, <c>0x004654F0</c> and
-    /// <c>0x00465790</c>) test only that the task's entry is alive (<c>0x00508070</c>), and the entry
-    /// outlives the fallen wall or spent seam until a raise or a dig walk removes it, so the worker goes
-    /// on to 14 or 26, which raises the claim (imp-claim-path.md, ADR-0516).</summary>
+    /// <c>0x00465790</c>) ask whether the task's entry is alive (<c>0x00508070</c>), not what the tile is,
+    /// and the entry outlives the fallen wall or spent seam until a raise or a dig walk removes it, so
+    /// the worker turns and goes on to 14 or 26, whose own tests end the job (imp-claim-path.md,
+    /// ADR-0516).</summary>
     private static bool HoldsCourse(SimulationContext context, CreatureState creature)
     {
         if (StateShadow.IsTravelling(creature))

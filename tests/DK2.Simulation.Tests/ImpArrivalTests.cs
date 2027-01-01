@@ -248,6 +248,73 @@ public sealed class ImpArrivalTests
         Assert.False(walker.WallTaskGone);
     }
 
+    /// <summary>Only the reinforcer that deletes the task fills the corners; one whose task is gone leaves 22
+    /// at the test before (<c>0x004663D5</c>).</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void AReinforcerWhoseTaskIsGoneFillsNoCorner(bool gone, bool fills)
+    {
+        (GameSimulation sim, _, CreatureState imp) = Start(ImpStates.For(TileWorkKind.Reinforce).Work, TileWorkKind.Reinforce);
+        MendTheWall(sim);
+        // A finished wall diagonally beyond, rock beside it above and open floor to the right: the rock is a corner.
+        sim.World.Tile(5, 1) = sim.World.Tile(Face);
+        sim.World.Tile(5, 2).TerrainId = Dk2TerrainFixture.DirtPath;
+        ref TileState corner = ref sim.World.Tile(4, 1);
+        corner.TerrainId = Dk2TerrainFixture.Rock;
+        corner.OwnerPlayerId = PlayerIds.Neutral;
+        corner.Health = sim.Database.TerrainById(Dk2TerrainFixture.Rock).StartingHealth;
+        imp.WallTaskGone = gone;
+
+        for (int i = 0; i < 20 && imp.Dk2StateId != ImpStates.TaskSelection; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(ImpStates.TaskSelection, imp.Dk2StateId);
+        Assert.Equal(fills, sim.World.Tile(4, 1).TerrainId != Dk2TerrainFixture.Rock);
+    }
+
+    /// <summary>A casualty healed or lifted during the walk does not turn the Imp back (<c>0x00470C80</c> does
+    /// not look at it); 42 then finds nobody and sets 10 (<c>0x00467D94</c>).</summary>
+    [Fact]
+    public void AnImpWalksOnToACasualtyThatIsNoLongerThere()
+    {
+        (GameSimulation sim, ListEventSink events, CreatureState imp) = Start(6);
+        CreatureState body = sim.World.SpawnCreature(sim.Database, GoblinId, Keeper, Stand);
+        body.InHand = true;
+        imp.TargetBodyId = body.Id;
+        imp.UtilityNewState = ImpStates.PickingUpCasualty;
+        var far = new Fixed16Vector(CreatureState.CentreOf(1) << 4, CreatureState.CentreOf(2) << 4);
+        RouteWindow.Load(imp.Body, [far], far, 0);
+
+        sim.Tick();
+        Assert.Equal(6, imp.Dk2StateId);
+
+        imp.StopMoving();
+        sim.Tick();
+        Assert.Equal(ImpStates.PickingUpCasualty, imp.Dk2StateId);
+        sim.Tick();
+        Assert.Equal(ImpStates.TaskSelection, imp.Dk2StateId);
+        Assert.Contains(events.Events, e => e.Kind == "body_abandoned");
+    }
+
+    /// <summary>States 34 and 36 take the newest fitting crate of its tile (<c>0x00467071</c>-<c>0x0046710E</c>).</summary>
+    [Fact]
+    public void AFetcherTakesTheNewestFittingCrateOfTheTile()
+    {
+        (GameSimulation sim, _, CreatureState imp) = Start(CrateRules.FetchTrapCrateState);
+        int here = sim.World.TileIndex(Stand);
+        ObjectState older = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.AlarmCrateObjectId, PlayerIds.Neutral, here);
+        ObjectState newer = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.AlarmCrateObjectId, PlayerIds.Neutral, here);
+        imp.TargetObjectId = older.Id;
+        imp.TargetTileIndex = sim.World.TileIndex(new TilePos(2, 2));
+
+        sim.Tick();
+
+        Assert.Equal(newer.Id, imp.CarriedObjectId);
+    }
+
     /// <summary>State 23 (<c>0x00466660</c>) asks only for the wall's kind-16 entry, which outlives the repair
     /// (<c>0x0046680E</c>): the repairer turns to the mended wall, enters 24, and 24 sets 10.</summary>
     [Fact]
