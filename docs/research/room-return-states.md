@@ -9,7 +9,7 @@ systems: [creatures]
   hand, a raw scan of `.text` for every immediate equal to the id, the `+0xDF` stores
   (`travel-states.md` §2.4) and the room table's `+0x19`/`+0x1D` (`portals-room-handler-table.md`).
 - **Built:** ADR-0402 (60, 62, 70, 154). **Unreachable:** 0, 2, 61, 72, 73, 74, 207, 208, 212, 213,
-  215, 245, 258, 262, and the thirteen of §8. **Left unbuilt by the owner's choice:** 158 (Q571).
+  215, 245, 258, 262, and the thirteen of §8. **To build:** 158 (Q571) and the five of §8.
 - The dispatcher skips the handler of state 0 (`0x00477282`) and sets 1 when a handler returns 0
   (`0x004772B4`–`0x004772B7`).
 
@@ -92,7 +92,7 @@ kicker's Age-0 run is not built. The leave from the Research category releases t
 counted clip (`AnimationTimingRules.CountedHoldTicks`), HYPOTHESIS. Not read: whether state 1's handler
 cuts action 35 short.
 
-## 3. 158: the Saturday-night dance — left unbuilt (Q571)
+## 3. 158: the Saturday-night dance — to build (Q571)
 
 **Entry.** `0x004C5780`, which the player tick `0x004B9740` calls at `0x004B9B36` while world
 `+0x723A` bit 0 is set: every creature of the player not in a group-1 state and not already in 158 is
@@ -110,7 +110,7 @@ it and spawns `0x33E` (presentation, not read further).
 **158** (`0x004576E0`): with the flag clear, 0. At `Age` 1 a running action is ended. Whenever no
 action runs: action 57 with art slot 28, else action 35 with art slot 8, else 0.
 
-**Ours.** Not built: the simulation would need the host's clock as an input, which a lockstep and
+**Ours.** Not built yet; the owner reopened it on 2027-01-01. The simulation would need the host's clock as an input, which a lockstep and
 replay design must inject and record; a message 98; the kick in the player tick; and the Heart's
 effect. Q571.
 
