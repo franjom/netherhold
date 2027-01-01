@@ -32,6 +32,30 @@ public sealed class StateCopyTests
         AssertCopied(live, WorldState.CopyOf(live));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WorldCopiesRetainAPendingCrateDefinition(bool updateExistingCopy)
+    {
+        const byte retainedCrateDefinition = 42;
+        GameDatabase database = TestWorld.Database();
+        WorldState live = TestWorld.World(database);
+        CreatureState creature = live.SpawnCreature(database, Dk2TerrainFixture.ImpCreatureId, 1, new TilePos(3, 3));
+        var presented = WorldState.CopyOf(live);
+        creature.CrateFetchObjectTypeId = retainedCrateDefinition;
+
+        if (updateExistingCopy)
+        {
+            presented.CopyFrom(live);
+        }
+        else
+        {
+            presented = WorldState.CopyOf(live);
+        }
+
+        AssertCopied(live, presented);
+    }
+
     private static ulong WorldHash(WorldState world)
     {
         var hash = Hash64.Start();

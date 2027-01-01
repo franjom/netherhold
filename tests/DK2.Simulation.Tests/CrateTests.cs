@@ -900,4 +900,205 @@ public class CrateTests
 
         Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains("how=dropped"));
     }
+
+    // ---- Q1577: the crate the fetch job names may be gone by arrival ---------------------------
+    //
+    // The native fetch (0x004670AC, 0x0046735B) compares the candidate's object definition (thing+14E)
+    // with the crate type word the job stored at task+94 (00468AC9, 00468CBA): the retained value is
+    // the crate's OBJECT DEFINITION, not the blueprint's kind nor the instance's id, so a matching
+    // loose replacement is taken after the original instance is gone; ours read the live original, 0.
+
+    /// <summary>The claim named the intended crate, and the imp is still on its way: it is in the walk
+    /// to the crate (state 6, StateShadow.TravelToPoint) resuming the pending 34/36 fetch, holds an
+    /// active route, stands outside the pickup tile and carries nothing. The window is real.</summary>
+    private static void AssertPendingFetchWindow(
+        GameDatabase db, WorldState world, ObjectState original, ListEventSink sink, CreatureState imp)
+    {
+        Assert.Contains(sink.Events, e => e.Kind == "crate_claimed" && e.Detail.Contains($"crate={original.Id} type="));
+        byte? kind = CrateRules.KindOf(db, original.ObjectTypeId);
+        Assert.NotNull(kind);
+        int fetch = kind == CrateRules.DoorKind ? CrateRules.FetchDoorCrateState : CrateRules.FetchTrapCrateState;
+        Assert.Equal(6, imp.Dk2StateId);           // the walk to the crate (StateShadow.TravelToPoint)
+        Assert.Equal(fetch, imp.UtilityNewState);  // the walk resumes the pending fetch
+        Assert.True(imp.HasRoute);
+        Assert.Equal(original.Id, imp.TargetObjectId);
+        Assert.NotEqual(original.TileIndex, (imp.Tile.Y * world.Width) + imp.Tile.X);
+        Assert.True(imp.CarriedObjectId < 0);
+    }
+
+    /// <summary>Ticks until the imp claims the crate, then takes the original instance out of the world
+    /// before the imp arrives; a wrong-kind crate may take its place, or nothing may.</summary>
+    private static (GameSimulation Sim, ListEventSink Sink, int CrateTile) FetchWithOriginalGone(
+        GameDatabase db, WorldState world, ObjectState original, byte? wrongKindType, ListEventSink sink, CreatureState imp)
+    {
+        GameSimulation sim = Simulation(db, world, sink);
+        while (!sink.Events.Any(e => e.Kind == "crate_claimed") && sim.CurrentTick.Value < Second * 20)
+        {
+            sim.Tick();
+        }
+
+        AssertPendingFetchWindow(db, world, original, sink, imp);
+        int crateTile = original.TileIndex;
+        Assert.True(world.RemoveObject(original.Id));
+        if (wrongKindType is { } other)
+        {
+            world.SpawnObject(db, other, PlayerIds.Neutral, crateTile);
+        }
+
+        return (sim, sink, crateTile);
+    }
+
+    private static ObjectState SpawnReplacement(GameDatabase db, WorldState world, byte crateType, int tile)
+    {
+        return world.SpawnObject(db, crateType, PlayerIds.Neutral, tile);
+    }
+
+    [Fact]
+    public void ATrapFetchWhoseCrateGoesGoneBeforeArrivalTakesTheMatchingLooseReplacement()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ThingProjection.Place(world, db, [Trap(new TilePos(11, 2))]);
+        ObjectState original = Crate(db, world, TrapCrate, new TilePos(5, 2), PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        var sink = new ListEventSink();
+
+        (GameSimulation sim, _, int crateTile) = FetchWithOriginalGone(db, world, original, null, sink, imp);
+        ObjectState replacement = SpawnReplacement(db, world, TrapCrate, crateTile);
+        sim.Run(Second * 30);
+
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "crate_abandoned");
+        Assert.Contains(sink.Events, e => e.Kind == "crate_picked_up" && e.Detail.Contains($"crate={replacement.Id} to="));
+        Assert.Contains(sink.Events, e => e.Kind == "trap_built");
+        Assert.False(world.Traps[0].UnderConstruction);
+    }
+
+    [Fact]
+    public void ADoorFetchWhoseCrateGoesGoneBeforeArrivalTakesTheMatchingLooseReplacement()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ThingProjection.Place(world, db, [Door(DoorAt)]);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ObjectState original = Crate(db, world, DoorCrate, new TilePos(2, 2));
+        CrateRules.List(new StateHookContext(world, db), Workshop(db, world), original);
+        Assert.True(CrateRules.IsListedIn(world, db, Workshop(db, world), original));
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        var sink = new ListEventSink();
+
+        (GameSimulation sim, _, int crateTile) = FetchWithOriginalGone(db, world, original, null, sink, imp);
+        ObjectState replacement = SpawnReplacement(db, world, DoorCrate, crateTile);
+        sim.Run(Second * 30);
+
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "crate_abandoned");
+        Assert.Contains(sink.Events, e => e.Kind == "crate_picked_up" && e.Detail.Contains($"crate={replacement.Id} to="));
+        Assert.Contains(sink.Events, e => e.Kind == "door_built");
+        Assert.False(world.Doors[0].UnderConstruction);
+    }
+
+    [Fact]
+    public void ADoorFetchWhoseCrateGoesGoneRefusesATrapCrateOnTheTile()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ThingProjection.Place(world, db, [Door(DoorAt)]);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ObjectState original = Crate(db, world, DoorCrate, new TilePos(2, 2));
+        CrateRules.List(new StateHookContext(world, db), Workshop(db, world), original);
+        Assert.True(CrateRules.IsListedIn(world, db, Workshop(db, world), original));
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        var sink = new ListEventSink();
+
+        (GameSimulation sim, _, int crateTile) = FetchWithOriginalGone(db, world, original, TrapCrate, sink, imp);
+        ObjectState wrong = Assert.Single(world.Objects, o => o.ObjectTypeId == TrapCrate);
+        sim.Run(Second * 30);
+
+        Assert.Contains(sink.Events, e => e.Kind == "crate_abandoned");
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "crate_picked_up");
+        Assert.Contains(world.Objects, o => o.Id == wrong.Id);
+        Assert.True(world.Doors[0].UnderConstruction);
+    }
+
+    [Fact]
+    public void ATrapFetchWhoseCrateGoesGoneWithNoReplacementIsLetGo()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ThingProjection.Place(world, db, [Trap(new TilePos(11, 2))]);
+        ObjectState original = Crate(db, world, TrapCrate, new TilePos(5, 2), PlayerIds.Neutral);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        var sink = new ListEventSink();
+
+        (GameSimulation sim, _, _) = FetchWithOriginalGone(db, world, original, null, sink, imp);
+        sim.Run(Second * 30);
+
+        Assert.Contains(sink.Events, e => e.Kind == "crate_abandoned");
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "crate_picked_up");
+        Assert.True(world.Traps[0].UnderConstruction);
+    }
+
+    [Fact]
+    public void TheNewestMatchingCrateOnTheArrivalTileIsTakenFirst()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ThingProjection.Place(world, db, [Door(DoorAt)]);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ObjectState original = Crate(db, world, DoorCrate, new TilePos(2, 2));
+        CrateRules.List(new StateHookContext(world, db), Workshop(db, world), original);
+        Assert.True(CrateRules.IsListedIn(world, db, Workshop(db, world), original));
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        while (!sink.Events.Any(e => e.Kind == "crate_claimed") && sim.CurrentTick.Value < Second * 20)
+        {
+            sim.Tick();
+        }
+
+        AssertPendingFetchWindow(db, world, original, sink, imp);
+        int crateTile = original.TileIndex;
+        ObjectState older = SpawnReplacement(db, world, DoorCrate, crateTile);
+        ObjectState newer = SpawnReplacement(db, world, DoorCrate, crateTile);
+        sim.Run(Second * 30);
+
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "crate_abandoned");
+        Assert.Contains(sink.Events, e => e.Kind == "crate_picked_up" && e.Detail.Contains($"crate={newer.Id} to="));
+        Assert.Contains(world.Objects, o => o.Id == older.Id);
+    }
+
+    [Fact]
+    public void APendingCrateFetchSurvivesASave_AndStillTakesTheMatchingReplacement()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ThingProjection.Place(world, db, [Door(DoorAt)]);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        ObjectState original = Crate(db, world, DoorCrate, new TilePos(2, 2));
+        CrateRules.List(new StateHookContext(world, db), Workshop(db, world), original);
+        Assert.True(CrateRules.IsListedIn(world, db, Workshop(db, world), original));
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        while (!sink.Events.Any(e => e.Kind == "crate_claimed") && sim.CurrentTick.Value < Second * 20)
+        {
+            sim.Tick();
+        }
+
+        AssertPendingFetchWindow(db, world, original, sink, imp);
+        int crateTile = original.TileIndex;
+        byte[] bytes = WorldSnapshot.ToBytes(sim);
+        GameSimulation loaded = WorldSnapshot.FromBytes(
+            bytes, db, [new HandSystem(), new CreatureMovementSystem(), new ImpTaskSystem(), new CreatureJobSystem()]);
+        Assert.Equal(sim.StateHash(), loaded.StateHash());   // the pending job round-tripped whole
+        Assert.True(loaded.World.RemoveObject(original.Id));
+        ObjectState replacement = SpawnReplacement(db, loaded.World, DoorCrate, crateTile);
+        var loadedSink = new ListEventSink();
+        loaded.ObserveWith(loadedSink);
+        loaded.Run(Second * 30);
+
+        Assert.DoesNotContain(loadedSink.Events, e => e.Kind == "crate_abandoned");
+        Assert.Contains(loadedSink.Events, e => e.Kind == "crate_picked_up" && e.Detail.Contains($"crate={replacement.Id} to="));
+        Assert.Contains(loadedSink.Events, e => e.Kind == "door_built");
+        Assert.False(loaded.World.Doors[0].UnderConstruction);
+    }
 }

@@ -637,6 +637,7 @@ public static class WorldSnapshot
             w.Write(c.RescuePriorityMask);
             w.Write(c.CarriedObjectId);
             w.Write(c.TargetObjectId);
+            w.Write(c.CrateFetchObjectTypeId);
             w.Write(c.Dk2StateId);
             w.Write(c.StateBeforeUtilityState);
             w.Write(c.UtilityNewState);
@@ -1760,6 +1761,7 @@ public static class WorldSnapshot
                 RescuePriorityMask = r.ReadUInt16(),
                 CarriedObjectId = r.ReadInt32(),
                 TargetObjectId = r.ReadInt32(),
+                CrateFetchObjectTypeId = r.ReadByte(),
                 Dk2StateId = r.ReadInt32(),
                 StateBeforeUtilityState = r.ReadInt32(),
                 UtilityNewState = r.ReadInt32(),

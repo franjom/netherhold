@@ -133,6 +133,7 @@ namespace DK2.Simulation
             GemCarrier = other.GemCarrier;
             TrainingCharges = other.TrainingCharges;
             TargetObjectId = other.TargetObjectId;
+            CrateFetchObjectTypeId = other.CrateFetchObjectTypeId;
             Dk2StateId = other.Dk2StateId;
             StateBeforeUtilityState = other.StateBeforeUtilityState;
             UtilityNewState = other.UtilityNewState;

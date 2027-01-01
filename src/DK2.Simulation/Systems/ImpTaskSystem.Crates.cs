@@ -239,7 +239,7 @@ public sealed partial class ImpTaskSystem
     }
 
     /// <summary>The walk to the crate in state 6, resuming in 34 or 36; the task records the
-    /// blueprint's tile and the crate's object.</summary>
+    /// blueprint's tile, the crate's object, and its object definition for the arrival check.</summary>
     private bool CommitCrateFetch(
         SimulationContext context, CreatureState creature, BlueprintRef blueprint, ObjectState crate, string how)
     {
@@ -253,6 +253,7 @@ public sealed partial class ImpTaskSystem
         creature.TargetTileIndex = CrateRules.TileOf(world, blueprint);
         creature.TargetWork = default;
         creature.TargetObjectId = crate.Id;
+        creature.CrateFetchObjectTypeId = crate.ObjectTypeId;
         creature.TimerTicks = 0;
         creature.LastTaskKind = TaskKindOf(blueprint.Kind);
         FromTaskSelection(context, creature);
@@ -281,6 +282,7 @@ public sealed partial class ImpTaskSystem
         creature.TargetTileIndex = blueprintTile;
         creature.TargetWork = default;
         creature.TargetObjectId = carrying ? -1 : crate.Id;
+        creature.CrateFetchObjectTypeId = carrying ? default : crate.ObjectTypeId;
         creature.TimerTicks = 0;
         creature.SecretDoorTask = false;
         creature.LastTaskKind = TaskKindOf(kind);
@@ -291,10 +293,11 @@ public sealed partial class ImpTaskSystem
         return true;
     }
 
-    /// <summary>States 34 and 36, the turn after the walk: a crate of the task's kind and object on this tile
-    /// that nobody carries; the walk to the blueprint's tile, resuming in 35 or 37; and only
-    /// then the crate leaves its Workshop and is picked up. None, or no walk: the task is let go
-    /// and the imp sets 10.</summary>
+    /// <summary>States 34 and 36, the turn after the walk: a crate of the task's kind and definition on this
+    /// tile that nobody carries; the walk to the blueprint's tile, resuming in 35 or 37; and only then the
+    /// crate leaves its Workshop and is picked up. The definition is the word the job kept at commit, so a
+    /// matching replacement is taken when the original instance is gone (Q1577). None, or no walk: the task
+    /// is let go and the imp sets 10.</summary>
     private void UpdateFetchingCrate(SimulationContext context, CreatureState creature, WorldPathGrid grid)
     {
         if (StillWalking(context, creature))
@@ -306,7 +309,7 @@ public sealed partial class ImpTaskSystem
         GameDatabase database = context.Database;
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
         byte kind = KindOfState(creature.Dk2StateId);
-        byte crateObject = world.ObjectById(creature.TargetObjectId)?.ObjectTypeId ?? 0;
+        byte crateObject = creature.CrateFetchObjectTypeId;
         var to = new TilePos(creature.TargetTileIndex % world.Width, creature.TargetTileIndex / world.Width);
         _looseTileObjects.Clear();
         foreach (ObjectState candidate in world.Objects)
@@ -337,6 +340,7 @@ public sealed partial class ImpTaskSystem
             }
 
             creature.TargetObjectId = -1;
+            creature.CrateFetchObjectTypeId = 0;
             ObjectCarryRules.TakeHold(creature, crate);
             BeginTaskWalk(context, creature, InstallStateOf(kind), noTeleport: true);
             context.Emit(SystemName, "crate_picked_up",
@@ -348,6 +352,7 @@ public sealed partial class ImpTaskSystem
         context.Emit(SystemName, "crate_abandoned",
             $"imp={creature.Id} crate={creature.TargetObjectId} reason=no_crate_or_route");
         creature.TargetObjectId = -1;
+        creature.CrateFetchObjectTypeId = 0;
         StateShadow.Move(context, SystemName, creature, ImpStates.TaskSelection);
         GoIdle(creature);
     }

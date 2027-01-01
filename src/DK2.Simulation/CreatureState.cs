@@ -821,6 +821,11 @@ public sealed partial class CreatureState
     /// <summary>The object this worker is walking towards, or -1 for none.</summary>
     public int TargetObjectId = -1;
 
+    /// <summary>The object definition of the crate this fetch job names, 0 for none: DK2's task+94 word
+    /// (<c>00468AC9</c>, <c>00468CBA</c>) keeps the definition, not the instance's id, so the fetch takes
+    /// a matching loose replacement when the original instance is gone (Q1577).</summary>
+    public byte CrateFetchObjectTypeId;
+
     /// <summary>What the creature is doing, named by its DK2 state (<see cref="ActivityRules"/>,
     /// ADR-0211). Not stored: the systems move the state, and this follows it.</summary>
     public CreatureActivity Activity
@@ -1861,6 +1866,7 @@ public sealed partial class CreatureState
         hash.Add(RescuePriorityMask);
         hash.Add(CarriedObjectId);
         hash.Add(TargetObjectId);
+        hash.Add(CrateFetchObjectTypeId);
         hash.Add(Dk2StateId);
         hash.Add(StateBeforeUtilityState);
         hash.Add(UtilityNewState);
