@@ -387,11 +387,12 @@ public static class ManufactureRules
     }
 
     /// <summary>The enter hook <c>0x0047B0A0</c>: the count goes up before the lookup and claim, and
-    /// a refused claim does not take it back. Not modelled: its clear of the state byte <c>+0xB9</c>,
-    /// which nothing reads as a byte (<c>leave-hook-bodies.md</c>).</summary>
+    /// a refused claim does not take it back. Between them the machine claim of an earlier stint is cleared
+    /// (creature <c>+0x307</c>, <c>0x0047B0D0</c>).</summary>
     public static bool Enter(in StateHookContext hooks, CreatureState creature)
     {
         CountMaker(hooks.World, creature, +1);
+        creature.MachineMode = 0;
         return RoomCapacityRules.Claim(in hooks, creature);
     }
 

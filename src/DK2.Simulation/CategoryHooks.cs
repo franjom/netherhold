@@ -116,9 +116,8 @@ public static class CategoryHooks
             typeof(CreatureJobSystem), "Research"),
         Releasing(CreatureStateCategory.Research, 0x0047B920, Release),
 
-        new HookSlot(CreatureStateCategory.Manufacture, HookKind.Enter, 0x0047B0A0, HookStatus.Partial,
-            "player +0x8A up on the tile's keeper, then " + Claimed + " (ADR-0322); not modelled: the clear "
-            + "of the state byte +0xB9, which nothing reads as a byte (leave-hook-bodies.md)")
+        new HookSlot(CreatureStateCategory.Manufacture, HookKind.Enter, 0x0047B0A0, HookStatus.Built,
+            "player +0x8A up on the tile's keeper, clears the machine claim +0x307, then " + Claimed + " (ADR-0322)")
         {
             Enter = static (in StateHookContext hooks, CreatureState creature) => ManufactureRules.Enter(in hooks, creature),
         },

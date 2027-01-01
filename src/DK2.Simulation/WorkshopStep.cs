@@ -149,23 +149,34 @@ public static class WorkshopStep
     }
 
     /// <summary><c>0x004F5BE0</c> (workshop-states.md §3): the nearest machine no place-holder works at
-    /// (mode 1); else the nearest no place-holder works beside (mode 2), with its stand point. Null
-    /// with none, where DK2 searches again without end.</summary>
+    /// (mode 1); else the nearest no place-holder works beside (mode 2), with its stand point. With none the
+    /// seeker's own claim is cleared and both searches run again (<c>0x004F610A</c>-<c>0x004F6119</c>). Null
+    /// when that finds none either, where DK2 searches without end.</summary>
     public static byte? Find(
         WorldState world, GameDatabase database, RoomInstance room, CreatureState seeker,
         out ObjectState? machine, out (int X, int Y) point)
     {
         point = default;
-        machine = Nearest(world, database, room, seeker, AtIt);
-        if (machine is not null)
+        while (true)
         {
-            return AtIt;
-        }
+            machine = Nearest(world, database, room, seeker, AtIt);
+            if (machine is not null)
+            {
+                return AtIt;
+            }
 
-        machine = Nearest(world, database, room, seeker, BesideIt);
-        if (machine is null)
-        {
-            return null;
+            machine = Nearest(world, database, room, seeker, BesideIt);
+            if (machine is not null)
+            {
+                break;
+            }
+
+            if (seeker.MachineMode == 0)
+            {
+                return null;
+            }
+
+            seeker.MachineMode = 0;
         }
 
         (int mx, int my) = AutoFurnitureRules.FurniturePosition(world, database, room, machine);

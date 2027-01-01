@@ -115,6 +115,74 @@ public class WorkshopStateTests
         Assert.NotEqual(AutoFurnitureRules.FurniturePosition(world, db, room, machine), point);
     }
 
+    /// <summary>The maker beside the only machine finds both places taken, one by itself: its claim is cleared and it gets
+    /// its place again (<c>0x004F610A</c>-<c>0x004F6119</c>), so both makers go on working turn after turn.</summary>
+    [Fact]
+    public void TwoMakersShareTheOnlyMachineForGood()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        foreach (ObjectState other in world.Objects.Where(o => WorkshopStep.IsMachine(o.ObjectTypeId)).Skip(1).ToList())
+        {
+            world.RemoveObject(other.Id);
+        }
+
+        CreatureState first = Maker(db, world, new TilePos(1, 1)), second = Maker(db, world, new TilePos(5, 5));
+        GameSimulation sim = Simulation(db, world);
+        int firstWorks = 0, secondWorks = 0;
+        int before = 0, beforeSecond = 0;
+        for (int i = 0; i < 300 * SimulationTiming.TicksPerSecond; i++)
+        {
+            sim.Tick();
+            firstWorks += first.Dk2StateId == WorkshopStep.WorkingState && before != WorkshopStep.WorkingState ? 1 : 0;
+            secondWorks += second.Dk2StateId == WorkshopStep.WorkingState && beforeSecond != WorkshopStep.WorkingState ? 1 : 0;
+            (before, beforeSecond) = (first.Dk2StateId, second.Dk2StateId);
+        }
+
+        Assert.True(firstWorks > 10 && secondWorks > 10, $"{firstWorks} {secondWorks}");
+    }
+
+    /// <summary>With the places taken by others the seeker's clear does not help: none (DK2 would search on for ever, Q936).</summary>
+    [Fact]
+    public void AThirdMakerAtTheOnlyMachineFindsNoPlace()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        RoomInstance room = Workshop(db, world);
+        ObjectState machine = world.Objects.First(o => WorkshopStep.IsMachine(o.ObjectTypeId));
+        foreach (ObjectState other in world.Objects.Where(o => WorkshopStep.IsMachine(o.ObjectTypeId) && o.Id != machine.Id).ToList())
+        {
+            world.RemoveObject(other.Id);
+        }
+
+        foreach (byte mode in new[] { WorkshopStep.AtIt, WorkshopStep.BesideIt })
+        {
+            CreatureState holder = Maker(db, world, new TilePos(2, 2));
+            (holder.StateTargetX, holder.StateTargetY) = AutoFurnitureRules.FurniturePosition(world, db, room, machine);
+            holder.MachineMode = mode;
+        }
+
+        CreatureState third = Maker(db, world, new TilePos(4, 4));
+        third.MachineMode = WorkshopStep.BesideIt;
+        Assert.Null(WorkshopStep.Find(world, db, room, third, out _, out _));
+        Assert.Equal(0, third.MachineMode);
+    }
+
+    /// <summary>Starting the job clears the claim of an earlier stint (<c>0x0047B0D0</c>), so the old machine is free to
+    /// its maker and to the others.</summary>
+    [Fact]
+    public void EnteringTheJobClearsTheMachineClaim()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        CreatureState it = world.SpawnCreature(db, Vampire, Keeper, new TilePos(3, 3));
+        it.CurrentJob = JobType.Manufacture;
+        it.MachineMode = WorkshopStep.AtIt;
+        Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, db), it, WorkshopStep.ChoosingState));
+        Assert.True(it.HeldPlace.IsHeld);
+        Assert.Equal(0, it.MachineMode);
+    }
+
     [Fact]
     public void BesideAFloorMachineTheStandPointIsTheFirstFreeSide_NorthThenEast()
     {
