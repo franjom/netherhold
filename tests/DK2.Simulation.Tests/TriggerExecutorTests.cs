@@ -1453,6 +1453,26 @@ public class TriggerExecutorTests
         Assert.Empty(result.Unhandled);
     }
 
+    /// <summary>The world's trigger runs before the turn's room walk, which still counts the Portal's clock up once; a
+    /// player's runs after it, so both clocks reach 1 on the turn after the claim.</summary>
+    [Theory]
+    [InlineData(false, -1)]
+    [InlineData(true, 0)]
+    public void APortalHandedOverStartsItsClockAtTheTurnOfTheHandover(bool playersTrigger, int clock)
+    {
+        (WorldState world, GameDatabase database) = HandoverWorld();
+        foreach ((int x, int y) in HandoverRoomTiles)
+        {
+            world.Tile(x, y).TerrainId = Dk2TerrainFixture.PortalTerrain;
+            world.Tile(x, y).EntranceIdleTicks = 50;
+        }
+
+        RunChangeRoomOwner(world, database, Rival, x: 5, y: 4, playersTrigger);
+
+        Assert.Equal(Rival, world.Tile(4, 3).OwnerPlayerId);
+        Assert.Equal(clock, world.Tile(4, 3).EntranceIdleTicks);
+    }
+
     private const byte Rival = 4;
     private static readonly (int X, int Y)[] HandoverRoomTiles = [(3, 2), (4, 2), (3, 3), (4, 3)];
 
@@ -1469,7 +1489,8 @@ public class TriggerExecutorTests
         return (world, database);
     }
 
-    private static TriggerRunResult RunChangeRoomOwner(WorldState world, GameDatabase database, byte player, int x, int y)
+    private static TriggerRunResult RunChangeRoomOwner(WorldState world, GameDatabase database, byte player, int x, int y,
+        bool playersTrigger = false)
     {
         TriggerRecord[] records =
         [
@@ -1484,7 +1505,10 @@ public class TriggerExecutorTests
                 },
             },
         ];
-        return new TriggerExecutor(new TriggerTree(records, 5, playerRoots: []), world.Triggers, world, database).Run(1);
+        TriggerTree tree = playersTrigger
+            ? new TriggerTree(records, 0, playerRoots: [new TriggerPlayerRoot(Keeper, 5)])
+            : new TriggerTree(records, 5, playerRoots: []);
+        return new TriggerExecutor(tree, world.Triggers, world, database).Run(1);
     }
 
     /// <summary>Action 18 (<c>0x00519376</c>): body byte 2 zero makes the two players allies, anything

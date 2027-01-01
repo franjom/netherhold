@@ -415,6 +415,7 @@ public sealed class TriggerExecutor
     private readonly SimRandom? _rng;
     private readonly TriggerAreaRoot[] _areaRoots = [];
     private TriggerRun? _turnRun;
+    private bool _roomsWalked;   // the player roots come after the turn's room walk
 
     /// <summary>Builds an executor over <paramref name="tree"/>.</summary>
     /// <param name="world">The world whose action points carry the area roots, and whose
@@ -590,6 +591,7 @@ public sealed class TriggerExecutor
             Unsatisfied = TrackReach ? [] : null,
         };
         _turnRun = run;
+        _roomsWalked = false;
         if (_tree is null)
         {
             return;
@@ -646,6 +648,7 @@ public sealed class TriggerExecutor
         }
 
         run.Rooms = null;
+        _roomsWalked = true;
         foreach (TriggerPlayerRoot root in _tree.PlayerRoots)
         {
             TriggerRecord? record = _tree.ResolveCondition(root.TriggerId);
@@ -1994,7 +1997,7 @@ public sealed class TriggerExecutor
             return true;
         }
 
-        RoomHealthRules.TransferOwnership(_world, _database, room, player, Context);
+        RoomHealthRules.TransferOwnership(_world, _database, room, player, Context, _roomsWalked);
         run.Rooms = null;
         return true;
     }

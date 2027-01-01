@@ -103,6 +103,45 @@ public class PortalTests
     /// <summary>Long enough for several intervals at the fixture's 25 seconds.</summary>
     private const int LongEnough = 25 * SimulationTiming.TicksPerSecond * 4;
 
+    /// <summary>DK2 stamps the claim's turn and sends the creature once a whole interval has passed since
+    /// (<c>0x004DBBCE</c>, <c>0x004DBC2F</c>-<c>0x004DBC32</c>): the turn of the claim itself does not count.</summary>
+    [Fact]
+    public void AClaimedPortalsFirstCreatureComesOneWholeIntervalAfterTheClaimsTurn()
+    {
+        GameDatabase db = Database();
+        WorldState world = World(db);
+        Portal(db, world, 5, 5, owner: PlayerIds.Neutral);
+        Paint(db, world, RoomTypeId.Lair, 9, 5, 1, 1);
+        const int claimTick = 7;
+        var sim = new GameSimulation(db, world, seed: 99, [new ClaimPortalAt(claimTick), new PortalSystem()]);
+        int interval = 25 * SimulationTiming.TicksPerSecond;
+
+        sim.Run(claimTick + interval);   // the last turn run is the claim's plus interval - 1
+        Assert.Equal(0, Goblins(world));
+        sim.Run(1);
+        Assert.Equal(1, Goblins(world));
+    }
+
+    private sealed class ClaimPortalAt(int tick) : ISimulationSystem
+    {
+        public string Name
+        {
+            get
+            {
+                return "claim";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            if (context.Tick.Value == tick)
+            {
+                RoomInstance portal = RoomIndex.RoomAt(context.World, context.Database, context.World.TileIndex(new TilePos(6, 6)))!;
+                RoomHealthRules.Apply(context.World, context.Database, portal, -1_000_000, new PlayerId(Keeper));
+            }
+        }
+    }
+
     // ---- the happy path, and its exact timing -----------------------------
 
     [Fact]
@@ -329,7 +368,7 @@ public class PortalTests
         // Both, and the clock matters as much as the tally: without it a rival
         // could inherit a portal already most of the way to its next creature.
         Assert.Equal(0, taken.EntranceCreaturesGenerated);
-        Assert.Equal(0, taken.EntranceIdleTicks);
+        Assert.Equal(-1, taken.EntranceIdleTicks);   // the claim's own turn is not counted
         Assert.Equal(
             25 * SimulationTiming.TicksPerSecond,
             PortalRules.SpawnIntervalTicks(db, taken.EntranceCreaturesGenerated));

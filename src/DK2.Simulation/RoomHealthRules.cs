@@ -132,7 +132,7 @@ public static class RoomHealthRules
     /// (<see cref="GoldStore.Recapture"/>, ADR-0668). It never writes the health, so world action 49
     /// calls it directly and the room keeps its damage (ADR-0760).</summary>
     internal static void TransferOwnership(WorldState world, GameDatabase database, RoomInstance room, PlayerId playerId,
-        SimulationContext? context)
+        SimulationContext? context, bool afterRoomWalk = false)
     {
         CombatPitRoomRuntime pit = CombatPitRoomStep.Read(world, room.TileIndices[0]);
         PostTransfer(world, room, room.OwnerPlayerId, playerId);
@@ -154,7 +154,7 @@ public static class RoomHealthRules
             tile.KeptManaGain = 0; // Tile_SetOwner moves the room terrain's 0, not the floor's 1 (ADR-0334)
             if (PortalRules.IsPortalTerrain(database, tile.TerrainId))
             {
-                PortalRules.OnOwnerChanged(ref tile);
+                PortalRules.OnOwnerChanged(ref tile, afterRoomWalk);
             }
 
             WallSupportRules.ReleaseUnsupported(world, database, new TilePos(index % world.Width, index / world.Width));

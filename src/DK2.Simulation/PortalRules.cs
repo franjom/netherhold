@@ -336,11 +336,14 @@ public static class PortalRules
     /// tally so a rival cannot inherit a nearly-due portal. A portal built fresh
     /// starts at zero too. CONFIRMED both ways (owner and binary, 2026-09-07; closes
     /// Q86). Applied to the centre tile, which holds both
-    /// (<see cref="TileState.EntranceCreaturesGenerated"/>).</summary>
-    public static void OnOwnerChanged(ref TileState tile)
+    /// (<see cref="TileState.EntranceCreaturesGenerated"/>).
+    /// <para>DK2 stamps the claim's turn (<c>0x004DBBCE</c>) and the test wants a whole interval after it
+    /// (<c>0x004DBC2F</c>). The claim's own turn still walks the rooms, so the clock starts one below zero;
+    /// a claim made after that walk starts it at zero.</para></summary>
+    public static void OnOwnerChanged(ref TileState tile, bool afterRoomWalk = false)
     {
         tile.EntranceCreaturesGenerated = 0;
-        tile.EntranceIdleTicks = 0;
+        tile.EntranceIdleTicks = afterRoomWalk ? 0 : -1;
     }
 
     /// <summary>The tile a creature appears on: the centre of the portal's bounding

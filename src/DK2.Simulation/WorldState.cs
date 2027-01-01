@@ -234,7 +234,7 @@ public struct TileState
     /// <para><b>Counted up</b>, as DK2 does (<c>room+0x49</c> holds the tick of the last
     /// generation), so a portal blocked for want of a lair banks its wait and produces
     /// the moment the lair is built. It runs only while owned, so claiming an idle
-    /// portal costs a full interval — UNKNOWN, Q86.</para></summary>
+    /// portal costs a full interval, and the claim's own turn starts it at -1 (Q1830).</para></summary>
     public int EntranceIdleTicks;
 
     /// <summary>
