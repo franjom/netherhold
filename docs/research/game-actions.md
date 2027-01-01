@@ -176,7 +176,7 @@ from the entity map as `RoomTile`, a packed tile.
 - **Stops, no command of ours:** 20, 33 (Q1777), 37, 42, 43, 58, 60, 118 (Q1889), 121 (Q2444).
 - **Stops, cheats:** 67 to 72 exist only inside 66; 77, 78, 80, 81, 84 and 85 have no command.
 - **Stops, the level ends or is replaced:** 1, 101, 102, 125. Recordings end with 1.
-- **Stops, My Pet Dungeon only:** 130 raises the level indicator and the creatures with it; no command of ours (Q956).
+- **Stops, My Pet Dungeon only:** 130 steps the level indicator on and sets its creatures to that level, 10 going to 1; no command of ours (Q956).
 
 ## Confidence
 

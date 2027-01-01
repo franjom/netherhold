@@ -54,11 +54,12 @@ high, and the increment `FUN_0048B120` applied repeatedly while it is too low â€
 nine times from level 1 at one site, ten at the other. Both re-read the level and
 loop until it matches.
 
-So the decrement is a **step in an assignment**, not a punishment, and a hero
-arriving at its lair is levelled to whatever that lair carries. Both
+So the decrement is a **step in an assignment**, not a punishment. The two sites run on a click and on a
+slap, not when a hero arrives at its lair. Both
 read `+0x14A` of the My Pet Dungeon level indicator, object type 0x82, whose zero-based counter stands for
-level `counter % 10 + 1`. They bias the `mod 10` differently because they are the two directions: a click
-(`+1`) raises the level and a slap (`+9`) lowers it ([00514320](functions/00514320.md)).
+level `counter % 10 + 1`. They bias the `mod 10` differently because they set the level of the next counter and of the one
+before: a click (`+1`) goes one level on, 10 to 1, and a slap (`+9`) one back, 1 to 10
+([00514320](functions/00514320.md)).
 
 `FUN_0049C2A0` itself is a **hit reaction**, reached from `FUN_004C0FE0` and
 taking an angle: it plays sound `0xC5`, increments a per-player counter at
