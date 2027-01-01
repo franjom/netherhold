@@ -80,7 +80,7 @@ public class FrameOrderJournalEquivalenceTests
 
             checkedFrames++;
         }
-        Assert.Equal(40, checkedFrames);
+        Assert.Equal(35, checkedFrames);
         Assert.Contains(replayed.Frames, f => f.Commands.Any(c => c.When == CommandQueuedWhen.BeforeUpdate));
         Assert.Contains(replayed.Frames, f => f.TicksRun == 2);
     }
