@@ -222,6 +222,46 @@ public sealed class RecuperateTests
         }
     }
 
+    /// <summary>The test is equality, so a hero above its full health does not idle (<c>0x0048F187</c>).</summary>
+    [Fact]
+    public void AHeroAboveItsFullHealthStaysInTheState()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState knight = HurtKnight(db, world, 9);
+        knight.Dk2StateId = Recuperating;
+        knight.Health = CreatureLevelRules.MaxHealth(db, db.CreatureById(FearfulKnightId), knight.Level) + 1;
+
+        new GameSimulation(db, world, new SimRandom(new Dk2Lcg(5)), [new HeroSystem()]).Tick();
+
+        Assert.Equal(Recuperating, knight.Dk2StateId);
+    }
+
+    /// <summary>A recuperating hero still looks for a fight (<c>0x0045E9F0</c> runs before the handler, and 266 is not of
+    /// the combat category): it fights when it is well enough, and otherwise leaves for the point again.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEnemyBesideItIsFoughtOrFled(bool badlyHurt)
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState knight = HurtKnight(db, world, 9 | 0x10);
+        int max = CreatureLevelRules.MaxHealth(db, db.CreatureById(FearfulKnightId), knight.Level);
+        knight.Health = badlyHurt ? knight.Health : max - 1;
+        knight.Dk2StateId = Recuperating;
+        Point(db, world, 1, new TilePos(30, 30), marked: true);
+        world.SpawnCreature(db, Dk2TerrainFixture.BileDemonCreatureId, Keeper, new TilePos(21, 20));
+        var sim = new GameSimulation(db, world, 42, SimulationSystems.Default());
+        bool fought = false, left = false;
+        for (int i = 0; i < 12; i++)
+        {
+            sim.Tick();
+            fought |= knight.FightTargetId != CombatRules.NoTarget;
+            left |= knight.Dk2StateId == TravelToPoint && knight.UtilityNewState == Recuperating && knight.Running;
+        }
+
+        Assert.Equal((!badlyHurt, badlyHurt), (fought, left));
+    }
+
     /// <summary>The square's order from the drawn start: north, east, south and west sides of twenty tiles; the tiles
     /// before the start are not tried (<c>0x00461D20</c>).</summary>
     [Fact]

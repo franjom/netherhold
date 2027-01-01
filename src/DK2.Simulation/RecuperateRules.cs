@@ -79,7 +79,7 @@ public static class RecuperateRules
     /// <summary><c>0x00461BB0</c>: a tile on the square ten tiles round the creature that is on the map, not solid, its
     /// owner's and free of an obstacle. The search starts at <c>random(80)</c> and goes on along the north, east, south
     /// and west sides to the end of the last.</summary>
-    /// <remarks>A suspected DK2 defect, kept (ADR-0783): the tiles before the drawn start are never tried, because the
+    /// <remarks>Suspected DK2 defect DK2-282, kept (ADR-0783): the tiles before the drawn start are never tried, because the
     /// second pass (<c>0x00461D20</c>-<c>0x00461DC2</c>) runs only when the last tile tried is the map's corner (0, 0),
     /// which the end of the west side cannot be.</remarks>
     public static TilePos? Point(SimulationContext context, CreatureState creature)
