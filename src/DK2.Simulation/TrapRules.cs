@@ -346,7 +346,15 @@ public static class TrapRules
             {
                 continue;
             }
-            // state+0x3C == 2 is the alarm's unread test too (Q391).
+
+            // 0x004A8972-0x004A8979: the mood band (creature +0x28A, the anger object's eighth
+            // slot) is 2, angry: it refuses, before the state-group gates.
+            if (c.Mood == CreatureMood.Angry)
+            {
+                continue;
+            }
+
+            // 0x004A898F/0x004A8999: the state's group 7 or 3 refuses.
             if (CreatureStateTable.Get(c.Dk2StateId).Group is 3 or 7)
             {
                 continue;

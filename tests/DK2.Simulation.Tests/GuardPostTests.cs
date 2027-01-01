@@ -67,6 +67,33 @@ public sealed class GuardPostTests
         return sim;
     }
 
+    /// <summary>The band a guard holds as its category's enter hook would: one anger counter in
+    /// the band and the band in <c>Mood</c>. The fixture's selected pipeline (Movement,
+    /// CreatureJob, TrapSystem) registers no anger-adding system, so nothing rewrites
+    /// <c>Mood</c> and the authored value is retained until the trap pass reads it. The
+    /// per-mood chooser's five-second gate stamp (0 is "never") is inert in this pipeline; it
+    /// exists for the full creature update, where the unhappy and angry choosers otherwise take
+    /// a job before any handler runs.</summary>
+    private static void AuthorMood(GameDatabase db, CreatureState goblin, CreatureMood mood)
+    {
+        CreatureDef def = db.CreatureById(GoblinId);
+        goblin.Anger[AngerBucket.Lair] = mood switch
+        {
+            CreatureMood.Unhappy => CreatureAngerRules.UnhappyAt(def) + 1,
+            CreatureMood.Angry => CreatureAngerRules.AngryAt(def) + 1,
+            _ => 0,
+        };
+        goblin.Mood = mood;
+        if (mood == CreatureMood.Unhappy)
+        {
+            goblin.LastUnhappyChoiceTick = 1;
+        }
+        else if (mood == CreatureMood.Angry)
+        {
+            goblin.LastAngryChoiceTick = 1;
+        }
+    }
+
     [Fact]
     public void APostsRoomIsTheOwnersGuardRoomWhoseFirstSlabIsNearest_NotTheRoomItStandsIn()
     {
@@ -231,6 +258,56 @@ public sealed class GuardPostTests
 
         Assert.DoesNotContain(sink.Events, e => e.Kind == "guard_post_reported");
         Assert.Equal(JobType.Guard, goblin.CurrentJob);
+    }
+
+    /// <summary>Q1044's positive controls: the dispatch 0x004A88A3-0x004A8A06 refuses nothing
+    /// below the Angry band, so a Content (value 0, the brief's "Happy") and an Unhappy (value 1)
+    /// guard holding its place pass every filter in the same fixture and run to the enemy.</summary>
+    [Theory]
+    [InlineData(CreatureMood.Content)]
+    [InlineData(CreatureMood.Unhappy)]
+    public void APostDispatchesAContentOrUnhappyGuardHoldingItsPlace(CreatureMood mood)
+    {
+        (GameDatabase db, WorldState world) = World();
+        TrapState post = Post(db, world, 9, 4);
+        CreatureState goblin = Guard(db, world, new TilePos(6, 4));
+        AuthorMood(db, goblin, mood);
+        CreatureState enemy = world.SpawnCreature(db, GoblinId, Rival, new TilePos(12, 6));
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink, new TrapSystem());
+
+        sim.Run(17);
+
+        SimEvent report = Assert.Single(sink.Events, e => e.Kind == "guard_post_reported");
+        Assert.Contains($"trap={post.Id} player={Keeper} enemy={enemy.Id} sent=1", report.Detail);
+        Assert.True(goblin.Running);
+        Assert.Equal(JobType.None, goblin.CurrentJob);
+        Assert.Equal(CreatureActivity.Reporting, goblin.Activity);
+    }
+
+    /// <summary>Q1044: 0x004A8972-0x004A8979 refuses the Angry band (DWORD [guard+0x28A] with 2,
+    /// JZ 0x004A8A8C), before the state-group gates, so the otherwise eligible Angry guard — the
+    /// same fixture in which the Content and Unhappy controls are dispatched — keeps its place,
+    /// does not run, and the post sends nobody.</summary>
+    [Fact]
+    public void APostDoesNotDispatchAnAngryGuardHoldingItsPlace()
+    {
+        (GameDatabase db, WorldState world) = World();
+        TrapState post = Post(db, world, 9, 4);
+        CreatureState goblin = Guard(db, world, new TilePos(6, 4));
+        AuthorMood(db, goblin, CreatureMood.Angry);
+        int place = goblin.HeldPlace.TileIndex;
+        CreatureState enemy = world.SpawnCreature(db, GoblinId, Rival, new TilePos(12, 6));
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink, new TrapSystem());
+
+        sim.Run(17);
+
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "guard_post_reported");
+        Assert.False(goblin.Running);
+        Assert.Equal(JobType.Guard, goblin.CurrentJob);
+        Assert.Equal(CreatureActivity.AtWork, goblin.Activity);
+        Assert.Equal(place, goblin.HeldPlace.TileIndex);
     }
 
     [Fact]
