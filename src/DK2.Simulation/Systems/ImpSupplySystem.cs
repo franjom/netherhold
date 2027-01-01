@@ -190,6 +190,7 @@ public sealed class ImpSupplySystem : ISimulationSystem
         }
 
         player.Mana -= cost;
+        player.OneShotManaSpent += cost; // 0x004BBEFA-0x004BBF0F: the same saved cost feeds the one-shot loss rate (Q1132)
         context.Emit(SystemName, "imp_created",
             $"player={playerId} shot={shot.Id} at=({point.Tile.X},{point.Tile.Y}) " +
             $"cost={cost} mana={player.Mana}");

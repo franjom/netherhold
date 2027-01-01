@@ -896,4 +896,101 @@ public class ImpSupplyTests
         // cost is even looked up.
         Assert.Equal(100_000, run.World.Player(notAKeeper).Mana);
     }
+
+    // ---- one-shot spend (Q1132) --------------------------------------------
+
+    /// <summary>Q1132: the native cast debits the mana and adds the same saved cost to the
+    /// player's one-shot spend (0x004BBEFA-0x004BBF0F), the mana-loss rate the HUD reads;
+    /// ours debited and dropped it. The cost is the one computed BEFORE the imp exists, so
+    /// with the free four the first bought imp books 1500, not the 3000 the next one would
+    /// cost. The sample is taken between payments: the warm-up's last payment (tick 99,
+    /// turn 100) zeroed the counter, and the next is not due until turn 104, so the
+    /// purchase tick's increment survives to be read; the payment that follows is what
+    /// resets the counter, not the purchase.</summary>
+    [Fact]
+    public void ABoughtImpAddsItsPreCreationCostToTheOneShotSpentCounter_AndTheNextPaymentResetsIt()
+    {
+        Run run = WithAHeart(mana: 10_000);
+        int interval = ImpSupplyRules.FreeImpIntervalTicks(run.Db);
+        run.Ticks(interval * 5); // the free four arrive; a payment stamps every fourth tick, last at turn 100
+
+        uint stamp = run.World.Player(Keeper).LastManaPayment;
+        Assert.Equal(0, run.World.Player(Keeper).OneShotManaSpent);
+        int cost = ImpSupplyRules.CreateImpCost(run.World, run.Db, Keeper);
+        int mana = run.Mana;
+
+        run.Tick(new CreateImpCommand(Keeper)); // between payments: turn 101, the next is due 104
+
+        Assert.Equal(5, run.Imps);
+        Assert.Single(run.Of("imp_created"));
+        Assert.Equal(mana - cost, run.Mana);
+        Assert.Equal(stamp, run.World.Player(Keeper).LastManaPayment); // the purchase tick is not a payment
+        Assert.Equal(cost, run.World.Player(Keeper).OneShotManaSpent); // the same pre-creation cost
+
+        for (int i = 0; i < 5 && run.World.Player(Keeper).LastManaPayment == stamp; i++)
+        {
+            run.Tick();
+        }
+
+        Assert.NotEqual(stamp, run.World.Player(Keeper).LastManaPayment); // the actual next payment landed
+        Assert.Equal(0, run.World.Player(Keeper).OneShotManaSpent); // ... and it, not the purchase, resets the counter
+    }
+
+    /// <summary>The free supply bypasses the bought cast entirely (0x004BB2A0 casts it free), so a
+    /// free cast books no one-shot spend. The sample is taken at the first free-cast boundary,
+    /// turn 1: the first payment is not due until turn 4, and the stamp is still 0 after the tick
+    /// — 0 is "never paid", since a payment stamps turn 4 or later — so no reset could have
+    /// masked the observation.</summary>
+    [Fact]
+    public void FreeSupplyAddsNoOneShotSpent()
+    {
+        Run run = WithAHeart();
+        uint stamp = run.World.Player(Keeper).LastManaPayment;
+        Assert.Equal(0u, stamp); // no payment yet
+
+        run.Tick(); // the first free cast, turn 1; the first payment is due turn 4
+
+        Assert.Single(run.Of("imp_generated"));
+        Assert.Equal(new GameTick(21), run.World.Player(Keeper).NextFreeImpTick); // the free path ran
+        Assert.Equal(stamp, run.World.Player(Keeper).LastManaPayment); // no payment masked the sample
+        Assert.Equal(0, run.World.Player(Keeper).OneShotManaSpent);
+    }
+
+    /// <summary>A refused purchase books nothing: neither the debit nor the one-shot spend. Both
+    /// refusals run on the proven boundary the paid test establishes — the last warm-up payment
+    /// stamped turn 100, so the purchase tick is between payments and a payment follows it —
+    /// which is what makes the zero a proof rather than a reset's residue.</summary>
+    [Fact]
+    public void ARefusedCreateImpAddsNoOneShotSpent()
+    {
+        // Not enough mana: the keeper's land pays while he waits, but stays below the cost.
+        Run poor = WithAHeart(mana: 100);
+        int interval = ImpSupplyRules.FreeImpIntervalTicks(poor.Db);
+        poor.Ticks(interval * 5);
+        int poorMana = poor.Mana;
+        Assert.True(poorMana < ImpSupplyRules.CreateImpBaseCost(poor.Db),
+            $"the keeper earned {poorMana} while waiting, which is enough to buy an imp");
+
+        poor.Tick(new CreateImpCommand(Keeper));
+
+        Assert.Equal(4, poor.Imps);
+        Assert.True(poor.Mana >= poorMana, $"mana fell from {poorMana} to {poor.Mana} on a refused cast");
+        Assert.Contains(poor.Of("create_imp_refused"), e => e.Detail.Contains("reason=not_enough_mana"));
+        Assert.Equal(0, poor.World.Player(Keeper).OneShotManaSpent);
+
+        // No valid point: the tile is land the keeper does not own.
+        Run land = WithAHeart(mana: 10_000);
+        land.Ticks(ImpSupplyRules.FreeImpIntervalTicks(land.Db) * 5);
+        ref TileState dirt = ref land.World.Tile(6, 3);
+        dirt.TerrainId = Dk2TerrainFixture.DirtPath;
+        dirt.OwnerPlayerId = PlayerIds.Unowned;
+        int landMana = land.Mana;
+
+        land.Tick(new CreateImpCommand(Keeper, new TilePos(6, 3)));
+
+        Assert.Equal(4, land.Imps);
+        Assert.Equal(landMana, land.Mana);
+        Assert.Contains(land.Of("create_imp_refused"), e => e.Detail.Contains("at=(6,3) reason=location"));
+        Assert.Equal(0, land.World.Player(Keeper).OneShotManaSpent);
+    }
 }
