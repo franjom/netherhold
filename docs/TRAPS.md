@@ -512,3 +512,4 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - In Codex, `exec_command` can report "Not a git repository" for a valid worktree even with `workdir` set; context-mode Python `subprocess` with explicit `cwd` succeeds.
 - Explicit C# interface implementations must name the member's declaring interface; moving that declaration requires updating affected adapter and test-host labels.
 - Ordinary shell or Python errors inside `ctx_execute` are command errors: fix the call; run `ctx_doctor` only when the plugin infrastructure fails.
+- If Windows `git worktree remove` unregisters a checkout but leaves files behind, compare every remainder with the approved inventory, then finish the same literal tree using an extended Windows path; do not bulk-prune other worktrees.

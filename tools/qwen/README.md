@@ -194,7 +194,7 @@ paths. The controller runs only `dotnet build -c Release <project>`; neither the
 worker nor the control request supplies command arguments or test commands.
 Worker-modified build configuration is refused. Hold edits during compilation.
 
-After the worker finishes its draft, the supervisor requests a build:
+Before compiler attempt 1, the actual independent reviewer checks the draft fixture: positions, active systems, reachable assertions and expected original-code results. Resolve fixture objections before compilation; compilation does not establish semantic validity. Then the supervisor requests a build:
 
 ```powershell
 python tools/qwen/delegate.py compiler-preflight --output "$qwenOutput"
@@ -212,9 +212,9 @@ resets no deadline and consumes no validation cycle.
 
 A green receipt binds the exact current inputs before a `completed` baseline
 report can start validation; changed drafts require another available preflight.
-Compilation establishes no semantic validity. The supervisor reviews the green
-draft, establishes a genuine failing baseline against original production, then
-freezes tests. The existing limit of three validation cycles remains unchanged;
+The supervisor confirms that the green draft retains the reviewed fixture,
+establishes a genuine failing baseline against original production, then freezes
+tests. The existing limit of three validation cycles remains unchanged;
 `blocked` and `failed` reports still follow their normal paths.
 
 The compile gate applies only to cycle 1: a resumed task after a blocked or
