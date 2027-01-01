@@ -885,7 +885,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 
 **Decision.**
 - `CreatureActivity.FetchingGold` (= 8); the fetch search runs ahead of the `JobPriority` loop. It is not a `JobPriority` member (not tile work: no `TileWorkKind`, nothing damaged or converted).
-- The pick-up is instant on arrival — no health delta, no balance number (Q143). One imp to a pile tile (`ImpCrowding` caps a stood-on tile at one, Q44). `DeliveringGold` is unchanged. Oldest pile first where a tile holds several (ours, Q142).
+- The pick-up is instant on arrival — no health delta, no balance number (Q143). One imp to a pile tile (`ImpCrowding` caps a stood-on tile at one, Q44). `DeliveringGold` is unchanged. Where a tile holds several, the newest first since version 692 (Q1523).
 - Amendment (same day, owner asked for a Ghidra pass; `docs/research/imp-task-priority.md`): DK2 keeps a keeper-wide task list whose entries carry a kind, tried in a fixed order. Digging and mining a marked tile are kinds 1 and 2, raised by the tile-marking code on whether the terrain's `GoldValue` is zero; gold on the floor is kind 7, sixth of nine. So Q24 stands, fetching moved to second (above claiming and reinforcing was ours, Q146), and an imp will not take gold that is not on its keeper's own ground or on water (answers Q144 — the earlier "reachability reproduced the owner's stranded-imp report" is withdrawn; it reproduced the outcome, the rule is ownership).
 - Q147: the kind chain is a callback invoked from a scan around a position, so DK2's primary key may be *where* — settled by ADR-0058.
 
@@ -4907,7 +4907,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 3. **State 87** (`0x004808E0`).
    - **The destination** (`0x00480A00`) is tried at radius 4 + rand(4), then each smaller radius, else the imp's own position. One time in eight it is a room point: the last eligible room, then any room after it. Otherwise it is the ring at that radius, from a random start to its end: in bounds, not solid, not a heart, the keeper's own, with no obstacle object.
    - **The walk** goes to a random sub-tile point of that tile, options `0x80`, resuming 1 (238 for a Horny creature). 1 goes back to 10.
-4. **New hashed and saved fields:** `CreatureState.WanderStamp` and `ActionUntilTick`.
+4. **New hashed and saved fields:** `CreatureState.WanderStamp` (since version 692 the shared `StateWord`, Q1670) and `ActionUntilTick`.
 
 **Consequences.**
 - **Guessed and marked:** actions 43 and 44 play for `IdleActionGuessTicks` (8), and both are assumed available to an imp. Their length is the animation's, which is UNKNOWN.
@@ -8911,12 +8911,12 @@ pick-up (`0x0048904E`, STRONGLY INFERRED: 27's own handler had not run yet); in 
 already gone and nothing was taken. Imp 443 (Level 3) shows 27 holding 1,092 at 2343 and walks to
 the store at 2344.
 
-**Decision.** `CommitFetch` routes to the first neutral pile's point through `TryRouteToStance`
+**Decision.** `CommitFetch` routes to a neutral pile's point (the newest first since version 692, Q1523) through `TryRouteToStance`
 (the route request has no same-tile shortcut, `imp-walk-arrival.md`); `UpdateFetching` waits for
 the route to end and has no pile test before it; `TakeFromPilesOn` takes only piles inside the box.
 Deviates: a pile's point is its third-of-a-tile cell centre (`ObjectState` has no position), so
-two piles in neighbouring cells are never both in the box; the first pile is in world order, not
-the first whose task is free (per-pile tasks are not built, Q155); 27 takes on the target tile and abandons an imp that ended elsewhere,
+two piles in neighbouring cells are never both in the box;
+27 takes on the target tile and abandons an imp that ended elsewhere,
 where DK2 takes around wherever it stands; 27's task check (`0x00508070`) is not read, so whether
 it fails on an emptied tile is unknown (with empty hands the outcome is the same); the wrapper's
 teleport branch is covered by ADR-0825 (Q418). Since version 691 ours runs 27 on the turn after the
@@ -15447,7 +15447,7 @@ swing plays out in full is not what the clock gives.
 **Decision.** `TunnelRules` runs the dig as DK2's action on `ActionAnimationClock`: `Dig` begins action
 1, or 2 on a `GoldValue` tile, on slot 5; `PollDig` is the runner's mode-3 poll at the top of state
 186, whose handler strikes through the work queue and retests the tile by applying the same strike to a
-copy, asking the clip to stop in that poll when it empties; an update of state 186 that ends with no
+copy, asking the clip to stop in that poll when it empties (since version 692 in any state, Q1434: a digger called away still lands the swing it began); an update of state 186 that ends with no
 dig running drops the slot-5 clip, as `0x0048BE50` puts the standing or walking clip on, so each tile
 starts a fresh cycle. `TunnelRecord.ActionUntilTick` is replaced by `Digging` and the action id.
 
@@ -15844,8 +15844,8 @@ functions are Job_Dispatch's case 0x18, `0x0045A290`, and state 225's handler `0
   failed step clears the job and idles the creature.
 - Solidity is the navigation byte's bit 8. Reachability is `CombatTargetRules.CanReach` with word 0x80.
   The navigation grid is refreshed before each read.
-- The `+0xA7` word is kept as a new field, `ExploreStepsLeft`, saved and hashed. It is held apart from
-  `WanderStamp`, as every state's use of that shared word is in ours.
+- The `+0xA7` word is `ExploreStepsLeft`. Since version 692 that is a name for the shared `StateWord` (Q1670),
+  so an interrupted explorer's count makes its next idle turn roll for an idle action, as in DK2.
 - State 225 counts as AtWork.
 
 **Consequences.**

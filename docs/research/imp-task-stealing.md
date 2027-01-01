@@ -279,8 +279,8 @@ and moves the gold, object and body takes on. With ADR-0471 alone, Level 4 seed 
 26 imps' takes of the owner's dig at (16,5) were refused 139 times at 6443–6800, and
 (17,5) was never claimed; with the side test those refusals are gone.
 Not built (Q590): the drop scan's dig handler `0x0046A550` retries the next slot and
-side, where ours moves to the next tile; the gold handler's reachability test on a held
-pile; the just-dug claim kicks after its walk (to its own tile, which never fails).
+side, where ours moves to the next tile; the just-dug claim kicks after its walk (to its
+own tile, which never fails). The gold handler's test on a held pile is built (version 692, Q1524).
 
 ## 8. Update order (Q6)
 

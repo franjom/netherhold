@@ -63,7 +63,7 @@ route draws nothing: the native Level 4 draw log, a keeper with one Heart, shows
 - An action running: return 1.
 - `now ≥ +0x7E`: return 0, idle.
 - Otherwise **`0x004776C0`**:
-  - With `+0xA7` set (a wander has run), `random(100)`:
+  - With `+0xA7` set (a wander has run, or another state left its own value there: Q1670), `random(100)`:
     - under 25: wander;
     - 25–74: action `0x2B` (43), if the creature has it;
     - 75–99: action `0x2C` (44), if it has it.

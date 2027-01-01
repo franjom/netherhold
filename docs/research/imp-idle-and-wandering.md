@@ -145,10 +145,10 @@ This is the owner's run, stop, "wait", run again. It also means an idle imp
 re-runs task selection **after every wander trip**. The 60–120 s deadline of §2
 is rarely the thing that ends state 12; the trip usually does.
 
-Whether `+0xA7` still holds state 12's stamp when 12 is re-entered through 6, 1
-and 10 depends on what those states write at that offset. That is **UNREAD**, so
-the share of stops that play an action, as opposed to leaving at once, is not
-pinned. With the flag set, it is 75 %, less any action the imp lacks.
+State 12's stamp is still in `+0xA7` when 12 is re-entered through 6, 1 and 10:
+none of those states stores there, and no state change clears it (Q1670). So
+the share of stops that play an action, as opposed to leaving at once, is 75 %,
+less any action the imp lacks.
 
 **State 88** ("waiting", `0x00480F50`) plays the same action 43 (`travel-states.md`
 §6). The owner's sighting therefore does not need state 88. It is state 12's
