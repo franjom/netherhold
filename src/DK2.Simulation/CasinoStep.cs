@@ -48,6 +48,9 @@ public static class CasinoStep
     /// <summary>The Roulette Table, object 87: a gambler stands on one side or the other of it.</summary>
     public const byte RouletteTableObjectId = 87;
 
+    /// <summary>The Roulette Wheel, object 30: two stand on every Roulette Table's tile.</summary>
+    public const byte RouletteWheelObjectId = 30;
+
     /// <summary>The Alcove Barrels, object 68, the Casino's wall furniture: what 146 drinks from.</summary>
     public const byte AlcoveObjectId = 68;
 
@@ -485,7 +488,7 @@ public static class CasinoStep
     // ------------------------------------------------------------------- 147, 149, 150, 151
 
     /// <summary>147, 149 and 151: moved since the last turn, the action ends; while it runs, hold;
-    /// then 145. 149 draws the wheel's <c>random(2)</c> every fourth second at a Roulette Table.</summary>
+    /// then 145. At a Roulette Table 149 spins one of the two wheels every fourth second.</summary>
     private static bool Wait(SimulationContext context, string system, CreatureState creature, long age)
     {
         long now = context.Tick.Value;
@@ -508,12 +511,15 @@ public static class CasinoStep
         }
 
         // While the action runs, 147 asks for 0xE1 (0x00456DF0) and 149 for 0xD5 (0x00456B37) every eighth game
-        // second of the state's age. At a Roulette Table 149 asks every fourth as well, when a Roulette Wheel
-        // (object 30) is on the table's tile (0x00456AE9); ours has no wheel objects, so that one waits.
+        // second of the state's age. At a Roulette Table 149 spins a wheel every fourth and asks with it (0x00456AE9),
+        // which takes the eighth second's request (0x00456AF6); the draw comes whether or not a wheel is there.
         if (creature.Dk2StateId == PlayingState && age % (4 * SimulationTiming.OriginalTicksPerGameSecond) == 0
-            && context.World.ObjectById(creature.CasinoObjectId) is { ObjectTypeId: RouletteTableObjectId })
+            && context.World.ObjectById(creature.CasinoObjectId) is { ObjectTypeId: RouletteTableObjectId } table
+            && NewestWheel(context.World, table.TileIndex, skip: context.Rng.NextInt(2)) is { } wheel)
         {
-            context.Rng.NextInt(2);
+            ObjectReactionRules.StartStruck(context, wheel);
+            ThingSoundRules.Request(context, system, creature, ThingSoundEvent.Gambled);
+            return true;
         }
 
         if (creature.Dk2StateId is DrinkingState or PlayingState && age % (8 * SimulationTiming.OriginalTicksPerGameSecond) == 0)
@@ -614,6 +620,22 @@ public static class CasinoStep
         foreach (ObjectState thing in world.Objects)
         {
             if (!thing.InHand && thing.TileIndex == tile && thing.ObjectTypeId == type)
+            {
+                return thing;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The wheel <c>0x00456980</c> spins: it walks the tile's things, newest first, past as many Roulette
+    /// Wheels as <paramref name="skip"/>.</summary>
+    private static ObjectState? NewestWheel(WorldState world, int tile, int skip)
+    {
+        for (int i = world.Objects.Count - 1; i >= 0; i--)
+        {
+            ObjectState thing = world.Objects[i];
+            if (thing.ObjectTypeId == RouletteWheelObjectId && !thing.InHand && thing.TileIndex == tile && skip-- == 0)
             {
                 return thing;
             }

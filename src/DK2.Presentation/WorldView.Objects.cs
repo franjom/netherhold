@@ -51,14 +51,14 @@ public sealed partial class WorldView
     private const byte FloorGoldId = 1, GoldBagId = 2, StorePileId = 3, TortureWheelId = 8, ChickenId = 9, BatId = 12, EggId = 47,
         DungeonHeartId = 13, TrainingDummyId = 14, RouletteWheelId = 30, CoopId = 35, WorkBenchId = 46,
         SkullId = 49, LavatoryId = 51, BookCaseId = 64, TempleHandId = 66, GuardPostId = 70, CryptId = 75,
-        HeartArchesId = 86, RouletteTableId = 87, BigStepsId = 88, ArchPillarId = 94, CasinoLeverId = 95,
+        HeartArchesId = 86, BigStepsId = 88, ArchPillarId = 94, CasinoLeverId = 95,
         HeartObstacleId = 100, PrisonDoorId = 109, TempleCandlestickId = 111, PrisonDoorBarId = 116,
         CryptBellId = 142, WorkshopPillarId = 80, TortureCoalsId = 62, TortureWaterId = 63;
 
     // A decoration's id: minus (tile × slots + slot + 1), one slot per thing a tile can hold.
     private const int DecorSlots = 20;
     private const int PileSlot = 0, HeartSlot = 1, PillarSlot = 8, CornerSlot = 9, DoorSlot = 13, BarSlot = 14,
-        BellSlot = 15, RouletteSlot = 16, WheelSlot = 18, ArchPillarSlot = 19;
+        BellSlot = 15, WheelSlot = 18, ArchPillarSlot = 19;
 
     private readonly List<RoomInstance> _rooms = [];
     private readonly Dictionary<int, AssetRef> _objectArt = [];
@@ -378,6 +378,9 @@ public sealed partial class WorldView
                     // Laid flat by +0x64 = 0x600, then spun about the vertical (0x004A1C60).
                     heading = TortureWheelHeading(world, x, y);
                     pitch = 0x600;
+                    break;
+                case RouletteWheelId:
+                    (posX, posY, heading) = (thing.PosX, thing.PosY, thing.Heading);
                     break;
                 case TrainingDummyId or WorkBenchId:
                     heading = thing.ObjectTypeId == TrainingDummyId && thing.TimerTicks == 0x200
@@ -849,9 +852,8 @@ public sealed partial class WorldView
         }
     }
 
-    /// <summary>Objects DK2 creates beside a simulation object: a roulette table's two wheels at
-    /// ±<c>0x7D0</c> on y (the floor pass), and the Torture Wheel beside Coals or Water, moved
-    /// <c>0x7C0</c> toward the same wall.</summary>
+    /// <summary>The object DK2 creates beside a simulation object: the Torture Wheel beside Coals or Water,
+    /// moved <c>0x7C0</c> toward the same wall.</summary>
     private void DecorateBeside(WorldState world, ObjectState thing, List<ObjectView> into)
     {
         if (thing.InHand || !thing.AutoPlaced)
@@ -861,12 +863,7 @@ public sealed partial class WorldView
 
         int tile = thing.TileIndex;
         var owner = new PlayerId(thing.OwnerPlayerId);
-        if (thing.ObjectTypeId == RouletteTableId)
-        {
-            into.Add(Decoration(world, tile, RouletteSlot, RouletteWheelId, owner, 0, 0x7D0, -1, 0));
-            into.Add(Decoration(world, tile, RouletteSlot + 1, RouletteWheelId, owner, 0, -0x7D0, -1, 0));
-        }
-        else if (thing.ObjectTypeId is TortureCoalsId or TortureWaterId && RoomAt(world, tile) is { } room)
+        if (thing.ObjectTypeId is TortureCoalsId or TortureWaterId && RoomAt(world, tile) is { } room)
         {
             if (world.Objects.Any(o => o.TileIndex == tile && o.ObjectTypeId == TortureWheelId))
             {

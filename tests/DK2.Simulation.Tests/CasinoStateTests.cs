@@ -30,9 +30,12 @@ public class CasinoStateTests
 
         TerrainDef wall = basis.TerrainById(Dk2TerrainFixture.ReinforcedWall);
         wall = wall with { Flags = wall.Flags | TerrainFlags.AllowRoomWalls };   // so a Casino gets wall furniture
+        ObjectDef table = basis.Objects.Values.Single(o => o.ObjectId == CasinoStep.RouletteTableObjectId);
+        ObjectDef wheel = table with { Name = "Roulette Wheel", ObjectId = CasinoStep.RouletteWheelObjectId };
         return new GameDatabase(basis.Terrain.Values.Select(t => t.TerrainId == wall.TerrainId ? wall : t), basis.Rooms.Values,
             basis.Creatures.Values.Select(c => art && c.CreatureId == GoblinId ? c with { ArtSlots = slots } : c),
-            basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
+            basis.Variables, objects: [.. basis.Objects.Values, wheel],
+            shots: basis.Shots.Values);
     }
 
     /// <summary>A square Casino of the keeper's from (1,1), and a Treasury tile at <see cref="Vault"/>.</summary>
@@ -653,8 +656,8 @@ public class CasinoStateTests
 
     /// <summary>147 (<c>0x00456D60</c>) requests <c>0xE1</c> and 149 (<c>0x00456980</c>) requests <c>0xD5</c>, each with the
     /// gambler's handle at its position, on every eighth game second of the state's age while its action runs.
-    /// The 149 sound at a Roulette Table also needs a Roulette Wheel object (object 30), which ours does not make:
-    /// the table's four-second request waits for it, and no table is staged here.</summary>
+    /// No Roulette Table is staged here; <see cref="AGamblerAtARouletteTableSpinsOneOfItsTwoWheelsEveryFourthSecond"/>
+    /// has one.</summary>
     [Theory]
     [InlineData(CasinoStep.DrinkingState, ThingSoundEvent.Drank)]
     [InlineData(CasinoStep.PlayingState, ThingSoundEvent.Gambled)]
@@ -688,6 +691,91 @@ public class CasinoStateTests
             Assert.True(s.Voiced);
         });
         Assert.Equal((ushort)(expected == ThingSoundEvent.Drank ? 0xE1 : 0xD5), (ushort)expected);
+    }
+
+    /// <summary>Every fourth second 149 draws <c>random(2)</c>, passes that many of the tile's wheels, newest first, and
+    /// starts the next in state 18, whose first turn draws its direction; the gambler sounds <c>0xD5</c> once, also on
+    /// the eighth second (<c>0x00456980</c>-<c>0x00456AF6</c>, <c>0x004A13F0</c>).</summary>
+    [Fact]
+    public void AGamblerAtARouletteTableSpinsOneOfItsTwoWheelsEveryFourthSecond()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, 5);
+        new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        ObjectState table = world.Objects.First(o => o.ObjectTypeId == CasinoStep.RouletteTableObjectId);
+        ObjectState[] wheels = [.. world.Objects.Where(o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId)];
+        ObjectState[] own = [.. wheels.Where(w => w.TileIndex == table.TileIndex)];
+        int y = CreatureState.CentreOf(table.TileIndex / world.Width);
+        Assert.Equal([y + 0x7D0, y - 0x7D0], own.Select(w => w.PosY));
+        Assert.All(own, w => Assert.Equal(CreatureState.CentreOf(table.TileIndex % world.Width), w.PosX));
+        // A wheel of another tile, newer than both: never this table's.
+        ObjectState foreign = world.SpawnObject(db, CasinoStep.RouletteWheelObjectId, Keeper, table.TileIndex + 1);
+
+        CreatureState goblin = Gambler(db, world, new TilePos(2, 1));
+        StatePlacement.Place(goblin, CasinoStep.PlayingState);
+        goblin.CasinoObjectId = table.Id;
+        goblin.ActionUntilTick = long.MaxValue;
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 42, [new ObjectMovementSystem(), new CreatureJobSystem()]);
+        sim.ObserveWith(sink);
+        var spun = new HashSet<int>();
+        for (int turn = 0; turn < 400; turn++)
+        {
+            (goblin.WaitPosX, goblin.WaitPosY) = (goblin.PosX, goblin.PosY);
+            var next = SimRandom.Restore(sim.Rng.SaveState());
+            int sounds = Sounds(sink).Length;
+            sim.Tick();
+            if (Sounds(sink).Length == sounds)
+            {
+                continue;
+            }
+
+            Assert.Equal(sounds + 1, Sounds(sink).Length);
+            Assert.Equal(0, (sink.Events.Last(e => e.ThingSound.HasValue).Tick.Value - goblin.StateEnteredTick) % 16);
+            ObjectState started = Assert.Single(own, w => w.ProcessState == ObjectReactionRules.StruckProcess && w.ProcessAgeTicks == 0);
+            spun.Add(started.Id);
+            // The turn's last draw is the gambler's: 0 is the newest wheel, the northern one.
+            int word;
+            do
+            {
+                word = next.NextInt(2);
+            }
+            while (next.SaveState() != sim.Rng.SaveState());
+            Assert.Equal(word == 0 ? own[1].Id : own[0].Id, started.Id);
+        }
+
+        Assert.Equal(25, Sounds(sink).Length);
+        Assert.Equal(2, spun.Count);
+        Assert.All(own, w => Assert.NotEqual(0, w.Heading));
+        Assert.Equal((0, 0), (foreign.Heading, foreign.ProcessState));
+    }
+
+    /// <summary>The wheels are the table's: they stay while it does, change hands with the room and go with it.</summary>
+    [Fact]
+    public void TheWheelsStayChangeHandsAndGoWithTheirTable()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, 5);
+        var sim = new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]);
+        sim.Tick();
+        int[] first = [.. world.Objects.Where(o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId).Select(o => o.Id)];
+        Assert.Equal(2 * world.Objects.Count(o => o.ObjectTypeId == CasinoStep.RouletteTableObjectId), first.Length);
+        Assert.NotEmpty(first);
+        sim.Run(3);
+        Assert.Equal(first, world.Objects.Where(o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId).Select(o => o.Id));
+
+        RoomHealthRules.Apply(world, db, Casino(db, world), -1_000_000, PlayerIds.Neutral);
+        sim.Run(2);
+        Assert.Equal(first, world.Objects.Where(o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId).Select(o => o.Id));
+        Assert.All(world.Objects.Where(o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId), w => Assert.Equal(PlayerIds.Neutral, w.OwnerPlayerId));
+
+        foreach (int tile in Casino(db, world).TileIndices.ToArray())
+        {
+            world.TileAtIndex(tile).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        }
+
+        sim.Run(2);
+        Assert.DoesNotContain(world.Objects, o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId);
     }
 
     [Fact]
