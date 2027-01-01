@@ -15,6 +15,7 @@
 - IDE1006 requires camelCase for local constants too; use `authoredCreatureId` in supplied C# fixtures.
 - Supervisor edits in a running Qwen worktree enter its strict scope check; wait until `delegate.py run` returns and `result.json` is collected before editing.
 - Submit the structured Qwen worker report before waiting for trusted validation: the runner starts validation only after that handback.
+- Before locking a Qwen draft, verify the edit succeeded and its changes are present; readiness messages have arrived before file writes.
 - Finish Qwen worker revisions before external supervised builds: changed ignored build artifacts can block SDK resume attestation; preserve the rejection rather than bypassing the guard.
 - Before judging whether a Qwen worker followed its brief, verify [complete brief delivery](../tools/qwen/README.md#complete-brief-delivery); parse Task metadata JSON before comparing criteria, since Unicode escapes can make literal matching fail despite complete delivery.
 - Concord's “no live session” hint is transient, not proof that a peer is offline; keep the supervisor turn active and check the specific request receipt, because an ended Codex turn is not woken by a reply.

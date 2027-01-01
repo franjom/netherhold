@@ -266,9 +266,13 @@ if another creature holds it, walks the imp to the crate through the imp wrapper
 - **Kind 8's crate branch, `0x00468910`.** Kind 8's handler (`0x0046B9C0`) takes a crate
   (flag `0x10`) of the neutral player on the imp's own floor or on water, and asks this
   branch first. The branch walks the keeper's whole trap list (kind 1) or door list (kind 0)
-  for blueprints needing that crate. It takes the nearest to the imp that is not held and is
-  reachable, and walks to the crate. Only if no such blueprint exists does kind 8 carry the
-  crate to a Workshop with space (`0x004C6610`), in state 30.
+  for blueprints needing that crate, head first, a fresh placement being the head. It takes
+  the nearest to the imp's own point that is not held and is reachable, using the
+  [distance helper](functions/0043C260.md), whose record owns the arithmetic.
+  A true tie keeps the first eligible owner-list entry, newest placed for fresh same-owner
+  blueprints, and the Imp walks to the crate. Only if no
+  such blueprint exists does kind 8 carry the crate to a Workshop with space (`0x004C6610`),
+  in state 30.
 
 ## 7. States 34 to 37
 
