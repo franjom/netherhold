@@ -142,9 +142,9 @@ This conclusion concerns delivery, not the complete subsequent bed timeline
 or state 45's existing fall-through question.
 
 The remake stores this countdown separately as `DyingTicks`. Since 2026-12-31
-`CreatureDeathRules.Rescue` and `RescueIntoLair` give what is left of it back as
-health (`KeepWhatIsLeft`), and the Lair heals the creature from there. The
-immediate bed placement remains a simplification.
+the rescue gives what is left of it back as health (`KeepWhatIsLeft`), and the
+Lair heals the creature from there. Since version 694 the delivered creature goes
+to its bed itself, through states 79 to 82 (Q1407).
 
 ## Open questions
 

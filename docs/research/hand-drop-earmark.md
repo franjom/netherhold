@@ -13,8 +13,8 @@ creature is reserved for it is **CONFIRMED** (2026-09-25). Binary findings below
 are **STRONGLY INFERRED**.
 
 **Built (ADR-0217)** as `DropDeliveryRules`, `DropCommand.TargetCreatureId` and
-`CreatureState.SkipNextPayment`, from §6 with one change: the drop delivers in
-its own tick and no recipient field is carried, because our objects do not fall.
+`CreatureState.SkipNextPayment`, from §6. Since version 694 the object carries the
+recipient (`ObjectState.DropRecipientId`), falls, and delivers when it lands (`ObjectLandingRules`).
 
 ## 1. Field and writers
 

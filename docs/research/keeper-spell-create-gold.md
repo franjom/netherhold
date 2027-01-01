@@ -90,9 +90,9 @@ out-of-tile refusal, command JSON/hash and restoration while holding a pile.
 Known gap: a tile emptied by lift, payday, defeat or bridge burn keeps its stale
 `StoreGoldHeading`, and a refill through `GoldStore.Deposit`/`DepositInto` reuses it, where
 native draws a new heading with each new pile (deterministic; fidelity only).
-This collapses the state-1 vertical fall into the current flat model; M9's
-height boundary remains. Room states are recorded, but their original object
-update lifecycle is not run; the deposit is built (ADR-0613, Q532).
+Since version 694 the pile falls in state 1 and lands on its own update
+(`ObjectLandingRules`, `0x0049EF90`); the room state it takes there runs on the next
+update, so a store deposits it a turn after the landing (ADR-0613, Q1380).
 
 Treasury and Heart deposits retain the shared gold-store representation and
 capacity rules (ADR-0015). A Hand drop or this spell's pile landing on a Treasury or Heart takes

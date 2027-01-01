@@ -139,6 +139,7 @@
 - `GoldStore.Deposit` returns what it accepted; `TileWorkResult.GoldSpilled` reports what a destroyed room lost. Nothing is silently kept or dropped.
 - `Total` and `TryWithdraw` scan the tile array; a renderer wanting the number every frame should cache it.
 - A creature's hands became the fourth place (ADR-0019); a floor pile the fifth (ADR-0055).
+- Since version 694 a tile's store pile also holds a thing slot, as DK2's object does (`TileState.StoreGoldTag`, Q1385); the gold stays on the tile.
 
 ## ADR-0016 — Where a room may go is read from the room's own flags
 **Date:** 2026-08-29 (M3) · **Status:** accepted · **Systems:** rooms
@@ -4773,7 +4774,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 4. **Two fields, renamed to DK2's own dump.** The payday clock's one-shot skip at `+0x3E2` is `GetPaid`; it was called `SkipNextPayment` here, after Flame. The real `SkipNextPayment` is `+0x3EA` bit 5. The collection decision spends it whatever it decides, and it never touches a wage.
 
 **Consequences.**
-- **Ours: delivery happens in the drop's own tick.** DK2 delivers when the object settles. Our objects do not fall, so the recipient field would always read zero and is not carried. The re-lift-before-landing case is unreachable.
+- Delivery happens when the object lands, as in DK2, since version 694 (`ObjectState.DropRecipientId`, Q1873); before that it happened in the drop's own tick.
 - Ours: a corpse or a creature in a hand is no target, and a delivered chicken leaves the creature's own chicken target alone.
 - Built since (hash/save 570): the chicken routine's tail, state 95 and action 26 (art slot 13's record `+0xB` bit 0, [00463A10](research/functions/00463A10.md)); the meal pays only at a nonzero `HungerFill`, heals no creature at or below zero health, and never restarts the hunger clock. Not built: the computer keeper's make-happy drops (`0x004F9710`).
 - One small pile settles any wage debt. That is DK2's arithmetic and is reproduced.
@@ -6658,6 +6659,8 @@ worker-arm take comes first*); a keeper's worker that is imprisoned, down or fig
 `ImpTaskSystem` skips it before the worker arm (from ADR-0293); a tile's piles go newest first
 (the tile list's order is unread); a pile has no falling phase. Not built: the chicken side arm
 (a neutral Chicken eaten off a Portal or Hatchery tile, action 26).
+*Amended by version 694 (Q1962, Q1967): both arms run at the head of each creature's own update, in
+the tile's chain order, for any unpossessed Imp whatever it does and for a held creature too; piles fall.*
 
 ## ADR-0299 — A gate is not converted until it is ruined
 **Date:** 2026-10-01 · **Status:** accepted · Research: `functions/00454040.md`, `imp-claim-path.md` §4
@@ -9709,10 +9712,8 @@ it chooses again, and drops the body only when nothing is found (Q107). The deli
 in it.
 
 **Consequences.** Levels 1-3 replay exactly as ADR-0416 left them; no replayed body is bedless.
-Deviates: ours places the bed at once, eliding 79's walk to the tile and 80-82, as `Rescue` does
-for an existing bed, so it is never up at zero health; with no free tile ours leaves it dying
-where DK2's 79 posts 42 and sets 1; ours carries only a creature with a lair object, which every
-own creature with a dying state has (`NeedsBed`, where DK2's 79 reads only `+0x5D6`); the old bed's
+Since version 694 the delivered creature wakes and runs 79 to 82 itself, a full Lair posts 42 and
+leaves it idle, and a creature with no lair object is carried too (Q1407, Q1408). Deviates: the old bed's
 destroy (`0x0049CC20`) kicks the creature to 1 a second time, which ours does not model; a stale
 bed id is skipped for that pass in DK2, where ours, deriving the bed from the objects, carries the
 body at once; equal-distance Lairs fall to index order,
@@ -14359,7 +14360,10 @@ our fall is collapsed). `GoldStore.DepositFrom` takes the simulation context and
 effect. `HandSystem` requests effect 32 at the floor under the drop point. A ruined Heart leaves
 the gold in state 31.
 
-Consequence: Hand drops and Create Gold reach the store in the drop tick, not on the 16-turn
+Amended (version 694): dropped and created gold falls, and state 5 runs on the update after its
+landing, as in DK2 (`ObjectLandingRules`, Q1380).
+
+Consequence: Hand drops and Create Gold reach the store without waiting for the 16-turn
 sweep; ADR-0355's "room effect not modelled" no longer holds. Not changed: `GoldStore.Deposit`
 (room selling) requests no effect, and effect 32's height is not DK2's hand height.
 

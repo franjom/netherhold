@@ -153,8 +153,8 @@ hands, and by death the purse is empty unless it skipped the dying window.
 
 **Implemented:** `FloorGold.DropFrom`, called from `CreatureHealthSystem.Collapse`
 when 216 took, and from the death path, with DK2's two draws per pile (`0x1000`,
-x then y, simulation stream); each pile lies at its drawn point, on the floor at once. DK2 lets it
-fall by gravity and does nothing more at the landing (process 31, `0x0049F7C0`); the fall is Q2604. A Portal disposal and Q137 are covered in [creature-leaving.md section 2](creature-leaving.md#hand-drop-entry-and-direct-call-2026-10-31).
+x then y, simulation stream); each pile falls to its drawn point by gravity, as in DK2, and nothing
+more happens at the landing (process 31, `0x0049F7C0`; Q2604). A Portal disposal and Q137 are covered in [creature-leaving.md section 2](creature-leaving.md#hand-drop-entry-and-direct-call-2026-10-31).
 
 ## 7. Sub-tile positions and Hand landing
 
@@ -173,7 +173,7 @@ a tile/cell here; spell-created and Hand-dropped gold retain PosX/PosY:
   will stand in. This note first read them as a put-down layout (corrected
   2026-09-28).
 
-Mining uses `PutDown` per cell. All three gold types dropped from the Hand use
+Mining uses `PutDown` at the miner's exact point (`0x00451160`, Q1870). All three gold types dropped from the Hand use
 the shared landing merge; see [keeper-spell-create-gold.md §3](keeper-spell-create-gold.md#3-implementation-boundary).
 
 ## 8. Who owns a floor pile
@@ -268,10 +268,10 @@ outcome is CONFIRMED by the owner's Level 2 recording (`navigation-captures.md`)
 **Built:** a miner holds one of the twelve slots (`MiningSlots`,
 `CreatureState.WorkSlot`), and a floor pile records its cell (`ObjectState.Cell`).
 `TileWorkSystem.HandTo` puts the overflow into the slot's cell through
-`FloorGold.PutDown`. The miner gives the slot up once that cell passes the limit,
+`FloorGold.PutDown` at the miner's own point (`0x00451160`). The miner gives the slot up once that cell passes the limit,
 and the chooser hands out only a free slot whose cell is at or under it (ADR-0264).
-Deviates: the cell stands for DK2's exact point, merging where it merges within
-1/64 of a tile. `GoldCarryingTests.AnImpWithNowhereToPutGold_KeepsMining_AndGrowsALumpAtItsFeet`
+Deviates: a pile is joined by its cell, where DK2 joins one within 1/64 of a tile of
+the point (Q1601). `GoldCarryingTests.AnImpWithNowhereToPutGold_KeepsMining_AndGrowsALumpAtItsFeet`
 verifies repeated strikes leave one accumulated pile. Different mining positions
 may legitimately leave separate piles; DK2 does not merge all gold on a tile.
 
@@ -305,7 +305,7 @@ sixteen rim piles were topped to 1,000 (+15,500) and a 20,900 pile lay on the ti
 Hand drops onto the floor beside the Heart had merged into that pile first.
 
 Built as `StoreSweepSystem` (ADR-0285, ADR-0355) as read above, through `GoldStore.DepositFrom`, on DK2's turn (the tick plus one; Q596);
-a full Treasury is not swept. Deviates: `SuckGold` is taken as set. Hand and Create Gold drops on a store do not wait for it: state 5 deposits them on landing ([keeper-spell-create-gold.md §3](keeper-spell-create-gold.md#3-implementation-boundary), ADR-0613).
+a full Treasury is not swept. Deviates: `SuckGold` is taken as set. Hand and Create Gold drops on a store do not wait for it: state 5 deposits them one update after the landing ([keeper-spell-create-gold.md §3](keeper-spell-create-gold.md#3-implementation-boundary), ADR-0613).
 
 ## 12. A creature takes loose gold it walks over (read 2026-09-30)
 
@@ -399,5 +399,5 @@ the level row. The worker arm also uses variable 74, which is **340** on every s
 **Unread** (Q494 is the observable check): whether `0x00488930` runs for a creature in the
 Hand, and whether a falling pile (§6) is on the tile list yet.
 
-**Ours:** both arms built: workers ADR-0293, the creature arm `WalkOverGoldSystem` (ADR-0300;
-the take compares unsigned, `0x004893B1`). Ordinary reinforcement's [Prelude](reinforcement-action-clock.md#implementation-and-scope) runs its existing worker block before the action poll; other worker families retain their existing phase. The walk-over chicken side arm (item 7) is built in the same system, except action 26 itself (ADR-0775).
+**Ours:** both arms run at the head of each creature's own update (version 694; Q1962, Q1967), a held creature's too: workers
+`ImpTaskSystem.Prelude` (ADR-0293), whatever the Imp is doing, the rest `WalkOverGoldSystem` (ADR-0300; unsigned take, `0x004893B1`). Piles go in the tile's chain order, newest link first. The walk-over chicken side arm (item 7) is built in the same system, except action 26 itself (ADR-0775).

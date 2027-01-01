@@ -165,7 +165,7 @@ Treasury or Heart tile with gold, the definition liftable, a free slot) and the 
 `HandRules.MayReachStoreGold` (the tile's owner). `HandSystem` zeroes the tile and puts a neutral
 Gold Pile 1 with that gold in the hand, as the counter withdrawal does
 ([hud-resources.md](hud-resources.md)). Deviations: neutral from the lift, not from the landing;
-dropped back on a store it is deposited on landing, as DK2's state 5 does (ADR-0613).
+dropped back on a store it is deposited an update after landing, as DK2's state 5 does (ADR-0613).
 
 ## 5. What ours draws (2026-10-23)
 
