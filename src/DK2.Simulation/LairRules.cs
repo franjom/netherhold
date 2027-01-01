@@ -235,35 +235,6 @@ public static class LairRules
         return (dx * dx >> 12) + (dy * dy >> 12);
     }
 
-    /// <summary>Centre-nearest tile used by the lair finder's approximate reach test.
-    /// Final departure uses <see cref="RoomWalkRules.ArrivalTile"/>, the random room
-    /// point from <c>0x004E4C10</c>; see lair-departure.md for the remaining finder limits.</summary>
-    public static int ArrivalTile(WorldState world, RoomInstance room)
-    {
-        TilePos centre = CentreTile(room);
-        int centreIndex = (centre.Y * world.Width) + centre.X;
-        if (room.TileIndices.Contains(centreIndex))
-        {
-            return centreIndex;
-        }
-
-        int best = room.TileIndices[0];
-        long bestDistance = long.MaxValue;
-        foreach (int index in room.TileIndices)
-        {
-            long dx = (index % world.Width) - centre.X;
-            long dy = (index / world.Width) - centre.Y;
-            long distance = (dx * dx) + (dy * dy);
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                best = index;
-            }
-        }
-
-        return best;
-    }
-
     /// <summary>The eight neighbours a creature tries after the tile underfoot, in
     /// the original's own order — a ring from the north-west corner down the west side,
     /// along the south, up the east, ending due north. Read from the binary's offset
