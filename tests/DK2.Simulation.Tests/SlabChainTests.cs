@@ -202,7 +202,7 @@ public sealed class SlabChainTests
         ObjectState east = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, 3 * world.Width + 7);
 
         Assert.True(west.TileIndex < east.TileIndex);
-        Assert.Same(east, EatingRules.NearestFoodIn(world, db, room, new TilePos(6, 3)));
+        Assert.Same(east, EatingRules.NearestFoodIn(world, db, room, CreatureState.CentreOf(6), CreatureState.CentreOf(3)));
     }
 
     [Fact]

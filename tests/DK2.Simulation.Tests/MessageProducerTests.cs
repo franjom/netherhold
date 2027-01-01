@@ -130,6 +130,8 @@ public sealed class MessageProducerTests
 
         new GameSimulation(db, world, seed: 1, []).Run(turnsBefore);
         CreatureState captive = Jail(db, world);
+        Assert.Empty(Heard(world, Rival, PlayerMessageKind.CreatureImprisoned));
+        new GameSimulation(db, world, seed: 1, [new PrisonerSystem()]).Tick();   // 114's own turn
 
         List<PlayerMessage> heard = Heard(world, Rival, PlayerMessageKind.CreatureImprisoned);
         Assert.Equal(expected, heard.Count);
@@ -145,9 +147,11 @@ public sealed class MessageProducerTests
         CreatureState captive = Jail(db, world);
         captive.HungerNeed = 10_000;
 
-        new GameSimulation(db, world, seed: 42, [new PrisonerEatSystem()]).Run(3 * SimulationTiming.TicksPerSecond);
+        new GameSimulation(db, world, seed: 42, [new PrisonerSystem()]).Run(20 * SimulationTiming.TicksPerSecond);
 
-        Assert.Equal(captive.Id, Assert.Single(Heard(world, Keeper, PlayerMessageKind.PrisonerHungry)).Data1);
+        List<PlayerMessage> heard = Heard(world, Keeper, PlayerMessageKind.PrisonerHungry);
+        Assert.NotEmpty(heard);
+        Assert.All(heard, m => Assert.Equal(captive.Id, m.Data1));
         Assert.Empty(Heard(world, Rival, PlayerMessageKind.PrisonerHungry));
     }
 

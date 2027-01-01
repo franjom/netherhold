@@ -579,10 +579,11 @@ public static class JailBreakRules
     }
 
     /// <summary><c>0x00471890(point, 121, 0x6C)</c>: bit 2 lets the step onto the door cross the cell's
-    /// edge. DK2 asks <c>0x68</c> for the walk inside the cell when <c>0x0048EBF0</c> accepts the tile.</summary>
+    /// edge. DK2 asks <c>0x68</c> for the walk inside the cell when <c>0x0048EBF0</c> accepts the tile.
+    /// A point on its own tile is walked to as any other: an arrival claims a place again, and may break the jail again.</summary>
     private static bool Walk(SimulationContext context, CreatureState creature, int x, int y)
     {
-        if (!context.Navigation.TryRouteTo(creature, x, y, Navigation.MoveOptions.CaptiveSpot))
+        if (!context.Navigation.TryRouteToStance(creature, x, y, Navigation.MoveOptions.CaptiveSpot))
         {
             return false;
         }

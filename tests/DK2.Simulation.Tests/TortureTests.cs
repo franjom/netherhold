@@ -1086,7 +1086,7 @@ public class TortureTests
         Assert.Equal(2 * TortureRules.DurationPerAct, captive.TorturedDuration);
 
         Carry(sim, captive, Cell);
-        Assert.Equal(PrisonRules.DecidingState, captive.Dk2StateId);
+        Assert.Equal(PrisonRules.AdmittedState, captive.Dk2StateId);
         Carry(sim, captive, Wheel);
         Assert.Equal(2 * TortureRules.DurationPerAct, captive.TorturedDuration);
         Assert.True(TortureRules.IsBeingTortured(captive));

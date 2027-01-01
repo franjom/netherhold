@@ -65,7 +65,7 @@ public static class LevelPlacedCreatureRules
             {
                 creature.PrisonOwnerPlayerId = room.OwnerPlayerId;
                 CreatureStateMachine.TrySetState(context.Hooks, creature, PrisonRules.AdmittedState);
-                CreatureStateMachine.TrySetState(context.Hooks, creature, PrisonRules.DecidingState);
+                context.LandedThisTick.Add(creature);   // 114 runs the turn after 76's landing
             }
             else if ((!keeperWorker || enemyRoom) && room?.Definition.TypeId == RoomTypeId.TortureChamber
                 && (room.OwnerPlayerId == creature.OwnerPlayerId

@@ -349,6 +349,6 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
     {
         return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureNeedsSystem or CreatureEatSystem
             or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
-            or HeroSystem or ImpTaskSystem or TortureSystem or PossessionCarryStep;
+            or HeroSystem or ImpTaskSystem or PrisonerSystem or TortureSystem or PossessionCarryStep;
     }
 }

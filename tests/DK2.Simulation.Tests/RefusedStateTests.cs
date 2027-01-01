@@ -176,7 +176,7 @@ public class RefusedStateTests
         CreatureState captive = world.SpawnCreature(db, Goblin, PlayerIds.Good, new TilePos(4, 4));
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, (4 * world.Width) + 4));
         var sink = new ListEventSink();
-        var sim = new GameSimulation(db, world, seed: 7, [new PrisonerWanderSystem()]);
+        var sim = new GameSimulation(db, world, seed: 7, [new PrisonSystem(), new PrisonerSystem()]);
         sim.ObserveWith(sink);
         sim.Tick();
 

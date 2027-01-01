@@ -53,6 +53,9 @@ public readonly struct StateHookContext
     /// <summary>The simulation's event sink (system, kind, detail); null for detached hooks, which emit nothing.</summary>
     internal Action<string, string, string>? EmitEvent { get; init; }
 
+    /// <summary>Lets everyone out of an overfull Prison, from inside its claim (<c>0x004E5CBB</c>).</summary>
+    internal Action<RoomInstance>? BreakJail { get; init; }
+
     internal void Emit(string system, string kind, string detail)
     {
         EmitEvent?.Invoke(system, kind, detail);

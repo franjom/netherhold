@@ -159,6 +159,7 @@ public static class SimulationSystems
             new CombatPitSystem(), // the pit's states (ADR-0213)
             new JackInTheBoxSystem(), // state 273 and the travel toll
             new CasinoJackpotSystem(), // the drunk timer, a winner's deadline and its states 152, 155-157 (ADR-0396)
+            new PrisonerSystem(), // category 14's drain and the captive's states 114-126
             new TortureSystem(), // category 15 and device states, between the common action poll and final art advance
             new HeroSystem(), // a hero's standing job and its party walk, instead of the choosers (ADR-0216)
             jobs, // a non-worker's jobs and its happy chooser
@@ -254,12 +255,6 @@ public static class SimulationSystems
 
         new PrisonSystem(),
         new RescueSystem(), // an ally freed from an enemy's device: 134 (ADR-0201)
-
-        // The rest of being a prisoner, every tick; after PrisonSystem so one freed or
-        // boned gets no step, and eat before wander as its one handler does in the
-        // original (ADR-0073, ADR-0074).
-        new PrisonerEatSystem(),
-        new PrisonerWanderSystem(),
     ];
     }
 

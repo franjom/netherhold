@@ -84,7 +84,7 @@ public class PrisonImprisonedEventTests
         GameSimulation sim = Simulation(db, world);
 
         PickUpAndDrop(sim, captive, Cell);
-        Assert.Equal(PrisonRules.DecidingState, captive.Dk2StateId);
+        Assert.Equal(PrisonRules.AdmittedState, captive.Dk2StateId);   // 115 is the next turn's (Q1758)
         Assert.Equal(1, world.Triggers.Read(1));
 
         PickUpAndDrop(sim, captive, Cell);
@@ -199,8 +199,7 @@ public class PrisonImprisonedEventTests
             new ImpTaskSystem(),
             new CreatureHealthSystem(),
             new PrisonSystem(),
-            new PrisonerEatSystem(),
-            new PrisonerWanderSystem(),
+            new PrisonerSystem(),
         ], Tree());
     }
 

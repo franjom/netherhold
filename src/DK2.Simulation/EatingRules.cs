@@ -259,54 +259,58 @@ public static class EatingRules
     /// object list, keeping every object of kind <c>2</c> whose definition
     /// carries <see cref="ObjectFlags.TypeFood"/> — two of the 145 records, the
     /// Chicken and the Torture Pendulum — ranked by <b>straight-line squared
-    /// distance</b> with a strict comparison. Ties keep the first object along
+    /// distance</b> in 12-bit fixed point with a strict comparison. Ties keep the first object along
     /// the room's slab chain. A carried bird is not a candidate: ours in form, the
     /// original's in effect, since DK2 takes a carried object out of its tile's
     /// list where ours keeps its tile following the carrier.</para></summary>
-    public static ObjectState? NearestFoodIn(
-        WorldState world, GameDatabase database, RoomInstance room, TilePos from)
+    public static ObjectState? NearestFoodIn(WorldState world, GameDatabase database, RoomInstance room, int fromX, int fromY)
     {
         ObjectState? best = null;
-        long bestDistance = long.MaxValue;
-
-        EntityList<ObjectState> objects = world.Objects;
+        uint bestDistance = uint.MaxValue;
         foreach (int tile in SlabChain.Order(world, room))
         {
+            EntityList<ObjectState> objects = world.Objects;
             for (int i = 0; i < objects.Count; i++)
-        {
-            ObjectState thing = objects[i];
-            if (thing.InHand)
+            {
+                ObjectState thing = objects[i];
+                if (!LiesOn(database, thing, tile))
                 {
                     continue;
                 }
 
-                if (thing.CarriedByCreatureId >= 0)
+                long dx = (long)fromX - thing.PosX, dy = (long)fromY - thing.PosY;
+                uint distance = unchecked((uint)((dx * dx) >> 12) + (uint)((dy * dy) >> 12));
+                if (distance < bestDistance)
                 {
-                    continue;
+                    (best, bestDistance) = (thing, distance);
                 }
-
-                if (!IsFood(database, thing))
-                {
-                    continue;
-                }
-
-                if (thing.TileIndex != tile)
-                {
-                    continue;
-                }
-
-                long distance = DistanceSquared(world, from, thing.TileIndex);
-            if (distance >= bestDistance)
-                {
-                    continue;
-                }
-
-                best = thing;
-            bestDistance = distance;
-        }
+            }
         }
 
         return best;
+    }
+
+    /// <summary>The food state 118 eats (<c>0x00473781</c>): the first in its own tile's list, the latest to arrive.</summary>
+    internal static ObjectState? FoodOn(WorldState world, GameDatabase database, TilePos at)
+    {
+        ObjectState? first = null;
+        int tile = (at.Y * world.Width) + at.X;
+        EntityList<ObjectState> objects = world.Objects;
+        for (int i = 0; i < objects.Count; i++)
+        {
+            ObjectState thing = objects[i];
+            if (LiesOn(database, thing, tile) && (first is null || thing.TileLink.Order > first.TileLink.Order))
+            {
+                first = thing;
+            }
+        }
+
+        return first;
+    }
+
+    private static bool LiesOn(GameDatabase database, ObjectState thing, int tile)
+    {
+        return thing.TileIndex == tile && !thing.InHand && thing.CarriedByCreatureId < 0 && IsFood(database, thing);
     }
 
     /// <summary>Whether a chicken stands in this room: the finder's stocked test.
@@ -390,7 +394,7 @@ public static class EatingRules
     /// <para>Not a tidier version of <see cref="Eat"/>: the original's prison
     /// state passes the level-scaled <c>HungerFill</c> where its hatchery state
     /// passes a literal 1, so one bird dropped into a cell fills whatever is in
-    /// there. Called by <see cref="Systems.PrisonerEatSystem"/>.</para></summary>
+    /// there. Called by <see cref="Systems.PrisonerSystem"/>.</para></summary>
     public static int EatInPrison(
         GameDatabase database, CreatureDef creature, CreatureState state, long now)
     {

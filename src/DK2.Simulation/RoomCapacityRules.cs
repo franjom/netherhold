@@ -120,7 +120,7 @@ public static class RoomCapacityRules
     /// or no place free. Only the last raises message 42 (<c>0x2A</c>) to the room's owner, and only
     /// when <see cref="AnotherHasRoom"/> finds none; a Guard Room skips that search unless every
     /// creature holding a place in it stands in it. A Prison over its <see cref="PrisonRules.Capacity"/>
-    /// after a claim also raises 42 (<c>0x004E5C72</c>); its release roll is not built (Q504). DK2
+    /// after a claim also raises 42 (<c>0x004E5C72</c>) and rolls a jail break. DK2
     /// compares unit sums (<c>+0x4B &lt; +0x6B</c>); ours counts occupants, the same while every
     /// claim takes one <see cref="Units"/>.</summary>
     internal static bool Claim(in StateHookContext hooks, CreatureState creature)
@@ -139,7 +139,7 @@ public static class RoomCapacityRules
         }
 
         // A Combat Pit fighter links in without the test or the units. The Prison's position
-        // tests (0x00453A20(11), 0x00454110) and its overcrowding roll are not built here (Q504);
+        // tests (0x00453A20(11), 0x00454110) are not built here (Q504);
         // its callers test the interior first (ADR-0775).
         if (room.Definition.TypeId == RoomTypeId.CombatPit && creature.CombatPitFighter)
         {
@@ -161,12 +161,29 @@ public static class RoomCapacityRules
         creature.HeldPlace = new RoomPlace(tile, Units);
         creature.HeldPlaceStamp = SlabChain.HoldersStamp(world, room);
         creature.HeldPlaceSerial = world.NextPlaceClaim++;
-        if (room.Definition.TypeId == RoomTypeId.Prison && Occupants(world, room) > PrisonRules.Capacity(room))
+        int over = room.Definition.TypeId == RoomTypeId.Prison ? Occupants(world, room) - PrisonRules.Capacity(room) : 0;
+        if (over > 0)
         {
             PostFull(hooks, room, RoomTypeId.Prison);
+            RollJailBreak(hooks, room, over);
         }
 
         return true;
+    }
+
+    /// <summary><c>0x004E5C77</c>-<c>0x004E5CBB</c>: one <c>random(100)</c>, below the percentage for each captive too
+    /// many everyone on the cell's floor walks out (<c>0x004E2E60</c>). The claimant is in state 1 inside its own
+    /// <c>SetState</c>, which then writes its 114 over the walk: the captive that tips the balance stays.
+    /// Detached hooks have no draws, so no roll.</summary>
+    private static void RollJailBreak(in StateHookContext hooks, RoomInstance room, int over)
+    {
+        if (hooks.Rng is not { } rng || rng.NextInt(100) >= PrisonRules.JailBreakPercent(hooks.Database, over))
+        {
+            return;
+        }
+
+        hooks.Emit("Prison", "jail_break", $"player={room.OwnerPlayerId} over={over} capacity={PrisonRules.Capacity(room)}");
+        hooks.BreakJail?.Invoke(room);
     }
 
     /// <summary>Whether a refused claim raises 42: a Guard Room with a place-holder standing outside

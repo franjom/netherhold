@@ -414,7 +414,7 @@ public class ManaRemovalLifecycleTests
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, (4 * world.Width) + 5));
         captive.CorpseSuppressed = suppressed;
         captive.Health = 1;
-        var sim = new GameSimulation(db, world, 1, [new CreatureHealthSystem(), new PrisonSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CreatureHealthSystem(), new PrisonSystem(), new PrisonerSystem()]);
         sim.Run(16);
         Assert.NotNull(world.CreatureById(captive.Id));
         Assert.True(CreatureDeathRules.IsCorpse(captive));

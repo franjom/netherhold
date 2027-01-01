@@ -67,8 +67,7 @@ public class PrisonGateTests
             new CreatureSleepSystem(),
             new CreatureHealthSystem(),
             new PrisonSystem(),
-            new PrisonerEatSystem(),
-            new PrisonerWanderSystem(),
+            new PrisonerSystem(),
             new PrisonDoorStep(),
         ]);
         sim.ObserveWith(sink);

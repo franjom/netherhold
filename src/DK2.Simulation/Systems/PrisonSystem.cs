@@ -8,9 +8,9 @@ using DK2.Simulation.Combat;
 
 namespace DK2.Simulation.Systems;
 
-/// <summary>What a prison does to the creatures in it, once a game second: frees any
-/// whose cell is gone, rolls a jail break in the overcrowded, then withers the
-/// rest.</summary>
+/// <summary>What is left of a prison's hold at the end of a turn: a changed Prison kicks its captives, and once a
+/// game second any whose cell is gone goes free and the slain are let go. Their states and the drain run in their own
+/// update (<see cref="PrisonerSystem"/>); the jail break is rolled at the claim (<see cref="RoomCapacityRules"/>).</summary>
 /// <remarks>That order is the behaviour, and each step's rule and numbers are on its
 /// own method. Dying in a prison is not the ordinary death: no collapse, no rescue
 /// window, no corpse — the creature is replaced where it stands, which is what the
@@ -33,17 +33,13 @@ public sealed class PrisonSystem : ISimulationSystem
 
     public void Execute(SimulationContext context)
     {
-        // The drain is the Prison hook, which the dispatcher runs every turn (ADR-0192).
-        Wither(context);
-        WalkOut(context);
-        LeaveRisen(context);
+        KickFromChangedPrisons(context);
         if ((context.Tick.Value + 1) % SimulationTiming.TicksPerSecond != 0)
         {
             return;
         }
 
         FreeThoseWhoseCellIsGone(context);
-        BreakOutTheOvercrowded(context);
         SlayTheFallen(context);
     }
 
@@ -108,59 +104,17 @@ public sealed class PrisonSystem : ISimulationSystem
         }
     }
 
-    /// <summary>121, once a turn, for every creature a release sent out (ADR-0229).</summary>
-    private static void WalkOut(SimulationContext context)
+    /// <summary>A Prison rebuilt since the claim sends its captives to 126, which waits a turn and goes back in
+    /// (<c>0x004E2B30</c>, ADR-0400).</summary>
+    private static void KickFromChangedPrisons(SimulationContext context)
     {
-        EntityList<CreatureState> creatures = context.World.Creatures;
-        for (int i = 0; i < creatures.Count; i++)
+        foreach (CreatureState creature in context.World.Creatures)
         {
-            CreatureState creature = creatures[i];
-            if (CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined))
+            if (PrisonRules.HasKeeperBinding(creature) && PrisonRules.IsPrisonInmate(creature) && !creature.Possessed
+                && !JailBreakRules.IsEscaping(creature) && !TortureRules.IsBeingTortured(creature)
+                && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Held))
             {
-                continue;
-            }
-
-            // Any creature the release took, captive or not (0x004E2E70, Q976).
-            if (!JailBreakRules.IsEscaping(creature))
-            {
-                continue;
-            }
-
-            if (StateShadow.IsTravelling(creature))
-            {
-                if (creature.HasRoute)
-                {
-                    continue;
-                }
-
-                creature.StopMoving();
-                StateShadow.Arrive(context, SystemName, creature);
-                continue;
-            }
-            JailBreakRules.Escape(context, SystemName, creature);
-        }
-    }
-
-    /// <summary>123 to 125 for every creature a Prison raised, and 126 for one its Prison kicked.</summary>
-    private static void LeaveRisen(SimulationContext context)
-    {
-        EntityList<CreatureState> creatures = context.World.Creatures;
-        for (int i = 0; i < creatures.Count; i++)
-        {
-            CreatureState creature = creatures[i];
-            if (CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined))
-            {
-                continue;
-            }
-
-            if (PrisonRiseRules.IsLeaving(creature))
-            {
-                PrisonRiseRules.Step(context, SystemName, creature);
-            }
-            else if (creature.Dk2StateId == PrisonRules.ReturningState && !PrisonRules.HasKeeperBinding(creature))
-            {
-                // 126 for a creature no keeper holds: the one a changed Prison kicked out of 123..125.
-                PrisonRules.Return(context, SystemName, creature);
+                RoomEvictRules.Evict(context, SystemName, creature, RoomTypeId.Prison);
             }
         }
     }
@@ -186,49 +140,6 @@ public sealed class PrisonSystem : ISimulationSystem
         return false;
     }
 
-    /// <summary>Rolls each overcrowded prison's chance, and empties the ones that
-    /// come up.</summary>
-    /// <remarks><c>OvercrowdingJailBreakPercentagePerExtraCreature</c> = 50, per extra
-    /// creature, rolled once a second (<see cref="PrisonRules.JailBreakPercent"/>). A
-    /// prison only ever becomes overcrowded because a keeper put a prisoner into a
-    /// full one by hand — imps refuse to — which is the manual's "manual
-    /// overcrowding".</remarks>
-    private static void BreakOutTheOvercrowded(SimulationContext context)
-    {
-        WorldState world = context.World;
-
-        foreach (RoomInstance room in RoomIndex.Build(world, context.Database))
-        {
-            if (room.Definition.TypeId != RoomTypeId.Prison)
-            {
-                continue;
-            }
-
-            int held = PrisonRules.PrisonerCount(world, room);
-            int over = held - PrisonRules.Capacity(room);
-            int percent = PrisonRules.JailBreakPercent(context.Database, over);
-            if (percent <= 0)
-            {
-                continue;
-            }
-
-            // Rolled even when the chance is at or above certainty, so the
-            // sequence a level draws does not depend on how full a prison is.
-            bool broken = context.Rng.NextInt(100) < percent;
-            if (!broken)
-            {
-                continue;
-            }
-
-            context.Emit(SystemName, "jail_break",
-                $"player={room.OwnerPlayerId} {Describe(world, room.TileIndices[0])} " +
-                $"held={held} capacity={PrisonRules.Capacity(room)} chance={percent}%");
-
-            // 0x004E2E60, 0x004E2E70(1, 0, 1): everyone on the floor walks out through the door (ADR-0229).
-            JailBreakRules.Release(context, SystemName, room, 0, all: true, tellKeeper: true);
-        }
-    }
-
     /// <summary>Takes the second's health off every prisoner, and raises the
     /// skeletons.</summary>
     /// <remarks><c>PrisonModifyCreatureHealthPerSecond</c> = -3. A prisoner that runs
@@ -240,83 +151,66 @@ public sealed class PrisonSystem : ISimulationSystem
     /// on the prison's rim instead of rising (owner, 2026-09-11, ADR-0140). No cap on the
     /// Skeletons yet, though DK2 shows one and it is this prison's capacity (Q307).</para>
     /// </remarks>
-    private static void Wither(SimulationContext context)
+    internal static void Wither(SimulationContext context, CreatureState creature)
     {
-        WorldState world = context.World;
-
-        // Descending, so replacing a prisoner with a skeleton cannot skip its
-        // neighbour.
-        for (int i = world.Creatures.Count - 1; i >= 0; i--)
+        if (creature.Possessed || !PrisonRules.HasKeeperBinding(creature) || !PrisonRules.IsPrisonInmate(creature)
+            || HandRules.IsHeld(creature))
         {
-            CreatureState creature = world.Creatures[i];
-            if (creature.Possessed)
-            {
-                continue;
-            }
-
-            if (!PrisonRules.HasKeeperBinding(creature) || !PrisonRules.IsPrisonInmate(creature))
-            {
-                continue;
-            }
-
-            if (HandRules.IsHeld(creature))
-            {
-                continue;
-            }
-
-            if (creature.Health <= 0)
-            {
-                continue;   // SlayTheFallen's, on the second
-            }
-
-            // Read here rather than once above, so that a level with no prison
-            // does not demand a variable that only a prison needs. The synthetic
-            // databases the harness runs on carry only what a registered system
-            // actually reads, and a system that reads on an empty loop makes
-            // every one of them carry the whole table.
-            CreatureDef definition =
-                context.Database.CreatureById(creature.CreatureTypeId);
-
-            if (!PrisonRules.Withers(creature))
-            {
-                continue;   // neutral in a neutral cell
-            }
-
-            // The drain is the Prison category's update hook 0x0047B7C0 (ADR-0191): a captive
-            // whose state is not in category 14, or a walk between two of them, takes none.
-            if (CreatureStateMachine.UpdatingCategory(creature) != CreatureStateCategory.Prison)
-            {
-                continue;
-            }
-
-            // The countdown runs whatever the creature is, so a Skeleton's phase is the
-            // same as anyone's; only what lands when it fires depends on the record.
-            if (!CreatureStateMachine.HookFires(creature, PrisonRules.WitherReload))
-            {
-                continue;
-            }
-
-            int wither = PrisonRules.WitherPerApplication(context.Database, definition);
-            if (wither == 0)
-            {
-                continue;   // never eats, never withers - Q173
-            }
-
-            // Health and anger in the same breath, and the anger is not scaled by the
-            // interval (ADR-0171).
-            CreatureAngerRules.Apply(
-                context.World, definition, creature, AngerBucket.Company,
-                PrisonRules.CellAngerPerApplication(context.Database), AngerComplaint.General);
-
-            creature.HealthSourcePlayerId = creature.OwnerPlayerId; // 0x0047B886: the prisoner's own owner
-            creature.Health += wither;
-            if (creature.Health > 0)
-            {
-                continue;
-            }
-
-            Raise(context, creature);
+            return;
         }
+
+        if (creature.Health <= 0)
+        {
+            return;   // SlayTheFallen's, on the second
+        }
+
+        // Read here rather than once above, so that a level with no prison
+        // does not demand a variable that only a prison needs. The synthetic
+        // databases the harness runs on carry only what a registered system
+        // actually reads, and a system that reads on an empty loop makes
+        // every one of them carry the whole table.
+        CreatureDef definition =
+            context.Database.CreatureById(creature.CreatureTypeId);
+
+        if (!PrisonRules.Withers(creature))
+        {
+            return;   // neutral in a neutral cell
+        }
+
+        // The drain is the Prison category's update hook 0x0047B7C0 (ADR-0191): a captive
+        // whose state is not in category 14, or a walk between two of them, takes none.
+        if (CreatureStateMachine.UpdatingCategory(creature) != CreatureStateCategory.Prison)
+        {
+            return;
+        }
+
+        // The countdown runs whatever the creature is, so a Skeleton's phase is the
+        // same as anyone's; only what lands when it fires depends on the record.
+        if (!CreatureStateMachine.HookFires(creature, PrisonRules.WitherReload))
+        {
+            return;
+        }
+
+        int wither = PrisonRules.WitherPerApplication(context.Database, definition);
+        if (wither == 0)
+        {
+            return;   // never eats, never withers - Q173
+        }
+
+        // Health and anger in the same breath, and the anger is not scaled by the
+        // interval (ADR-0171).
+        CreatureAngerRules.Apply(
+            context.World, definition, creature, AngerBucket.Company,
+            PrisonRules.CellAngerPerApplication(context.Database), AngerComplaint.General);
+
+        creature.HealthSourcePlayerId = creature.OwnerPlayerId; // 0x0047B886: the prisoner's own owner
+        creature.Health += wither;
+        if (creature.Health > 0)
+        {
+            return;
+        }
+
+        Raise(context, creature);
     }
 
     /// <summary>Out of health before the drain reached it, so the drain is not what killed it:

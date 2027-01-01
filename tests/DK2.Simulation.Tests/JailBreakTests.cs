@@ -73,10 +73,29 @@ public sealed class JailBreakTests
         return c;
     }
 
-    private static (GameSimulation, ListEventSink) Simulation(GameDatabase db, WorldState world)
+    private sealed class PutIn(CreatureState captive, int tile) : ISimulationSystem
+    {
+        public string Name
+        {
+            get
+            {
+                return "PutIn";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            if (context.Tick.Value == 0)
+            {
+                Assert.True(PrisonRules.Imprison(context.Hooks, captive, Keeper, tile, dropped: true));
+            }
+        }
+    }
+
+    private static (GameSimulation, ListEventSink) Simulation(GameDatabase db, WorldState world, params ISimulationSystem[] first)
     {
         var sim = new GameSimulation(db, world, seed: 42,
-            [new CreatureMovementSystem(), new PrisonSystem(), new PrisonerWanderSystem(), new RescueSystem()]);
+            [.. first, new CreatureMovementSystem(), new PrisonSystem(), new PrisonerSystem(), new RescueSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
         return (sim, sink);
@@ -209,7 +228,7 @@ public sealed class JailBreakTests
         CreatureState captive = Prisoner(db, world, Rival, Cell);
         CreatureState stranger = Prisoner(db, world, Hero, new TilePos(7, 5));
         var sim = new GameSimulation(db, world, seed: 42,
-            [new TileWorkSystem(), new CreatureMovementSystem(), new PrisonSystem(), new PrisonerWanderSystem()]);
+            [new TileWorkSystem(), new CreatureMovementSystem(), new PrisonSystem(), new PrisonerSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -253,12 +272,9 @@ public sealed class JailBreakTests
         }
 
         CreatureState visitor = world.SpawnCreature(db, GoblinId, Keeper, floor);
-        (GameSimulation sim, ListEventSink sink) = Simulation(db, world);
-
-        for (int i = 0; i < SimulationTiming.TicksPerSecond * 3 && !sink.Events.Any(e => e.Kind == "jail_break"); i++)
-        {
-            sim.Tick();
-        }
+        CreatureState last = world.SpawnCreature(db, GoblinId, Rival, floor);
+        (GameSimulation sim, ListEventSink sink) = Simulation(db, world, new PutIn(last, Index(world, floor)));
+        sim.Tick();
 
         Assert.Contains(sink.Events, e => e.Kind == "jail_break");
         Assert.Contains(sink.Events, e => e.Kind == "prisoner_released" && e.Detail.StartsWith($"creature={visitor.Id} ", StringComparison.Ordinal));

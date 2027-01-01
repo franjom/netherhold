@@ -16,7 +16,7 @@ namespace DK2.Simulation.Systems;
 /// (<see cref="EatingRules.NearestChickenIn"/>) and nothing is reserved, so two
 /// hungry creatures may race for one and the loser looks again (Q172, owner). A
 /// hatchery with no bird to take sends 92 to 91, whose finder idles the creature unless a stocked one is reached (ADR-0797). Prisoners eat by their own states, one
-/// bird paying off a whole <c>HungerFill</c> (<see cref="PrisonerEatSystem"/>). Ours:
+/// bird paying off a whole <c>HungerFill</c> (<see cref="PrisonerSystem"/>). Ours:
 /// composing the walk with the in-room search; trying each candidate hatchery in turn where
 /// DK2's finder returns one room (Q790); the retry cadence living here; and no post-meal wander round the hatchery
 /// (the original's state 0x5F, cosmetic — Q175).</remarks>

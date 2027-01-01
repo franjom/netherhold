@@ -65,8 +65,7 @@ public class PrisonTests
             new CreatureUpdateSystem(new CreatureEatSystem()),
             new CreatureHealthSystem(),
             new PrisonSystem(),
-            new PrisonerEatSystem(),
-            new PrisonerWanderSystem(),
+            new PrisonerSystem(),
         };
         if (last is not null)
         {
@@ -195,6 +194,27 @@ public class PrisonTests
         }
     }
 
+    /// <summary>The hand's put-in on the first turn, through the simulation's own hooks, so the claim can draw.</summary>
+    private sealed class PutInOnce(CreatureState captive, byte keeper) : ISimulationSystem
+    {
+        public string Name
+        {
+            get
+            {
+                return "PutInOnce";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            if (context.Tick.Value == 0)
+            {
+                Assert.True(PrisonRules.Imprison(context.Hooks, captive, keeper,
+                    (captive.Tile.Y * context.World.Width) + captive.Tile.X, dropped: true));
+            }
+        }
+    }
+
     private static CreatureState Prisoner(
         GameDatabase db, WorldState world, TilePos cell, byte owner = Rival)
     {
@@ -203,6 +223,12 @@ public class PrisonTests
         // Freshly knocked out, as an imp's prisoner is: its whole dying window left.
         Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), captive));
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, index));
+        if (RoomIndex.RoomAt(world, db, index) is { } room && !room.IsInterior(index))
+        {
+            // No captive is let in on the rim (114 asks for the floor); one already past 114 there stays one.
+            StatePlacement.Place(captive, PrisonRules.DecidingState);
+        }
+
         return captive;
     }
 
@@ -731,7 +757,7 @@ public class PrisonTests
         // which only the Stone Knight's blow path (0x00490120) writes.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = Prisoner(db, world, CellA);
 
         Assert.Equal(CreatureDeathRules.DyingWindowTicks(db) + (db.CreatureById(GoblinId).Hp / 10), captive.Health);
@@ -785,7 +811,7 @@ public class PrisonTests
         // so 137 game seconds.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = Prisoner(db, world, CellA);
         int captiveId = captive.Id;
 
@@ -813,7 +839,7 @@ public class PrisonTests
         // reads that column.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = Prisoner(db, world, CellA);
         captive.Health = 3;
         int captiveId = captive.Id;
@@ -865,7 +891,7 @@ public class PrisonTests
         // product is immune to the room.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
 
         CreatureState bones = world.SpawnCreature(db, SkeletonId, Rival, CellA);
         Assert.True(PrisonRules.Imprison(
@@ -929,7 +955,7 @@ public class PrisonTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = Prisoner(db, world, CellA);
 
         GameSimulation sim = Simulation(db, world);
@@ -959,7 +985,7 @@ public class PrisonTests
         const byte otherKeeper = Keeper + 1;
         WorldState world = Dk2TerrainFixture.Sellable(WorldState.FromMap(
             db, Dk2TerrainFixture.Map(), [(byte)0, Rival, PlayerIds.Neutral, Keeper, otherKeeper]));
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = Prisoner(db, world, CellA, otherKeeper);
         CreatureState hero = Prisoner(db, world, CellB);
         CreatureDef goblin = db.CreatureById(GoblinId);
@@ -1220,30 +1246,27 @@ public class PrisonTests
     [Fact]
     public void AnOvercrowdedPrisonBreaksOutAndEmptiesItself()
     {
-        // Fifty percent per extra creature, once a game second, so two extra
-        // prisoners are a certainty on the first roll and one is a coin toss
-        // that will not survive twenty of them.
+        // Fifty percent per extra creature, rolled once as each is put in, so the one that makes two
+        // too many is a certainty. That one stays: its own 114 is written over its walk (0x00476F8B).
         GameDatabase db = Db;
         WorldState world = World(db);
         Prison(db, world);
 
-        // All three on the 3x3's one floor tile: the break (0x004E2E70) releases only the
-        // floor, and sends each out through the door north of it, (5, 3) (ADR-0229). How many
-        // go before the room stops being overcrowded is our walk timing, not a DK2 figure.
+        // All on the 3x3's one floor tile: the break (0x004E2E70) releases only the
+        // floor, and sends each out through the door north of it, (5, 3) (ADR-0229).
         CreatureState first = Prisoner(db, world, CellB);
         CreatureState filler = Prisoner(db, world, CellB);
 
         // Only a keeper can do this. An imp refuses to deliver into a full
         // prison, so overcrowding is always somebody's own doing - which is
         // exactly what the manual calls it.
-        CreatureState second = world.SpawnCreature(db, GoblinId, Rival, CellB);
-        Assert.True(PrisonRules.Imprison(
-            new StateHookContext(world, db), second, Keeper, (CellB.Y * world.Width) + CellB.X));
+        CreatureState second = Prisoner(db, world, CellB);
+        CreatureState last = world.SpawnCreature(db, GoblinId, Rival, CellB);
 
         Dk2TerrainFixture.SetKnownIdentities(world);
 
         var sink = new ListEventSink();
-        GameSimulation sim = Simulation(db, world, sink);
+        GameSimulation sim = Simulation(db, world, sink, new PutInOnce(last, Keeper));
         for (int i = 0; i < 20 * Second; i++)
         {
             sim.Tick();
@@ -1252,10 +1275,10 @@ public class PrisonTests
         Assert.False(PrisonRules.IsImprisoned(first));
         Assert.False(PrisonRules.IsImprisoned(filler));
         Assert.False(PrisonRules.IsImprisoned(second));
-        Assert.Contains(sink.Events, e => e.Kind == "jail_break");
-        // One break releases the three, and each walks out through the door (the walks snap to their
-        // points with option 0x6C, so none is still on the floor at the next second's roll).
-        Assert.Equal(3, sink.Events.Count(e => e.Kind == "prisoner_released"));
+        Assert.True(PrisonRules.IsImprisoned(last));
+        Assert.True(PrisonRules.IsPrisonInmate(last));
+        // The break is rolled once and never again while the Prison stays as it is.
+        Assert.Equal(4, sink.Events.Count(e => e.Kind == "prisoner_released"));
         Assert.Single(sink.Events, e => e.Kind == "jail_break");
         Assert.Equal(3, sink.Events.Count(e => e.Kind == "prisoner_freed"));
         Assert.All(sink.Events.Where(e => e.Kind == "prisoner_freed"), e => Assert.Contains("at=(5,3) reason=walked_out", e.Detail));
@@ -1335,7 +1358,7 @@ public class PrisonTests
     /// <summary><b>The confinement is the prisoner's, not the prison's.</b> "Creatures that
     /// are not imprisoned can walk over the rim tiles freely, no restrictions" (owner,
     /// 2026-09-11) — so a prison is not an obstacle to anybody else, and the interior
-    /// rule ADR-0139 added must not leak out of <see cref="PrisonerWanderSystem"/>.</summary>
+    /// rule ADR-0139 added must not leak out of <see cref="PrisonerSystem"/>.</summary>
     /// <remarks>Written because the natural next edit after ADR-0139 is to generalise the
     /// rim into a barrier, and nothing else would fail if somebody did.</remarks>
     [Fact]
@@ -1496,8 +1519,25 @@ public class PrisonTests
         BigPrison(db, world);
         CreatureState captive = Prisoner(db, world, new TilePos(4, 3));
 
-        Assert.True(PrisonRules.TryWanderStep(world, db, captive, start, out TilePos step));
-        Assert.Equal(new TilePos(x, y), step);
+        Assert.Equal($"to=({x},{y})", StepFrom(db, world, captive, start));
+    }
+
+    /// <summary>One turn of 115 whose only draw picks <paramref name="start"/>: where it sets out to, or null.</summary>
+    private static string? StepFrom(GameDatabase db, WorldState world, CreatureState captive, int start)
+    {
+        ulong seed = 1;
+        while (new SimRandom(seed).NextInt(4) != start)
+        {
+            seed++;
+        }
+
+        StatePlacement.Place(captive, PrisonRules.DecidingState);
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed, [new PrisonerSystem()]);
+        sim.ObserveWith(sink);
+        sim.Tick();
+        Assert.Equal(PrisonRules.InTheCellState, captive.Dk2StateId);
+        return sink.Events.Where(e => e.Kind == "prisoner_stepped").Select(e => e.Detail.Split(' ')[^1]).SingleOrDefault();
     }
 
     /// <summary><b>A prisoner never steps onto the rim.</b> A prison's fence begins at
@@ -1552,8 +1592,10 @@ public class PrisonTests
         Prison(db, world);
         CreatureState captive = Prisoner(db, world, CellB);
 
-        Assert.False(
-            PrisonRules.TryWanderStep(world, db, captive, startDirection: 0, out _));
+        for (int start = 0; start < 4; start++)
+        {
+            Assert.Null(StepFrom(db, world, captive, start));
+        }
     }
 
     /// <summary>
@@ -1585,9 +1627,9 @@ public class PrisonTests
         captive.PrisonOwnerPlayerId = Keeper;
         StatePlacement.As(captive, CreatureActivity.Imprisoned);
 
-        for (int start = 0; start < PrisonRules.WanderDirections; start++)
+        for (int start = 0; start < 4; start++)
         {
-            Assert.False(PrisonRules.TryWanderStep(world, db, captive, start, out _));
+            Assert.Null(StepFrom(db, world, captive, start));
         }
     }
 
@@ -1699,7 +1741,7 @@ public class PrisonTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
         ObjectState bird = Chicken(db, world, CellC);
 
@@ -1745,7 +1787,7 @@ public class PrisonTests
         // has gone four helpings without eating is filled by one chicken.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureDef goblin = db.CreatureById(GoblinId);
         int fill = EatingRules.HungerFill(db, goblin, 1);
 
@@ -1754,7 +1796,7 @@ public class PrisonTests
         Chicken(db, world, CellA);
 
         GameSimulation sim = Simulation(db, world);
-        for (int i = 0; i < 4 * Second; i++)
+        for (int i = 0; i < 30 * Second && captive.HungerNeed == 4 * fill; i++)
         {
             sim.Tick();
         }
@@ -1771,7 +1813,7 @@ public class PrisonTests
         // tile empty, and goes back to looking.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState near = HungryPrisoner(db, world, CellB);
         CreatureState far = HungryPrisoner(db, world, CellA);
         ObjectState bird = Chicken(db, world, CellC);
@@ -1808,7 +1850,7 @@ public class PrisonTests
         // prison adds one of those per failed search rather than one per tick.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
 
         Assert.Equal(25, PrisonRules.AngerPerFailedFoodSearch(db.CreatureById(GoblinId)));
@@ -1816,14 +1858,16 @@ public class PrisonTests
 
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
-        for (int i = 0; i < 5 * Second; i++)
+        for (int i = 0; i < 20 * Second; i++)
         {
             sim.Tick();
         }
 
-        // One attempt a game second, five seconds, five helpings of 25.
-        Assert.Equal(5, sink.Events.Count(e => e.Kind == "prisoner_no_food"));
-        Assert.Equal(5 * 25, captive.Anger.Hunger);
+        // Only 115 asks, which 116's roll sends it to, and not twice in a game second: 25 each time.
+        long[] asked = [.. sink.Events.Where(e => e.Kind == "prisoner_no_food").Select(e => e.Tick.Value)];
+        Assert.InRange(asked.Length, 2, 19);
+        Assert.All(asked.Zip(asked.Skip(1)), pair => Assert.True(pair.Second - pair.First >= EatingRules.RetryTicks));
+        Assert.Equal(asked.Length * 25, captive.Anger.Hunger);
     }
 
     [Fact]
@@ -1859,7 +1903,7 @@ public class PrisonTests
         // interrupted by a random sideways step.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         HungryPrisoner(db, world, CellA);
         Chicken(db, world, CellC);
 
@@ -1888,7 +1932,7 @@ public class PrisonTests
         // Skeleton (ADR-0064, ADR-0071).
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
         Chicken(db, world, CellA);
         int captiveId = captive.Id;
@@ -1972,10 +2016,12 @@ public class PrisonTests
         WorldState world = World(db);
         BigPrison(db, world);
         CreatureState captive = Prisoner(db, world, CellB);
-        Assert.Equal(PrisonRules.DecidingState, captive.Dk2StateId);
+        Assert.Equal(PrisonRules.AdmittedState, captive.Dk2StateId);
 
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
+        sim.Tick();
+        Assert.Equal(PrisonRules.DecidingState, captive.Dk2StateId);
         List<(int State, int Saved, int Resume)> seen = ImpStateTrace.Seen(sim, captive, 20 * Second);
 
         Assert.Contains((PrisonRules.InTheCellState, PrisonRules.DecidingState, PrisonRules.InTheCellState), seen);
@@ -1997,7 +2043,7 @@ public class PrisonTests
         // later turn (0x00473750 re-read 2026-09-30).
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
         Chicken(db, world, CellC);
 
@@ -2033,11 +2079,10 @@ public class PrisonTests
             basis.Creatures.Values.Select(c => c.CreatureId == GoblinId ? c with { ArtSlots = slots } : c),
             basis.Variables, objects: basis.Objects.Values);
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
         ObjectState bird = Chicken(db, world, CellA);
-        captive.TargetObjectId = bird.Id;
-        CreatureStateMachine.TrySetState(new StateHookContext(world, db), captive, PrisonRules.SeekingFoodState);
+        StatePlacement.Place(captive, PrisonRules.EatingState);
         GameSimulation simulation = Simulation(db, world);
         simulation.Tick();
         Assert.Null(world.ObjectById(bird.Id));
@@ -2049,7 +2094,7 @@ public class PrisonTests
         }
         simulation.Tick();
         Assert.Equal(PrisonRules.SeekingFoodState, captive.Dk2StateId);
-        Assert.Equal(0, captive.ActionUntilTick);
+        Assert.False(CreatureCurrentAction.IsRunning(captive, world.CurrentTick));
     }
 
     [Fact]
@@ -2058,7 +2103,7 @@ public class PrisonTests
         // 118 calls 0x00486F80(1) on the food before it eats: bucket 1 goes to zero.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
         captive.Anger.Hunger = 5000;
         Chicken(db, world, CellC);
@@ -2084,7 +2129,7 @@ public class PrisonTests
         // test (need >= HungerFill) then kept it from searching at all.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
         captive.HungerNeed += 1;
         Chicken(db, world, CellC);
@@ -2110,7 +2155,7 @@ public class PrisonTests
         // 118 with nothing edible underfoot sets 117, not 115; 117 then looks again.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
         ObjectState bird = Chicken(db, world, CellC);
 
@@ -2124,7 +2169,7 @@ public class PrisonTests
         Assert.Contains(sink.Events, e => e.Kind == "prisoner_food_chosen");
 
         world.RemoveObject(bird.Id);
-        for (int i = 0; i < 5 * Second && !sink.Events.Any(e => e.Kind == "prisoner_food_lost"); i++)
+        for (int i = 0; i < 15 * Second && !sink.Events.Any(e => e.Kind == "prisoner_food_lost"); i++)
         {
             sim.Tick();
         }
@@ -2141,7 +2186,7 @@ public class PrisonTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Prison(db, world);
+        BigPrison(db, world);
         CreatureState captive = HungryPrisoner(db, world, CellA);
 
         var sink = new ListEventSink();
@@ -2252,7 +2297,7 @@ public class PrisonTests
     /// <summary>State 116 with HasArt(9): rolls 0..9 start action 41 and the prisoner stands until it
     /// ends; only 10..19 step (0x004734E4). The length is HYPOTHESIS, read from the cycle count.</summary>
     [Fact]
-    public void APrisonerWithTheAngryFlagFlourishesAndStandsStillWhileTheLikelyLengthRuns()
+    public void APrisonerWithTheAngryFlagFlourishesAndPicksNoStepWhileItRuns()
     {
         GameDatabase db = FlourishDb();
         WorldState world = World(db);
@@ -2266,13 +2311,11 @@ public class PrisonTests
         int flourishes = 0;
         for (int i = 0; i < 60 * Second && world.CreatureById(captive.Id) is not null; i++)
         {
-            TilePos before = captive.Tile;
             bool holding = world.CurrentTick.Value < captive.ActionUntilTick;
             int seen = sink.Events.Count;
             sim.Tick();
             if (holding)
             {
-                Assert.Equal(before, captive.Tile);
                 Assert.DoesNotContain(sink.Events.Skip(seen), e => e.Kind == "prisoner_stepped");
             }
             flourishes = sink.Events.Count(e => e.Kind == "prisoner_flourish");

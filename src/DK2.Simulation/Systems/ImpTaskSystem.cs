@@ -302,7 +302,7 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
 
         // Held: out of the dungeon until put down (ADR-0062). Down: its job was cleared when it
         // dropped, so this only stops it taking a new one (ADR-0051). A prisoner as a rule, not a
-        // gap: its wandering is PrisonerWanderSystem's and its health PrisonSystem's (ADR-0073);
+        // gap: its states and its health are PrisonerSystem's (ADR-0073);
         // still a stated narrowing, the other half of Q172 (racing for a chicken dropped among them).
         if (CreatureEligibility.IsExcluded(creature,
             CreatureGuards.Held | CreatureGuards.Imprisoned | CreatureGuards.Down | CreatureGuards.Preoccupied))

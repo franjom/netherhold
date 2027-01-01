@@ -40,8 +40,7 @@ public static class PrisonRules
     /// refused-states.md §5). Still a captive: <c>0x00473990</c> counts 126 with category 14.</summary>
     public const int ReturningState = 126;
 
-    /// <summary>126: a turn's wait; then on any Prison tile, 114 (ours goes on to 115 as the admission
-    /// does); anywhere else 0, idle and let out. Not built: a neutral captive taking the Prison's
+    /// <summary>126: a turn's wait; then on any Prison tile, 114; anywhere else 0, idle and let out. Not built: a neutral captive taking the Prison's
     /// owner first (vtable <c>+0x24</c>).</summary>
     internal static void Return(SimulationContext context, string system, CreatureState creature)
     {
@@ -56,7 +55,6 @@ public static class PrisonRules
             && room.Definition.TypeId == RoomTypeId.Prison;
         if (onPrison && CreatureStateMachine.TrySetState(context.Hooks, creature, AdmittedState, context.Tick.Value))
         {
-            CreatureStateMachine.TrySetState(context.Hooks, creature, DecidingState, context.Tick.Value);
             context.Emit(system, "prisoner_returned", $"creature={creature.Id}");
             return;
         }
@@ -125,72 +123,6 @@ public static class PrisonRules
             ? 0
             : (((variant + 1) * definition.AngryFrames * SimulationTiming.OriginalTicksPerGameSecond)
                + definition.AngryFramesPerSecond - 1) / definition.AngryFramesPerSecond;
-    }
-
-    /// <summary>The four orthogonal steps <b>in DK2's own table order</b> — north,
-    /// east, south, west — as stored at <c>0x006BC350</c>. The order is behaviour, not
-    /// cosmetics: the original draws a random starting index and walks the table
-    /// forwards, so it decides which way a prisoner goes when blocked.</summary>
-    private static readonly (int Dx, int Dy)[] Orthogonal =
-        [(0, -1), (1, 0), (0, 1), (-1, 0)];
-
-    /// <summary>How many directions a prisoner considers. DK2 passes 4.</summary>
-    public const int WanderDirections = 4;
-
-    /// <summary>Where a prisoner shuffles to next: <b>one tile, orthogonally, and never
-    /// out of its own cell</b>. STRONGLY INFERRED from the original's instructions
-    /// (<c>Room.cpp:1717</c>, which the decompiler garbles): it draws
-    /// <c>random(count)</c> as a starting index, scans <c>(start + i) % count</c>
-    /// forwards through the offset table, and <b>the first candidate that passes
-    /// wins</b> — non-zero room id, same room instance, one terrain flag clear. The
-    /// room-instance test is what keeps a prisoner in its cell, so no separate "do not
-    /// leave" rule is needed, and <b>two prisoners may stand on one tile</b> as in the
-    /// original, capacity never having been one per tile
-    /// (<see cref="Capacity"/>).</summary>
-    /// <param name="startDirection">The drawn starting index, <c>0</c>..<c>3</c>.</param>
-    public static bool TryWanderStep(
-        WorldState world,
-        GameDatabase database,
-        CreatureState creature,
-        int startDirection,
-        out TilePos step)
-    {
-        step = default;
-
-        TilePos here = creature.Tile;
-        RoomInstance? cell =
-            RoomIndex.RoomAt(world, database, (here.Y * world.Width) + here.X);
-
-        // A prisoner whose cell has stopped being a cell has bigger problems,
-        // and PrisonSystem frees it on the same second.
-        if (cell is null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < Orthogonal.Length; i++)
-        {
-            (int dx, int dy) = Orthogonal[
-                ((startDirection % Orthogonal.Length) + Orthogonal.Length + i) % Orthogonal.Length];
-
-            int x = here.X + dx;
-            int y = here.Y + dy;
-            if (x < 0 || y < 0 || x >= world.Width || y >= world.Height)
-            {
-                continue;
-            }
-
-            // Inside the bars, not merely inside the room (ADR-0139).
-            if (!cell.IsInterior((y * world.Width) + x))
-            {
-                continue;
-            }
-
-            step = new TilePos(x, y);
-            return true;
-        }
-
-        return false;
     }
 
     /// <summary>How much anger a prisoner takes each time it searches its cell for
@@ -512,27 +444,19 @@ public static class PrisonRules
         creature.DyingTicks = 0;
         creature.SleepTicks = 0;
 
-        // Into the captive's states: 114 from an imp; from the hand, 1 and then 114, the Prison's
-        // enemy state (76, ADR-0226); then 115 (ADR-0191).
-        if (dropped)
-        {
-            CreatureStateMachine.TrySetState(hooks, creature, CreatureStateMachine.Idle);
-        }
-
-        CreatureStateMachine.TrySetState(hooks, creature, AdmittedState);
-        CreatureStateMachine.TrySetState(hooks, creature, DecidingState);
-
         creature.TargetTileIndex = -1;
         creature.TargetWork = default;
         creature.TimerTicks = 0;
         creature.StopMoving();
 
-        // 0x004731A6-0x004731D5: its own keeper hears of it, unless allied with the jailer or in the first four turns.
-        if (world.CurrentTick.Value + 1 > 4 && !world.AreAllied(playerId, creature.OwnerPlayerId))
+        // Into the captive's states: 114 from an imp; from the hand, 1 and then 114, the Prison's
+        // enemy state (76, ADR-0226). 114's own handler goes on to 115 (PrisonerSystem).
+        if (dropped)
         {
-            world.Messages.Post(world, creature.OwnerPlayerId, PlayerMessageKind.CreatureImprisoned, creature.Id, 0);
+            CreatureStateMachine.TrySetState(hooks, creature, CreatureStateMachine.Idle);
         }
 
+        CreatureStateMachine.TrySetState(hooks, creature, AdmittedState, world.CurrentTick.Value);
         return true;
     }
 
@@ -603,13 +527,10 @@ public static class PrisonRules
         return database[VariableTypeId.ModifyAngerInCompanyOfHatedCreaturesPerSecond];
     }
 
-    /// <summary>The chance in percent that an overcrowded prison breaks out this game
-    /// second: <c>OvercrowdingJailBreakPercentagePerExtraCreature</c>, which ships at
-    /// <b>50</b>, once per prisoner over capacity. The cadence is ours — the variable
-    /// says nothing about how often it is rolled, and this rolls it once a game second
-    /// (ADR-0017). Q168. A prison only becomes overcrowded because a keeper made it so,
-    /// imps refusing to deliver into a full one (the manual's "manual overcrowding"),
-    /// or because part of a prison in use was sold under its prisoners.</summary>
+    /// <summary>The chance in percent that a claim putting a Prison <paramref name="over"/> its capacity breaks it open:
+    /// <c>OvercrowdingJailBreakPercentagePerExtraCreature</c>, shipped at <b>50</b>, for each captive too many, rolled
+    /// once for each captive put in (<c>0x004E5CAA</c>; <see cref="RoomCapacityRules"/>). Imps refuse to deliver into a
+    /// full Prison, so a keeper's own hand does it.</summary>
     public static int JailBreakPercent(GameDatabase database, int over)
     {
         return over <= 0 ? 0 : over * database[VariableTypeId.OvercrowdingJailBreakPercentagePerExtraCreature];

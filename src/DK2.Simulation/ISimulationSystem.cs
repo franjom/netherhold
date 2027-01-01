@@ -27,6 +27,7 @@ public sealed class SimulationContext
         _requestEffect = RequestEffect;
         _requestSound = RequestSound;
         _emit = Emit;
+        _breakJail = room => JailBreakRules.Release(this, "Prison", room, player: default, all: true, tellKeeper: true);
         Navigation = new Navigation.WorldSteering(database, world);
     }
 
@@ -240,6 +241,7 @@ public sealed class SimulationContext
     private readonly Action<string, ViewEffectRequest> _requestEffect;
     private readonly Action<string, ThingSoundRequest> _requestSound;
     private readonly Action<string, string, string> _emit;
+    private readonly Action<RoomInstance> _breakJail;
 
     /// <summary>The world, database, triggers and presentation requests available to a state hook.</summary>
     public StateHookContext Hooks
@@ -250,6 +252,7 @@ public sealed class SimulationContext
             {
                 Rng = Rng,
                 EmitEvent = _emit,
+                BreakJail = _breakJail,
                 IdleActionsPolledThisTick = IdleActionsPolledThisTick,
             };
         }
