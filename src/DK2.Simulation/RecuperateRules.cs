@@ -11,8 +11,8 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-/// <summary>A hurt hero's way out of a fight (Q372): a placed hero the level marks may withdraw to a Hero Lair, an
-/// action point the level marks (<c>0x004611FB</c>-<c>0x004612A2</c>), and there it walks about its owner's ground in
+/// <summary>A hurt hero's way out of a fight (Q372): a placed hero the level marks may withdraw to an
+/// action point the level marks too (<c>0x004611FB</c>-<c>0x004612A2</c>), and there it walks about its owner's ground in
 /// state 266 until its health is whole (<c>0x00461B50</c>).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/combat-fear.md")]
 public static class RecuperateRules
@@ -24,7 +24,8 @@ public static class RecuperateRules
     /// records and trigger action 1 set it (<c>0x0048E060</c>).</summary>
     public const byte WithdrawsFlag = 0x10;
 
-    /// <summary>The action point flag (<c>+0x32</c> bit 0) the withdrawal looks for.</summary>
+    /// <summary>The action point flag (<c>+0x32</c> bit 0) the withdrawal looks for. "Hero Lair point" is our
+    /// name: Level 16's and Level 15a's lie on Hero Lair ground, Level 6b's does not.</summary>
     public const byte HeroLairPointFlag = 0x01;
 
     private const int Radius = 10;

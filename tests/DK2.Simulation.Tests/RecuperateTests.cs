@@ -16,6 +16,7 @@ public sealed class RecuperateTests
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const int Recuperating = 266;
     private const int TravelToPoint = 6;
+    private const int Engaging = 199;
 
     /// <summary>The fixture's Knight is fearless, and so never asks (<c>0x0045EDA0</c>).</summary>
     private const byte FearfulKnightId = 90;
@@ -51,6 +52,7 @@ public sealed class RecuperateTests
 
         Assert.Equal(Recuperating, knight.Dk2StateId);
         Assert.Equal(new TilePos(30, 30), knight.Tile);
+        Assert.False(knight.Running);   // the combat leave hook, run on arrival (0x0047A992)
     }
 
     /// <summary>Unmarked, or with no marked point to reach, a hero fights on (<c>0x0045EDC0</c>, <c>0x00461202</c>).</summary>
@@ -100,6 +102,46 @@ public sealed class RecuperateTests
         Assert.Equal(asks, FearRules.ShouldWithdraw(world, db, hearts, knight, db.CreatureById(FearfulKnightId)));
         knight.Health += 1;
         Assert.False(FearRules.ShouldWithdraw(world, db, hearts, knight, db.CreatureById(FearfulKnightId)));
+    }
+
+    /// <summary>The withdrawal itself refuses an unmarked hero (<c>0x004611FB</c>): some callers do not ask first.</summary>
+    [Theory]
+    [InlineData(9, false)]
+    [InlineData(9 | 0x10, true)]
+    public void TheWithdrawalRefusesAnUnmarkedHero(int flags, bool withdraws)
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState knight = HurtKnight(db, world, (byte)flags);
+        Point(db, world, 1, new TilePos(30, 30), marked: true);
+        Assert.Equal(withdraws, Withdraw(db, world, knight, fromACombatWalk: false));
+    }
+
+    /// <summary>Anyone withdrawing from a walk of the combat group runs: the leave hook walks it first, and the run is set
+    /// after (<c>0x0047A992</c>, <c>0x004617BC</c>).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AWithdrawalFromACombatWalkRuns(bool hero)
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState creature = HurtKnight(db, world, 9 | 0x10);
+        if (hero)
+        {
+            Point(db, world, 1, new TilePos(30, 30), marked: true);
+        }
+        else
+        {
+            creature = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(12, 20));
+            for (int i = 0; i < 4; i++)
+            {
+                ref TileState tile = ref world.Tile(new TilePos(15 + (i % 2), 25 + (i / 2)));
+                tile.TerrainId = Dk2TerrainFixture.TreasuryTerrain;
+                tile.OwnerPlayerId = Keeper;
+            }
+        }
+
+        Assert.True(Withdraw(db, world, creature, fromACombatWalk: true));
+        Assert.True(creature.Running);
     }
 
     /// <summary>The newest marked point comes first, and the next when there is no way to it.</summary>
@@ -209,7 +251,22 @@ public sealed class RecuperateTests
         }
     }
 
-    /// <summary>A rock, a tile off the map, another's ground and an obstacle are passed over.</summary>
+    /// <summary>Beside the map's corner the sides that lie off it are passed over.</summary>
+    [Fact]
+    public void ATileOffTheMapIsPassedOver()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState knight = HurtKnight(db, world, 9, new TilePos(3, 3));
+        Claim(world, PlayerIds.Good);
+        for (uint seed = 1; seed <= 100; seed++)
+        {
+            TilePos? point = null;
+            InTick(db, world, seed, context => point = Ask(context, knight));
+            Assert.True(point is null || world.Contains(point.Value.X, point.Value.Y));
+        }
+    }
+
+    /// <summary>A rock, another's ground and an obstacle are passed over.</summary>
     [Theory]
     [InlineData("rock")]
     [InlineData("owner")]
@@ -242,6 +299,26 @@ public sealed class RecuperateTests
         Assert.Equal(1, Math.Abs(second.Value.X - first!.Value.X) + Math.Abs(second.Value.Y - first.Value.Y));
     }
 
+    private static bool Withdraw(GameDatabase db, WorldState world, CreatureState creature, bool fromACombatWalk)
+    {
+        bool left = false;
+        InTick(db, world, 1, context =>
+        {
+            context.Navigation.Refresh();
+            CreatureStateMachine.TrySetState(context.Hooks, creature, Engaging);
+            if (fromACombatWalk)
+            {
+                CreatureStateMachine.BeginTravel(context.Hooks, creature, TravelToPoint, Engaging);
+            }
+
+            var hearts = new HeartSites();
+            hearts.Refresh(context.World, context.Database);
+            left = FearRules.Withdraw(context, new WorldSight(context.Navigation, context.World, context.Database),
+                hearts, new RoomCache(), creature, db.CreatureById(creature.CreatureTypeId), staged: null, []);
+        });
+        return left;
+    }
+
     private static TilePos? Ask(SimulationContext context, CreatureState knight)
     {
         context.Navigation.Refresh();
@@ -253,9 +330,9 @@ public sealed class RecuperateTests
         return (byte)db.Objects.Values.First(o => (o.Flags & ObjectFlags.Obstacle) == ObjectFlags.Obstacle).ObjectId;
     }
 
-    private static CreatureState HurtKnight(GameDatabase db, WorldState world, byte flags)
+    private static CreatureState HurtKnight(GameDatabase db, WorldState world, byte flags, TilePos? at = null)
     {
-        CreatureState knight = world.SpawnCreature(db, FearfulKnightId, PlayerIds.Good, Fight);
+        CreatureState knight = world.SpawnCreature(db, FearfulKnightId, PlayerIds.Good, at ?? Fight);
         knight.Flags = flags;
         knight.Health = (CreatureLevelRules.MaxHealth(db, db.CreatureById(FearfulKnightId), 1) * 100 / 600) - 1;
         return knight;

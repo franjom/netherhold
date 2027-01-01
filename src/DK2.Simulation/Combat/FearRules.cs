@@ -870,7 +870,7 @@ public static class FearRules
         }
 
         CombatStates.Travel(context, me, hero ? RecuperateRules.RecuperatingState : CombatStates.Withdrawn);
-        me.Running = true;   // 0x004617BC, after a hero has left the combat group, whose leave hook walks it (0x0047A992)
+        me.Running = true;   // 0x004617BC, after the walk began: one begun from a walk of the combat group runs the leave hook, which walks it (0x0047A992)
         me.CombatStateEnteredTick = context.Tick.Value;
         // 0x004617E6: after the run speed is set, before the fight position is stamped.
         ThingSoundRules.Request(context, SystemName, me, ThingSoundEvent.Withdrew);
