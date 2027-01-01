@@ -103,14 +103,8 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             return false;
         }
 
-        if (!NeedRules.IsTired(definition, creature) || !GoToBed(context, creature, definition))
-        {
-            return false;
-        }
-
-        // 7 or 81 is set now and its handler runs on the next turn (0x004772AA).
-        context.DispatchEndedThisTick.Add(creature);
-        return true;
+        // A need served runs the handler of the state it set in the same turn (0x0047714A, 0x004772AA).
+        return NeedRules.IsTired(definition, creature) && GoToBed(context, creature, definition);
     }
 
     /// <summary>State 79 (<c>0x0046F4F0</c>) selects a bed in the room where the creature was dropped or
@@ -342,6 +336,13 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             }
 
             creature.StopMoving();
+            // 7 ends in idle when the walk did not end in the room it was sent to (0x00471460).
+            if (creature.Dk2StateId == StateShadow.TravelToRoom && !InBedsRoom(context, creature))
+            {
+                StateShadow.ToIdle(context, SystemName, creature);
+                return;
+            }
+
             StateShadow.Arrive(context, SystemName, creature);
         }
         else if (LairRules.BedOf(context.World, context.Database, creature) is not { } bed)

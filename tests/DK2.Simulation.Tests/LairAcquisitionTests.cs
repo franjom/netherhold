@@ -993,7 +993,13 @@ public class LairAcquisitionTests
             }
 
             Assert.Equal(expected.SaveState(), alone.Rng.SaveState());
-            Assert.Equal(inside ? LairRules.GoingToBedState : 7, goblin.Dk2StateId);
+            // A need served runs the new state's handler in the same turn (0x004772AA), so 81 has set off already.
+            Assert.Equal(inside ? (6, LairRules.LyingDownState) : (7, LairRules.GoingToBedState), (goblin.Dk2StateId, goblin.UtilityNewState));
+            if (inside)
+            {
+                continue;
+            }
+
             GameSimulation sim = Walking(db, world, null, seed);
             for (int i = 0; goblin.Dk2StateId != LairRules.GoingToBedState && i < Second * 20; i++)
             {
@@ -1005,6 +1011,25 @@ public class LairAcquisitionTests
         }
 
         Assert.Equal(!inside, ends.Count > 2);
+    }
+
+    /// <summary>A walk in 7 that ends outside the bed's room ends in idle (<c>0x00471460</c>).</summary>
+    [Theory]
+    [InlineData(7, 6, LairRules.GoingToBedState)]
+    [InlineData(7, 5, Idle)]
+    [InlineData(6, 5, LairRules.GoingToBedState)]   // 6 asks no room
+    public void TheWalkToTheBedsRoomMustEndInIt(int walk, int x, int state)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CorridorToA3x3Lair(db, world);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(x, 2));
+        LairRules.PlaceBed(world, db, goblin, Index(world, 8, 3));
+        goblin.Health = 700;
+        goblin.Dk2StateId = walk;
+        goblin.UtilityNewState = LairRules.GoingToBedState;
+        new GameSimulation(db, world, 1, [new CreatureSleepSystem()]).Run(1);
+        Assert.Equal(state, goblin.Dk2StateId);
     }
 
     /// <summary>Every wake writes the bed's point plus the stand-off DK2's shift leaves, -1, 0 or 1 an axis

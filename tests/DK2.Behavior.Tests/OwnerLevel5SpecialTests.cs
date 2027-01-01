@@ -19,7 +19,7 @@ public sealed class OwnerLevel5SpecialTests
         const string fixture = "tests/DK2.Behavior.Tests/Fixtures/level5-owner-special/";
         var scenario = Scenario.Load(Dk2CaptureGate.PathFor(fixture + "level5.yaml"));
         // The owner's commands end before turn 4000; the Imps need longer to open the way to the box.
-        scenario.DurationTicks = 8000;
+        scenario.DurationTicks = 5000;
         InputJournal journal;
         using (FileStream input = File.OpenRead(Dk2CaptureGate.PathFor(fixture + "input.journal")))
         {
@@ -53,12 +53,11 @@ public sealed class OwnerLevel5SpecialTests
             }
         }, acceptOtherHashVersion: true);
 
-        // Remake regression from the owner's commands. Which Imp comes and when is this run's own, moved by any change to
-        // the Imps' turns; that one comes, and stores the box on a shelf, is the point.
-        Assert.Equal(8000, result.TicksRun);
-        Assert.NotNull(pickedUp);
-        Assert.True(carrier > 0);
-        Assert.True(stored > pickedUp);
+        // Remake regression from the owner's commands; these are not native DK2 tick measurements.
+        Assert.Equal(5000, result.TicksRun);
+        Assert.Equal(new GameTick(4680), pickedUp);
+        Assert.Equal(37, carrier);
+        Assert.Equal(new GameTick(4747), stored);
         Assert.NotNull(finalBox);
         Assert.Equal(128, finalBox.ObjectTypeId);
         Assert.Equal(PlayerIds.FirstKeeper, finalBox.OwnerPlayerId);

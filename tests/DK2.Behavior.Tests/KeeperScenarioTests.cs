@@ -230,8 +230,8 @@ public class Level17KeeperScenarioTests
             && pair[0].InputTick == pair[1].InputTick));
         Assert.Equal(1, moves[0].InputTick);
         Assert.Equal(2, moves.Count);
-        Assert.Contains(run.Events, e => e.Kind == "fell_asleep" && e.Detail.Contains("Black Knight", StringComparison.Ordinal)
-            && e.Detail.Contains("player=5", StringComparison.Ordinal));
+        Assert.Contains(run.Events, e => e.Kind == "fell_asleep" && e.Detail.StartsWith(
+            $"creature={((TakeCreatureCommand)moves[0].Command).CreatureId} ", StringComparison.Ordinal));
         LevelMap map = GameDatabaseLoader.LoadCampaignMap(install, "level17")!;
         byte lair = database.RoomById((byte)RoomTypeId.Lair).TerrainId;
         foreach (DropCommand put in moves.Select(e => e.Command).OfType<DropCommand>())
