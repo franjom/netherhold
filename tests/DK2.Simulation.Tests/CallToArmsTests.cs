@@ -18,6 +18,10 @@ public sealed class CallToArmsTests
     private const byte Keeper = 3, Rival = 4;
     private static readonly TilePos Flag = new TilePos(8, 8);
 
+    // The fixture's flag definition has no sound category, so the Q1912 tests give it one; the flag's
+    // shipped category is not read here and is not claimed.
+    private const string FlagSoundCategory = "OBJECT_CALL_TO_ARMS_FLAG";
+
     [Fact]
     public void AnimatedFlagWaitsForAppearanceAndFadeBeforeItsTransitions()
     {
@@ -581,6 +585,162 @@ public sealed class CallToArmsTests
         Assert.False(fighter.HeedingCallToArms);
         Assert.Equal(CreatureStateMachine.Idle, fighter.Dk2StateId);
         Assert.Contains(sink.Events, e => e.Kind == "call_to_arms_removed");
+    }
+
+    /// <summary>Cancelling the call (0x005142E0) sets state 15 and +0x14F and installs the release art,
+    /// without a real slap's side effects (Q1912): no count, no sound, no push, no heading change.</summary>
+    [Fact]
+    public void AnAcceptedCancelReleasesTheFlagWithoutASlapsSideEffects()
+    {
+        (GameDatabase? fixture, WorldState? world) = Setup();
+        // The shipped "slapped away" art: 46 frames at 30 a second, so the release outlives the cancel's tick.
+        var slots = new CreatureAnimationTiming[9];
+        slots[7] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 46, FramesPerSecond = 30 };
+        var db = new GameDatabase(fixture.Terrain.Values, fixture.Rooms.Values, fixture.Creatures.Values,
+            fixture.Variables, keeperSpells: fixture.KeeperSpells.Values,
+            objects: fixture.Objects.Values.Select(o => o.ObjectId == 10 ? o with { ArtSlots = slots, SoundCategory = FlagSoundCategory } : o),
+            shots: fixture.Shots.Values);
+        CreatureState fighter = Goblin(world, db, 10, 10);
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world);
+        sim.ObserveWith(sink);
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+
+        ObjectState flag = FlagOf(world)!;
+        Assert.Equal((Keeper, CallToArmsRules.ObjectTypeId), (flag.OwnerPlayerId, flag.ObjectTypeId));
+        Assert.Equal(CallToArmsRules.Recalling, flag.ProcessState);
+        Assert.False(flag.ProcessEnding);
+        Assert.False(flag.InHand);
+        Assert.Equal((true, flag.Id), (world.Player(Keeper).CallToArms.On, world.Player(Keeper).CallToArms.ObjectId));
+        Assert.Equal(FlagSoundCategory, db.ObjectById(CallToArmsRules.ObjectTypeId)!.SoundCategory);
+        Assert.Equal(0, world.Player(Keeper).SlapCount);
+        flag.Heading = 0x123;
+        for (int i = 0; i < 40 && !fighter.HeedingCallToArms; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.True(fighter.HeedingCallToArms);
+        sim.Tick(InputFrame.Of(new RemoveCallToArmsCommand(Keeper)));
+
+        Assert.Equal(CallToArmsRules.Releasing, flag.ProcessState);
+        Assert.True(flag.ProcessEnding);
+        Assert.Contains(flag, world.Objects);
+        Assert.True(world.Player(Keeper).CallToArms.On);
+        Assert.True(fighter.HeedingCallToArms);
+        Assert.Equal(0, world.Player(Keeper).SlapCount);
+        Assert.Equal((0, 0, 0x123), (flag.PhysicalVelocityX, flag.PhysicalVelocityY, flag.Heading));
+        Assert.DoesNotContain(sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.ObjectSlapped });
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "call_to_arms_removed");
+        // The release animation, not the cancel, ends the call: nothing about the flag changes while it runs.
+        int hold = AnimationTimingRules.FirstCycleHoldTicks(slots[7]);
+        Assert.True(hold > 1);
+        for (int i = 1; i < hold; i++)
+        {
+            sim.Tick();
+            Assert.Equal(CallToArmsRules.Releasing, world.ObjectById(flag.Id)?.ProcessState);
+            Assert.Equal((0, 0, 0x123), (flag.PhysicalVelocityX, flag.PhysicalVelocityY, flag.Heading));
+            Assert.Equal(0, world.Player(Keeper).SlapCount);
+            Assert.True(world.Player(Keeper).CallToArms.On);
+            Assert.True(fighter.HeedingCallToArms);
+        }
+
+        sim.Tick();
+        Assert.Null(world.ObjectById(flag.Id));
+        Assert.False(world.Player(Keeper).CallToArms.On);
+        Assert.False(fighter.HeedingCallToArms);
+        Assert.Equal(CreatureStateMachine.Idle, fighter.Dk2StateId);
+        Assert.Contains(sink.Events, e => e.Kind == "call_to_arms_removed");
+    }
+
+    /// <summary>A cancel DK2 refuses (0x0049C6A0's states, plus ours' extra falling state 1) changes nothing:
+    /// no count, no sound, no push, no heading, no state (Q1912).</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(15)]
+    public void ARefusedCancelChangesNothing(byte process)
+    {
+        (GameDatabase? fixture, WorldState? world) = Setup();
+        var slots = new CreatureAnimationTiming[9];
+        slots[7] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 46, FramesPerSecond = 30 };
+        var db = new GameDatabase(fixture.Terrain.Values, fixture.Rooms.Values, fixture.Creatures.Values,
+            fixture.Variables, keeperSpells: fixture.KeeperSpells.Values,
+            objects: fixture.Objects.Values.Select(o => o.ObjectId == 10 ? o with { ArtSlots = slots, SoundCategory = FlagSoundCategory } : o),
+            shots: fixture.Shots.Values);
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world);
+        sim.ObserveWith(sink);
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        ObjectState flag = FlagOf(world)!;
+        Assert.Equal(FlagSoundCategory, db.ObjectById(CallToArmsRules.ObjectTypeId)!.SoundCategory);
+        flag.ProcessState = process;
+        flag.Heading = 0x123;
+
+        sim.Tick(InputFrame.Of(new RemoveCallToArmsCommand(Keeper)));
+
+        Assert.Contains(sink.Events, e => e.Kind == "refused" && e.Detail.Contains("remove_call_to_arms"));
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "call_to_arms_slapped");
+        Assert.DoesNotContain(sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.ObjectSlapped });
+        Assert.Equal(0, world.Player(Keeper).SlapCount);
+        Assert.Equal(process, flag.ProcessState);
+        Assert.Contains(flag, world.Objects);
+        Assert.True(world.Player(Keeper).CallToArms.On);
+        Assert.Equal((0, 0, 0x123), (flag.PhysicalVelocityX, flag.PhysicalVelocityY, flag.Heading));
+        if (process == 1)
+        {
+            // State 1's own handler is a no-op, so the cancel must not have marked the ending either.
+            Assert.False(flag.ProcessEnding);
+        }
+    }
+
+    /// <summary>The hand's slap keeps its side effects (0x0049C2A0): the count, the sound, the push and the
+    /// heading are the real slap's, not the cancel's (Q1912).</summary>
+    [Fact]
+    public void ARealSlapThroughTheHandStillCountsPushesAndSounds()
+    {
+        (GameDatabase? fixture, WorldState? world) = Setup();
+        var slots = new CreatureAnimationTiming[9];
+        slots[7] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 46, FramesPerSecond = 30 };
+        var db = new GameDatabase(fixture.Terrain.Values, fixture.Rooms.Values, fixture.Creatures.Values,
+            fixture.Variables, keeperSpells: fixture.KeeperSpells.Values,
+            objects: fixture.Objects.Values.Select(o => o.ObjectId == 10 ? o with { ArtSlots = slots, SoundCategory = FlagSoundCategory } : o),
+            shots: fixture.Shots.Values);
+        CreatureState fighter = Goblin(world, db, 10, 10);
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, new HandSystem());
+        sim.ObserveWith(sink);
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        ObjectState flag = FlagOf(world)!;
+        Assert.Equal(CallToArmsRules.Recalling, flag.ProcessState);
+        Assert.Equal(FlagSoundCategory, db.ObjectById(CallToArmsRules.ObjectTypeId)!.SoundCategory);
+        Assert.Equal(0, world.Player(Keeper).SlapCount);
+        flag.Heading = 0x123;
+
+        sim.Tick(InputFrame.Of(new SlapObjectCommand(Keeper, new ObjectId(flag.Id), new Dk2Angle(512))));
+
+        Assert.Equal(CallToArmsRules.Releasing, flag.ProcessState);
+        Assert.True(flag.ProcessEnding);
+        Assert.Contains(flag, world.Objects);
+        Assert.True(world.Player(Keeper).CallToArms.On);
+        Assert.Equal(1, world.Player(Keeper).SlapCount);
+        Assert.Equal((16384, 0), (flag.PhysicalVelocityX, flag.PhysicalVelocityY));
+        Assert.Equal(1536, flag.Heading);
+        SimEvent slapSound = Assert.Single(sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.ObjectSlapped });
+        Assert.Equal((new SoundSourceId(SoundSourceKind.Object, flag.Id), FlagSoundCategory),
+            (slapSound.ThingSound!.Value.Source, slapSound.ThingSound!.Value.Category));
+        Assert.Contains(sink.Events, e => e.Kind == "call_to_arms_slapped");
+        int hold = AnimationTimingRules.FirstCycleHoldTicks(slots[7]);
+        Assert.True(hold > 1);
+        for (int i = 1; i < hold; i++)
+        {
+            sim.Tick();
+            Assert.Equal(CallToArmsRules.Releasing, world.ObjectById(flag.Id)?.ProcessState);
+        }
+
+        sim.Tick();
+        Assert.Null(world.ObjectById(flag.Id));
+        Assert.False(world.Player(Keeper).CallToArms.On);
+        Assert.False(fighter.HeedingCallToArms);
     }
 
     [Fact]

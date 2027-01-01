@@ -328,8 +328,11 @@ public static class CallToArmsRules
         return unchecked((uint)(context.Tick.Value + 1));
     }
 
-    /// <summary>The slap that removes the flag (action 63 through <c>0x0049C2A0</c>): refused while
-    /// activating, releasing or fading; otherwise the flag goes to its releasing state.</summary>
+    /// <summary>The cancel that removes the flag (game action 0x81 through <c>0x005142E0</c>): refused while
+    /// activating, releasing, fading or already marked ending — falling state 1 is an existing remake guard,
+    /// not a native refusal — and for another keeper's or non-flag object; an accepted cancel sets the ending
+    /// mark and state 15, without a real slap's side effects (0x0049C6A0, Q1912). True when the flag was sent
+    /// releasing.</summary>
     public static bool Remove(SimulationContext context, string system, PlayerId playerId)
     {
         WorldState world = context.World;
@@ -346,7 +349,13 @@ public static class CallToArmsRules
         }
 
         bool accepted = flag.ProcessState is not (Releasing or Activating or Faded or Fading or 1) && !flag.ProcessEnding;
-        ObjectSlapRules.React(context, flag, default);
+        if (accepted)
+        {
+            // The cancel only releases (0x0049C6A0): the ending mark and state 15, with none of a real
+            // slap's count, sound, push or heading (Q1912).
+            flag.ProcessEnding = true;
+            RemoveSlapped(context, system, flag);
+        }
         return accepted;
     }
 
