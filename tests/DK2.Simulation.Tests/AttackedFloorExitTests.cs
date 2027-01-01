@@ -63,6 +63,51 @@ public sealed class AttackedFloorExitTests
         Assert.Equal(Dk2TerrainFixture.Rock, sim.World.Tile(Wall).TerrainId);
     }
 
+    /// <summary>A floor has one holder among a keeper's Imps, so none is still attacking floor another has claimed.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OneImpOfAKeeperHoldsAnAttackedFloor(bool shoved)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [0, PlayerIds.Neutral, Keeper, Rival]);
+        for (int y = 4; y <= 8; y++)
+        {
+            for (int x = 4; x <= 10; x++)
+            {
+                Put(db, world, new TilePos(x, y), Dk2TerrainFixture.ClaimedPath, x < 6 ? Keeper : Rival);
+            }
+        }
+
+        for (int i = 0; i < 5; i++)
+        {
+            world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(5, 4 + i));
+        }
+
+        var sim = new GameSimulation(db, world, 99, Dk2TerrainFixture.DefaultSystems());
+        int attacks = 0;
+        var twice = new List<string>();
+        for (int i = 0; i < 1500; i++)
+        {
+            sim.Tick();
+            CreatureState[] holders = [.. world.Creatures.Where(c => c.OwnerPlayerId == Keeper && c.TargetTileIndex >= 0
+                && c.TargetWork is TileWorkKind.AttackTile or TileWorkKind.Claim && c.Dk2StateId is not 10)];
+            attacks += holders.Count(c => c.Dk2StateId == 20);
+            foreach (IGrouping<int, CreatureState> g in holders.GroupBy(c => c.TargetTileIndex).Where(g => g.Count() > 1))
+            {
+                twice.Add($"{i}:{g.Key}:" + string.Join(",", g.Select(c => $"{c.Id}/{c.Dk2StateId}/{c.Tile}")));
+            }
+
+            if (shoved && i % 7 == 0 && holders.FirstOrDefault(c => c.Dk2StateId == 20) is { } attacker)
+            {
+                attacker.PosX -= 4096;
+            }
+        }
+
+        Assert.True(attacks > 20, $"attacks {attacks}");
+        Assert.True(twice.Count == 0, twice.Count + " " + string.Join(" | ", twice.Take(8)));
+    }
+
     private static TrapThing Trap(TilePos at, byte owner)
     {
         return new TrapThing(new byte[16]) { X = at.X, Y = at.Y, TrapId = Dk2TerrainFixture.SentryTrapId, PlayerId = owner, NumberOfShots = 1 };
