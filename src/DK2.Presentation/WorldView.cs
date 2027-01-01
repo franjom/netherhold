@@ -2889,9 +2889,7 @@ public sealed partial class WorldView
 
     private static bool IsTrainingAnimation(CreatureState creature)
     {
-        return creature.CurrentJob == JobType.Train && creature.TrainingActionId != 0
-            && creature.TrainingActionStartedTick >= 0 && !creature.InHand
-            && CreatureStateMachine.UpdatingCategory(creature) == CreatureStateCategory.Training;
+        return creature.TrainingActionId != 0 && creature.TrainingActionStartedTick >= 0 && !creature.InHand;
     }
 
     /// <summary>State 76's chooser arm (<c>0x0048C256</c>): anyone but an evil worker gets art slot 24, the

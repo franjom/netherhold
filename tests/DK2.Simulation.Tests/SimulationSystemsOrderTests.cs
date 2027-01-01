@@ -73,7 +73,6 @@ public class SimulationSystemsOrderTests
             "CreatureUpdateSystem/FogOfWarSystem", // Q1702: sight follows terrain, before the last countdown.
             "CreatureUpdateSystem/MakeUnhappySystem",
             "CollapseSystem",
-            "TrainingActionSystem",
             "ShotSystem",
             "CollapseSystem",
             "BoulderSystem",

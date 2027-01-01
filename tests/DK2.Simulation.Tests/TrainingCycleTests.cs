@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
 
@@ -23,7 +24,7 @@ public class TrainingCycleTests
         ObjectState target = world.SpawnObject(db, spell ? (byte)29 : (byte)14, Keeper, 63);
         StartPendingHit(trainee, target, spell);
         var sim = new GameSimulation(db, world, 42,
-            [new HandSystem(), new TrainingActionSystem(), new CreatureJobSystem()]);
+            [new HandSystem(), new CreatureJobSystem()]);
         sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, trainee.Id)));
         sim.Run(2); // hand state 1 takes the prepared creature two turns after the command
         Assert.True(trainee.InHand);
@@ -43,12 +44,80 @@ public class TrainingCycleTests
         ObjectState target = world.SpawnObject(db, spell ? (byte)29 : (byte)14, Keeper, 63);
         StartPendingHit(trainee, target, spell);
         Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, db), trainee, 199, 0));
-        var sim = new GameSimulation(db, world, 42, [new TrainingActionSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new CreatureJobSystem()]);
         sim.Run(20);
         Assert.Equal(0, trainee.TrainingActionId);
         Assert.Equal(0, trainee.ActionUntilTick);
         Assert.Equal(0, target.ProcessState);
         Assert.Empty(world.Shots);
+    }
+
+    /// <summary>At the limit 112 only goes idle (<c>0x00485806</c>): the blow begun lands all the same (<c>0x00498CA0</c>
+    /// asks for no state), unless a walk ends the action first (<c>0x00471949</c>).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABlowBegunLandsAfterTheTraineeReachedItsLimit_UnlessAWalkEndsIt(bool walks)
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup(112);
+        ObjectState target = world.SpawnObject(db, 14, Keeper, 63);
+        StartPendingHit(trainee, target, spell: false);
+        trainee.TrainingActionStartedTick = 1 - CombatRules.TicksOf(db.CreatureById(Vampire).MeleeHitDelay);
+        trainee.Level = (byte)TrainingRules.LevelCap(db);
+        var sim = new GameSimulation(db, world, 42, [new CreatureJobSystem()]);
+        sim.Tick();
+        Assert.Equal(CreatureStateMachine.Idle, trainee.Dk2StateId);
+        Assert.Equal(0, target.ProcessState);
+        if (walks)
+        {
+            CreatureStateMachine.BeginTravel(new StateHookContext(world, db), trainee, 6, CreatureStateMachine.Idle);
+        }
+
+        sim.Tick();
+        Assert.Equal(walks ? 0 : ObjectReactionRules.StruckProcess, target.ProcessState);
+    }
+
+    /// <summary>Actions run (<c>0x00489A68</c>) before the needs: the blow due on the turn hunger sends the trainee away
+    /// still lands.</summary>
+    [Fact]
+    public void ABlowDueOnTheTurnANeedTakesTheTraineeAwayStillLands()
+    {
+        long leaves = 0;
+        for (int run = 0; run < 2; run++)
+        {
+            (GameDatabase db, WorldState world, CreatureState trainee) = Setup(112, hungerFill: 1);
+            for (int y = 7; y <= 9; y++)
+            {
+                for (int x = 1; x <= 5; x++)
+                {
+                    RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Hatchery), Keeper);
+                }
+            }
+
+            for (int x = 1; x <= 5; x++)
+            {
+                world.Tile(x, 6).TerrainId = Dk2TerrainFixture.ClaimedPath;
+                world.Tile(x, 6).OwnerPlayerId = Keeper;
+            }
+
+            world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, (8 * world.Width) + 3);
+            ObjectState target = world.SpawnObject(db, 14, Keeper, 63);
+            StartPendingHit(trainee, target, spell: false);
+            trainee.TrainingActionStartedTick = run == 0 ? 90 : leaves - CombatRules.TicksOf(db.CreatureById(Vampire).MeleeHitDelay);
+            trainee.HungerNeed = EatingRules.HungerFill(db, db.CreatureById(Vampire), trainee.Level);
+            Assert.True(trainee.HungerNeed > 0);
+            trainee.LastFoodAttemptTick = 5 - EatingRules.RetryTicks;
+            var sim = new GameSimulation(db, world, 42, Dk2TerrainFixture.DefaultSystems());
+            for (int i = 0; i < 20 && trainee.CurrentJob == JobType.Train && target.ProcessState == 0; i++)
+            {
+                sim.Tick();
+            }
+
+            Assert.NotEqual(JobType.Train, trainee.CurrentJob);
+            Assert.Equal(0, trainee.TrainingActionId);
+            Assert.Equal(run == 0 ? 0 : ObjectReactionRules.StruckProcess, target.ProcessState);
+            leaves = sim.CurrentTick.Value - 1;
+        }
     }
 
     /// <summary>The Training Room arm of the room contact (<c>0x004E86A3</c>, <c>0x004E8964</c>): an intruder that steps in
@@ -142,7 +211,7 @@ public class TrainingCycleTests
             trainee.Level = 10;
         }
 
-        var sim = new GameSimulation(db, world, 42, [new TrainingActionSystem(), new CreatureJobSystem(), new CreatureMovementSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new CreatureJobSystem(), new CreatureMovementSystem()]);
         sim.Run(2);
         Assert.Equal(TrainingStep.DisturbedState, trainee.Dk2StateId);
         Assert.Equal(intruder.Id, trainee.WatchedCreatureId);
@@ -166,7 +235,7 @@ public class TrainingCycleTests
         trainee.ActionUntilTick = 100;
     }
 
-    private static (GameDatabase Db, WorldState World, CreatureState Trainee) Setup(int state = 108, bool spell = false)
+    private static (GameDatabase Db, WorldState World, CreatureState Trainee) Setup(int state = 108, bool spell = false, byte hungerFill = 0)
     {
         GameDatabase basis = Dk2TerrainFixture.Database();
         var clip = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 8, FramesPerSecond = 8 };
@@ -180,6 +249,7 @@ public class TrainingCycleTests
             basis.Creatures.Values.Select(c => c.CreatureId == Vampire ? c with
             {
                 ArtSlots = slots,
+                HungerFill = hungerFill,
                 Flags = c.Flags | CreatureFlags.CanBePickedUp,
                 Spells = spell ? [new CreatureSpellSlot(Dk2TerrainFixture.FireballSpellId, 1, new Fp32(4096), 1)] : [],
             } : c),
@@ -359,7 +429,6 @@ public class TrainingCycleTests
     {
         return [
         new CreatureUpdateSystem(new CreatureJobSystem(), new CreatureMovementSystem()),
-        new TrainingActionSystem(),
         new ShotSystem(),
         new ObjectMovementSystem(),
     ];

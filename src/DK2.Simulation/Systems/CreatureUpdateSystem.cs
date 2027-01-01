@@ -206,6 +206,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                     IdleActionRules.Poll(context, creature);
                     CombatPitSystem.PollAction(context, creature);
                     TunnelRules.PollAction(context, creature);
+                    TrainingStep.PollAction(context, creature);
                     ImpTaskSystem.PollTeleportAction(context, creature);
                     actionPolled = true;
                 }
@@ -241,6 +242,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 IdleActionRules.Poll(context, creature);
                 CombatPitSystem.PollAction(context, creature);
                 TunnelRules.PollAction(context, creature);
+                TrainingStep.PollAction(context, creature);
                 ImpTaskSystem.PollTeleportAction(context, creature);
             }
             if (!heldStateUpdated && creature.LinkWorld is not null)

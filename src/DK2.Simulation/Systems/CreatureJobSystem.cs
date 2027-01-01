@@ -62,12 +62,6 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         {
             return;
         }
-        // Isolated job-system hosts omit TrainingActionSystem; completed handler work is guarded.
-        if (creature.TrainingActionId != 0)
-        {
-            TrainingStep.PollAction(context, creature);
-        }
-
         if (context.TremorRecoveryCompletedThisTick.Contains(creature))
         {
             return;
@@ -1443,7 +1437,6 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     /// <summary>Gives up the job and goes idle: state 1.</summary>
     private static void Stop(SimulationContext context, CreatureState creature)
     {
-        TrainingStep.CancelAction(creature);
         creature.CurrentJob = JobType.None;
         creature.JobTileIndex = -1;
         creature.StopMoving();

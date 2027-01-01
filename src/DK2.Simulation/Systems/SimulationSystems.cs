@@ -90,7 +90,6 @@ public static class SimulationSystems
         CreatureUpdate(),
         new CollapseSystem(), // a creature the sweep's blows felled (0x004B2FB5 collapses in the damage call)
         // Shots are list 1, after the creatures (0).
-        new TrainingActionSystem(), // creature action gates before the shots and object reactions they create
         new ShotSystem(),
         new CollapseSystem(), // and one a shot felled, before the objects draw
         new BoulderSystem(), // objects (list 2) after shots (1), before traps (3)
@@ -182,7 +181,7 @@ public static class SimulationSystems
             new MakeUnhappySystem()); // 0x0048AAAF: the update's last countdown
     }
 
-    /// <summary>Tile work queued this tick and not yet resolved, and what burns after it.</summary>
+    /// <summary>Tile work queued this tick and not yet resolved.</summary>
     private static ISimulationSystem[] Work()
     {
         return [
