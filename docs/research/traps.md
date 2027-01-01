@@ -201,9 +201,9 @@ At 3, 2, 1 only the Trigger's tile is reached; at 0, the four sides. For each ow
 the creature live and the Trigger able to see it (`0x00509780` → `0x004512F0`), or the trap a
 Trigger, fires at it through readiness and `0x004A7FD0`; trap 16 fires at it unseen. Otherwise
 the trap fires through readiness one tile toward the Trigger, unlaunched (`0x004A80E0` with
-target 0, aim based at the trap, `ECX = EDI`), and the owner's `+0xEE6` is incremented whatever
-readiness answers (`0x004A9259`; a statistic, its readers unread, not built). A recharging
-trap does nothing.
+target 0, aim based at the trap, `ECX = EDI`); see [004A8E70](functions/004A8E70.md) for the
+untargeted owner counter, self-reception and managed built-firing coverage. A recharging trap
+fires nothing.
 
 ## 10. Death, removal and recovery
 

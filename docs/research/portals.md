@@ -103,14 +103,13 @@ unless the game mode is 2 or 3 (`0x0050C9C2`), the campaign being mode 1, and it
 skirmish/multiplayer setup profile list; ours builds that block as `PortalRules.ResetPool`, run by
 `SkirmishStartupRules` ([skirmish-startup.md](skirmish-startup.md) section 3). `+0x110D` is the table's own initialised flag. The pick (`0x004DBF90`) admits a
 type while its count is not 0 (`0x00506400`). The creator `0x004DC9A0`, the only
-caller of the decrement, takes one at `0x004DCA6D` (nothing below 1), the
-action-28 arrival included, then marks the creature (`+0x3E6` bit 1). The death
+caller of [the decrement](functions/005064B0.md), takes one at `0x004DCA6D`, action 28 included,
+then marks the creature (`+0x3E6` bit 1). The death
 bookkeeping, run for every freed creature (INFERRED: the leaving, sacrifice and thrown-in paths were not each read), gives a marked one back to whoever
 owns it then (`0x0048836A`-`0x0048838F`), so a converted arrival refills its new
-keeper's pool. Placed, captured, summoned and scripted creatures never draw.
-Ours: `PlayerState.CreaturePoolDrawn` and `PortalRules.PoolRemaining`,
-`DrawFromPool` and `ReturnToPool`, refilled in `CreatureHealthSystem.Die` (a body)
-and `WorldState.RemoveCreature` (any other removal). Answers Q87.
+keeper's pool. Placed, captured and summoned creatures never draw.
+Ours: `PlayerState.CreaturePoolDrawn`, `PortalRules.PoolRemaining`, `DrawFromPool` and `ReturnToPool`,
+refilled in `CreatureHealthSystem.Die` (a body) and `WorldState.RemoveCreature` (any other removal). Answers Q87.
 
 ### 3. Two slots mean both — and the size is the keeper's total, not one room
 

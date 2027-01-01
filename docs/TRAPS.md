@@ -18,6 +18,7 @@
 - Before locking a Qwen draft, verify the edit succeeded and its changes are present; readiness messages have arrived before file writes.
 - Finish Qwen worker revisions before external supervised builds: changed ignored build artifacts can block SDK resume attestation; preserve the rejection rather than bypassing the guard.
 - Before judging whether a Qwen worker followed its brief, verify [complete brief delivery](../tools/qwen/README.md#complete-brief-delivery); parse Task metadata JSON before comparing criteria, since Unicode escapes can make literal matching fail despite complete delivery.
+- Compare the recorded OpenCode USER brief after CRLF-to-LF normalization; intact Windows delivery can fail a raw LF substring check.
 - Concord's “no live session” hint is transient, not proof that a peer is offline; keep the supervisor turn active and check the specific request receipt, because an ended Codex turn is not woken by a reply.
 - Agree a short master merge hold with the coordinator before final Qwen validation/review and keep it through fast-forward; an upstream advance requires approval of the integrated head, while a preserving merge keeps approved source and stamp checkpoints reachable.
 - A fresh restore can fail NU1903 at unchanged BASE; retain that failure and run docs-only gates with a SHA-verified existing Tools runtime from identical source, without waiving audit.
