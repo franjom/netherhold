@@ -307,6 +307,70 @@ public class LairAcquisitionTests
         Assert.Contains("candidates=1", sought.Detail);
     }
 
+    /// <summary>The finder asks the creature's own route with its door rules (<c>0x004E04D9</c>, options 0x80): a nearer
+    /// Lair behind a locked door is passed over for a farther one.</summary>
+    [Theory]
+    [InlineData(0, 6)]
+    [InlineData(3, 2)]
+    public void ALairBehindALockedDoorIsPassedOver(byte lockMode, int x)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Corridor(world, 2, 4, 5);
+        Lair(db, world, 6, 2);
+        for (int y = 4; y < 8; y++)
+        {
+            world.Tile(2, y).TerrainId = Dk2TerrainFixture.ClaimedPath;
+            world.Tile(2, y).OwnerPlayerId = Keeper;
+        }
+
+        Lair(db, world, 2, 8);
+        world.Tile(5, 2).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        world.Tile(5, 2).OwnerPlayerId = Keeper;
+        ThingProjection.Place(world, db, [new DoorThing(new byte[20]) { X = 5, Y = 2, PlayerId = Keeper, DoorId = 1, Unknown_0011 = new byte[3] }]);
+        world.Doors[0].LockMode = lockMode;
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 2));
+        var events = new ListEventSink();
+
+        Walking(db, world, events).Run(1);
+
+        Assert.Equal(7, goblin.Dk2StateId);
+        SimEvent sought = Assert.Single(events.Events, e => e.Kind == "lair_sought");
+        Assert.Contains($"to=({x},{(x == 6 ? 2 : 8)})", sought.Detail);
+    }
+
+    /// <summary>Of two Lairs at one distance the newer is taken (<c>0x004E0533</c>, a strict comparison down a list that
+    /// takes new rooms in front).</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void OfTwoLairsAtOneDistanceTheNewerIsTaken(bool leftLast, bool hatedCompany)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Corridor(world, 2, 4, 8);
+        foreach (int x in new[] { 4, 8 })
+        {
+            Lair(db, world, x, 1, x, 2);
+            world.Tile(x, 1).RoomListPosition = world.Tile(x, 2).RoomListPosition = new RoomListPosition(leftLast == (x == 4) ? 2 : 1);
+            if (hatedCompany)
+            {
+                CreatureState hero = world.SpawnCreature(db, HeroId, Keeper, new TilePos(x, 1));
+                LairRules.PlaceBed(world, db, hero, Index(world, x, 1));
+            }
+        }
+
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(6, 2));
+        var events = new ListEventSink();
+
+        Walking(db, world, events).Run(1);
+
+        SimEvent sought = Assert.Single(events.Events, e => e.Kind == "lair_sought" && e.Detail.Contains($"creature={goblin.Id} "));
+        Assert.Contains(leftLast ? "to=(4," : "to=(8,", sought.Detail);
+    }
+
     [Fact]
     public void TheLairNearestByItsFirstSlabIsChosenOverTheOneNearestByCentre()
     {
@@ -647,7 +711,7 @@ public class LairAcquisitionTests
     }
 
     [Fact]
-    public void AWoundedCreatureSleepsTheMomentItsBedIsDown()
+    public void AWoundedCreatureGoesToBedTheTurnAfterItsBedIsDown()
     {
         // CreatureSleepsWhenBelowPercentHealth (50) is the one thing consulted
         // after the bed is placed; tiredness has its own way in.
@@ -667,20 +731,22 @@ public class LairAcquisitionTests
         }
 
         Assert.True(LairRules.HasBed(world, db, goblin));
+        // 80 only sets 81 (0x0046F785-0x0046F7A4); the walk, 82's turn to the bed and 83 each wait their turn.
+        Assert.Equal(LairRules.GoingToBedState, goblin.Dk2StateId);
+        Assert.DoesNotContain(events.Events, e => e.Kind == "fell_asleep");
+        sim.Run(1);
+        Assert.Equal((6, LairRules.LyingDownState), (goblin.Dk2StateId, goblin.UtilityNewState));
+        sim.Run(Second * 4);
         Assert.Equal(CreatureActivity.Sleeping, goblin.Activity);
-        Assert.Equal(0, goblin.SleepTicks);
-
-        int claimed = IndexOf(events.Events, e => e.Kind == "bed_claimed");
-        int asleep = IndexOf(events.Events, e => e.Kind == "fell_asleep");
-        Assert.True(claimed >= 0 && asleep == claimed + 1, "slept on the tick the bed went down");
-        Assert.Equal(events.Events[claimed].Tick, events.Events[asleep].Tick);
         Assert.DoesNotContain(events.Events, e => e.Kind == "going_to_sleep");
     }
 
     // ---- on DK2's state ids (ADR-0178) --------------------------------------
 
+    /// <summary>State 82 turns toward the bed at the creature's rate (<c>0x0046F96D</c>), and only when it faces it takes the
+    /// bed's point and heading and sleeps (<c>0x0046F9DC</c>-<c>0x0046F9F8</c>).</summary>
     [Fact]
-    public void GoingToBedSnapsTheSleeperOntoItsBedAndCopiesTheFacing()
+    public void LyingDownTurnsToTheBedThenTakesItsPointAndFacing()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -688,15 +754,72 @@ public class LairAcquisitionTests
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(7, 2));
         ObjectState bed = LairRules.PlaceBed(world, db, goblin, world.TileIndex(goblin.Tile));
         bed.Heading = 512;
+        bed.PosZ = 77;
         goblin.PosX += 300;
         goblin.PosY -= 200;
+        (int x, int y) = (goblin.PosX, goblin.PosY);
+        int bearing = DK2.Simulation.Steering.Bearing.Of(CreatureState.CentreOf(7) - x, CreatureState.CentreOf(2) - y);
+        goblin.Heading = (bearing + 1024) & 0x7FF;
+        goblin.Health = 700;
+        goblin.Dk2StateId = LairRules.LyingDownState;
+        var sim = new GameSimulation(db, world, 1, [new CreatureSleepSystem()]);
+        int turns = (1024 + SimulationTiming.TurnRatePerTick(db.CreatureById(GoblinId)) - 1)
+            / SimulationTiming.TurnRatePerTick(db.CreatureById(GoblinId));
+        Assert.True(turns > 1);
+
+        sim.Run(turns - 1);
+        Assert.Equal(LairRules.LyingDownState, goblin.Dk2StateId);
+        Assert.Equal((x, y), (goblin.PosX, goblin.PosY));
+        sim.Run(1);
+        Assert.Equal(LairRules.SleepingState, goblin.Dk2StateId);
+        Assert.Equal((CreatureState.CentreOf(7), CreatureState.CentreOf(2), bed.Heading), (goblin.PosX, goblin.PosY, goblin.Heading));
+        Assert.Equal((77, 0), (goblin.PosZ, goblin.SleepTicks));
+    }
+
+    /// <summary>A bed in its owner's hand ends 81 in idle, and so does a bed with no way to it (<c>0x0046F810</c>, <c>0x0046F8EC</c>).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GoingToABedItCannotUseEndsInIdle(bool held)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Lair(db, world, 6, 1, 8, 3);
+        if (held)
+        {
+            Corridor(world, 2, 4, 5);
+        }
+
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 2));
+        ObjectState bed = LairRules.PlaceBed(world, db, goblin, Index(world, 7, 2));
+        if (held)
+        {
+            world.Player(Keeper).Hand.Add(new HandItem(HandItemKind.Object, bed.Id));
+        }
+
+        goblin.Health = 700;
+        goblin.Dk2StateId = LairRules.GoingToBedState;
+        new GameSimulation(db, world, 1, [new CreatureSleepSystem()]).Run(1);
+        Assert.Equal(Idle, goblin.Dk2StateId);
+    }
+
+    /// <summary>A creature a tile or more from its bed in 82 goes back to 81 (<c>0x0046F9C5</c>).</summary>
+    [Theory]
+    [InlineData(4095, LairRules.SleepingState)]
+    [InlineData(4096, LairRules.GoingToBedState)]
+    public void LyingDownATileFromTheBedWalksAgain(int off, int state)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CorridorToA3x3Lair(db, world);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(7, 2));
+        LairRules.PlaceBed(world, db, goblin, world.TileIndex(goblin.Tile));
+        goblin.PosX += off;
+        goblin.Heading = DK2.Simulation.Steering.Bearing.Of(-off, 0);
         goblin.Health = 700;
         goblin.Dk2StateId = LairRules.LyingDownState;
         new GameSimulation(db, world, 1, [new CreatureSleepSystem()]).Run(1);
-        Assert.Equal(LairRules.SleepingState, goblin.Dk2StateId);
-        Assert.Equal(CreatureState.CentreOf(7), goblin.PosX);
-        Assert.Equal(CreatureState.CentreOf(2), goblin.PosY);
-        Assert.Equal(bed.Heading, goblin.Heading);
+        Assert.Equal(state, goblin.Dk2StateId);
     }
 
     /// <summary>Each change of state id, with the saved caller and the resume slot beside
@@ -794,8 +917,7 @@ public class LairAcquisitionTests
     [Fact]
     public void AWoundedCreatureGoesFromEightyThroughEightyOneToSleepInEightyThree()
     {
-        // Hurt, 80 moves to 81. The bed is underfoot, so 81's walk in state 6 and its
-        // arrival in 82 fall in the same tick, and 82 lines up and moves to 83.
+        // Hurt, 80 moves to 81, whose walk in 6 arrives in 82; 82 turns to the bed and moves to 83.
         GameDatabase db = Db;
         WorldState world = World(db);
         var events = new ListEventSink();
@@ -808,7 +930,8 @@ public class LairAcquisitionTests
         List<(int State, int Saved, int Resume)> seen = StatesSeen(sim, goblin, Second * 15);
 
         Assert.Equal(
-            [(7, Idle, LairRules.MakingAHomeState), (80, Idle, Idle),
+            [(7, Idle, LairRules.MakingAHomeState), (80, Idle, Idle), (LairRules.GoingToBedState, Idle, Idle),
+             (6, LairRules.GoingToBedState, LairRules.LyingDownState), (LairRules.LyingDownState, LairRules.GoingToBedState, Idle),
              (LairRules.SleepingState, LairRules.GoingToBedState, Idle)],
             seen);
         Assert.Equal(CreatureActivity.Sleeping, goblin.Activity);
@@ -832,11 +955,80 @@ public class LairAcquisitionTests
         GameSimulation sim = Walking(db, world, events);
 
         Assert.Equal(
-            [(7, Idle, LairRules.GoingToBedState), (6, LairRules.GoingToBedState, LairRules.LyingDownState),
+            [(7, Idle, LairRules.GoingToBedState), (LairRules.GoingToBedState, Idle, Idle),
+             (6, LairRules.GoingToBedState, LairRules.LyingDownState), (LairRules.LyingDownState, LairRules.GoingToBedState, Idle),
              (LairRules.SleepingState, LairRules.GoingToBedState, Idle), (Idle, LairRules.GoingToBedState, Idle)],
             StatesSeen(sim, goblin, Second * 40));
         Assert.Contains(events.Events, e => e.Kind == "woke_up");
         Assert.DoesNotContain(events.Events, e => e.Kind == "state_refused");
+    }
+
+    /// <summary>The way to bed is two walks: 7 ends on a random tile of the bed's room, one draw (<c>0x00471AE8</c>), and 81
+    /// routes again from there. In the room already there is neither walk in 7 nor draw (<c>0x00471AAC</c>).</summary>
+    [Theory]
+    [InlineData(2, 2, false)]
+    [InlineData(6, 1, true)]
+    public void TheWayToBedGoesToARandomTileOfItsRoomFirst(int x, int y, bool inside)
+    {
+        var ends = new HashSet<TilePos>();
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            GameDatabase db = Db;
+            WorldState world = World(db);
+            CorridorToA3x3Lair(db, world);
+            CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(x, y));
+            LairRules.PlaceBed(world, db, goblin, Index(world, 8, 3));
+            goblin.SleepDebtTicks = SimulationTiming.TicksFromSeconds(db.CreatureById(GoblinId).TimeSleep);
+            // The sleep system alone first, so that the draw is its own.
+            var alone = new GameSimulation(db, world, seed, [new CreatureSleepSystem()]);
+            var expected = SimRandom.Restore(alone.Rng.SaveState());
+            if (!inside)
+            {
+                _ = expected.NextInt(9);
+            }
+
+            for (int i = 0; goblin.Dk2StateId == Idle && i < Second * 10; i++)
+            {
+                alone.Run(1);
+            }
+
+            Assert.Equal(expected.SaveState(), alone.Rng.SaveState());
+            Assert.Equal(inside ? LairRules.GoingToBedState : 7, goblin.Dk2StateId);
+            GameSimulation sim = Walking(db, world, null, seed);
+            for (int i = 0; goblin.Dk2StateId != LairRules.GoingToBedState && i < Second * 20; i++)
+            {
+                sim.Run(1);
+            }
+
+            Assert.Equal(LairRules.GoingToBedState, goblin.Dk2StateId);
+            ends.Add(goblin.Tile);
+        }
+
+        Assert.Equal(!inside, ends.Count > 2);
+    }
+
+    /// <summary>Every wake writes the bed's point plus the stand-off DK2's shift leaves, -1, 0 or 1 an axis
+    /// (<c>0x0046FD59</c>-<c>0x0046FDD9</c>, DK2-130), and every sleeping turn empties the Lair's anger (<c>0x0046FB19</c>).</summary>
+    [Theory]
+    [InlineData(0, 0, 1)]
+    [InlineData(512, 0, -1)]
+    public void AWakingCreatureStandsAtItsBedsPoint(int heading, int dx, int dy)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CorridorToA3x3Lair(db, world);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(7, 2));
+        ObjectState bed = LairRules.PlaceBed(world, db, goblin, world.TileIndex(goblin.Tile));
+        bed.Heading = heading;
+        goblin.PosX += 300;
+        goblin.Anger.Lair = 500;
+        goblin.Dk2StateId = LairRules.SleepingState;
+
+        new GameSimulation(db, world, 1, [new CreatureSleepSystem()]).Run(1);
+
+        Assert.Equal(Idle, goblin.Dk2StateId);
+        Assert.Equal((CreatureState.CentreOf(7) + dx, CreatureState.CentreOf(2) + dy), (goblin.PosX, goblin.PosY));
+        Assert.Equal(0, goblin.Anger.Lair);
     }
 
     [Fact]
@@ -966,7 +1158,7 @@ public class LairAcquisitionTests
             {
                 if (creature.Activity == CreatureActivity.Idle)
                 {
-                    new LairSeeker(new DK2.Pathfinding.GridPathfinder()).TryGoForALair(context, Name,
+                    LairSeeker.TryGoForALair(context, Name,
                         creature, context.Database.CreatureById(creature.CreatureTypeId));
                 }
             }

@@ -524,8 +524,7 @@ public class HandTests
         sim.Tick(InputFrame.Of(TagTilesCommand.Tag(Keeper, Marked)));
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, Beside)));
-        sim.Tick();
-        sim.Tick();   // 11 hands the imp to 10, which looks on its next update
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         // The drop only buys the look, and the look is the first thing 10 does
         // (ADR-0069). So the ticket is already spent.
@@ -567,8 +566,7 @@ public class HandTests
         sim.Tick(InputFrame.Of(TagTilesCommand.Tag(Keeper, mark)));
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(4, 5))));
-        sim.Tick();
-        sim.Tick();   // 11 hands the imp to 10, which looks on its next update
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         Assert.Equal(expected, EfficiencyRules.Percent(imp, db.CreatureById(ImpId)));
         Assert.Equal(
@@ -601,10 +599,31 @@ public class HandTests
         sim.Tick(InputFrame.Of(TagTilesCommand.Tag(Keeper, mark)));
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(4, 5))));
-        sim.Tick();
-        sim.Tick();
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         Assert.Equal(expected, EfficiencyRules.Percent(imp, db.CreatureById(ImpId)));
+    }
+
+    /// <summary>One state a turn after the landing: 76 sets 11 (<c>0x0046F157</c>), 11 sets 10 and gives the ticket
+    /// (<c>0x00463DB0</c>), and 10 spends it on the look.</summary>
+    [Fact]
+    public void ADroppedImpGoesThroughElevenAndTenBeforeItLooks()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Floor);
+        GameSimulation sim = Simulation(db, world);
+        sim.Tick(InputFrame.Of(TagTilesCommand.Tag(Keeper, Marked)));
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Beside)));
+
+        sim.Tick();
+        Assert.Equal((ImpStates.AfterDrop, false), (imp.Dk2StateId, imp.JustDropped));
+        sim.Tick();
+        Assert.Equal((ImpStates.TaskSelection, true), (imp.Dk2StateId, imp.JustDropped));
+        Assert.Equal(ImpTaskKind.None, imp.DroppedTask);
+        sim.Tick();
+        Assert.Equal((ImpTaskKind.Excavate, false), (imp.DroppedTask, imp.JustDropped));
     }
 
     [Fact]
@@ -625,8 +644,7 @@ public class HandTests
 
         sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(5, 5))));
-        sim.Tick();
-        sim.Tick();
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         Assert.Equal(ImpTaskKind.None, imp.DroppedTask);
         Assert.Equal(80, EfficiencyRules.Percent(imp, db.CreatureById(ImpId)));
@@ -649,8 +667,7 @@ public class HandTests
 
         sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(5, 5))));
-        sim.Tick();
-        sim.Tick();
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         Assert.Equal(ImpTaskKind.Excavate, imp.DroppedTask);
     }
@@ -681,8 +698,7 @@ public class HandTests
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, Beside)));
-        sim.Tick();
-        sim.Tick();
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         Assert.Equal(100, EfficiencyRules.Percent(imp, db.CreatureById(ImpId)));
     }
@@ -700,8 +716,7 @@ public class HandTests
         sim.Tick(InputFrame.Of(TagTilesCommand.Tag(Keeper, Marked)));
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, Beside)));
-        sim.Tick();
-        sim.Tick();
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         Assert.Equal(ImpTaskKind.Excavate, imp.DroppedTask);
 
@@ -749,8 +764,7 @@ public class HandTests
         sim.Tick(InputFrame.Of(TagTilesCommand.Tag(Keeper, near, far)));
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(4, 5))));
-        sim.Tick();
-        sim.Tick();   // 11 hands the imp to 10, which looks on its next update
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         Assert.Equal(ImpTaskKind.Excavate, imp.DroppedTask);
 
@@ -793,8 +807,7 @@ public class HandTests
         sim.Tick(InputFrame.Of(TagTilesCommand.Tag(Keeper, Marked)));
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, Beside)));
-        sim.Tick();
-        sim.Tick();
+        sim.Run(3);   // lands into 11, which sets 10, which looks (0x0046F157, 0x00463DB0)
 
         Assert.Equal(ImpTaskKind.Excavate, imp.DroppedTask);
 

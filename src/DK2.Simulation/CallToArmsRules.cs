@@ -170,7 +170,7 @@ public static class CallToArmsRules
         Recruit(context, system, flag.OwnerPlayerId, tile);
     }
 
-    /// <summary>The recruiting walk over the owner's list: no worker, no Reaper on its timer,
+    /// <summary>The recruiting walk over the owner's list: no worker, no Reaper whose state word holds anything,
     /// nobody joining, fighting, reporting danger or held captive, nobody already heeding; a
     /// route to the flag and the transition to 190 set the bit.</summary>
     private static void Recruit(SimulationContext context, string system, PlayerId playerId, TilePos tile)
@@ -181,6 +181,11 @@ public static class CallToArmsRules
         {
             CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
             if (((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker) || creature.HeedingCallToArms)
+            {
+                continue;
+            }
+
+            if ((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny && creature.StateWord != 0)   // 0x004BDE93
             {
                 continue;
             }

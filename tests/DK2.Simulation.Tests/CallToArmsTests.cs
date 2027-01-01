@@ -865,6 +865,31 @@ public sealed class CallToArmsTests
         Assert.Equal(new TilePos(12, 12), world.Player(Keeper).CallToArms.Tile);
     }
 
+    /// <summary>A Horned Reaper whose state word <c>+0x2F5</c> holds anything neither looks for a fight, forced or not
+    /// (<c>0x0045A887</c>), nor answers a call (<c>0x004BDE93</c>); another creature does both.</summary>
+    [Theory]
+    [InlineData(true, 0, true)]
+    [InlineData(true, 1, false)]
+    [InlineData(false, 1, true)]
+    public void AReaperWithItsStateWordSetNeitherFightsNorAnswers(bool reaper, int word, bool willing)
+    {
+        CreatureDef definition = Dk2TerrainFixture.Goblin() with
+        {
+            Name = "Reaper", CreatureId = 50, Flags = Dk2TerrainFixture.Goblin().Flags | (reaper ? CreatureFlags.IsHorny : 0),
+        };
+        (_, WorldState world) = Setup();
+        GameDatabase db = Dk2TerrainFixture.Database(definition);
+        CreatureState creature = world.SpawnCreature(db, 50, Keeper, new TilePos(9, 9));
+        creature.ReaperCanAcquireFight = true;
+        creature.StateWord = word;
+        Assert.Equal(willing, CombatRules.MayLookForAFight(world, db, creature, force: false));
+        Assert.Equal(willing, CombatRules.MayLookForAFight(world, db, creature, force: true));
+
+        Sim(db, world).Tick(InputFrame.Of(Cast(Flag)));
+
+        Assert.Equal(willing, creature.HeedingCallToArms);
+    }
+
     [Fact]
     public void TheCallGatesJobsNeedsTheFightRadiusAndTheDropLanding()
     {

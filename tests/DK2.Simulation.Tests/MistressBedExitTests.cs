@@ -14,8 +14,8 @@ public sealed class MistressBedExitTests
     private static readonly TilePos Tile = new TilePos(2, 2);
 
     [Theory]
-    [InlineData(0, 16)]
-    [InlineData(512, -16)]
+    [InlineData(0, 1)]
+    [InlineData(512, -1)]
     public void AReadyMistressUsesTheInferredBedClipClockBeforeWandering(int heading, int offsetY)
     {
         (GameSimulation? sim, CreatureState? creature, ObjectState? bed) = Start();
@@ -31,6 +31,39 @@ public sealed class MistressBedExitTests
         Assert.Equal(87, creature.Dk2StateId);
         Assert.Equal((bed.PosX, bed.PosY + offsetY), (creature.PosX, creature.PosY));
         Assert.Equal(1234, creature.PosZ);
+    }
+
+    /// <summary>State 82 leaves her where she stands and gives her only the bed's heading (<c>0x0046F9D3</c>).</summary>
+    [Fact]
+    public void LyingDownDoesNotMoveAMistress()
+    {
+        (GameSimulation? sim, CreatureState? creature, ObjectState? bed) = Start();
+        bed.Heading = 512;
+        creature.Health = 1;
+        creature.PosX = bed.PosX + 300;
+        creature.Heading = DK2.Simulation.Steering.Bearing.Of(-300, 0);
+        StatePlacement.Place(creature, 82);
+        sim.Tick();
+        Assert.Equal((83, bed.PosX + 300, 512), (creature.Dk2StateId, creature.PosX, creature.Heading));
+    }
+
+    /// <summary>She is put on her bed from her second sleeping turn, when the bed's clip has passed phase 0x19, and on
+    /// every later one (<c>0x0046FBBC</c>-<c>0x0046FBD3</c>).</summary>
+    [Fact]
+    public void ASleepingMistressIsPutOnHerBedFromTheSecondTurnOn()
+    {
+        (GameSimulation? sim, CreatureState? creature, ObjectState? bed) = Start();
+        StatePlacement.Place(creature, 83);
+        creature.Health = 1;
+        creature.PosX = bed.PosX + 300;
+        sim.Tick();
+        Assert.Equal(bed.PosX + 300, creature.PosX);
+        sim.Tick();
+        Assert.Equal(bed.PosX, creature.PosX);
+        creature.PosX += 300;
+        sim.Tick();
+        Assert.Equal(bed.PosX, creature.PosX);
+        Assert.Equal(83, creature.Dk2StateId);
     }
 
     [Fact]

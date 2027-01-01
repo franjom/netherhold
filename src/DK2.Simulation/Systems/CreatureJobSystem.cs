@@ -26,7 +26,6 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     private const string SystemName = "CreatureJob";
 
     private readonly IPathfinder _pathfinder;
-    private readonly LairSeeker _seeker;
     private readonly CreatureAngerSystem _moodJobs;
     private readonly CreatureNeedsSystem _choosers;
     private readonly List<(JobType Job, int Low, int High)> _ranges = [];
@@ -36,7 +35,6 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     public CreatureJobSystem(IPathfinder pathfinder)
     {
         _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
-        _seeker = new LairSeeker(_pathfinder);
         _moodJobs = new CreatureAngerSystem(_pathfinder);
         _choosers = new CreatureNeedsSystem(jobs: this);
     }
@@ -216,7 +214,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             ThingSoundRules.Request(context, SystemName, SoundSourceId.Of(new CreatureId(creature.Id)), definition.SoundCategory,
                 ThingSoundEvent.JoinedDungeon, atTheHole, viewerOnlyFor: creature.OwnerPlayerId);
             StateShadow.ToIdle(context, SystemName, creature);
-            _seeker.TryGoForALair(context, SystemName, creature, definition);
+            LairSeeker.TryGoForALair(context, SystemName, creature, definition);
             return;
         }
 
@@ -342,7 +340,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         // the two systems used to roll a job here first and carry its lair grievance into
         // leaving (Level 3's Goblins, ADR-0328).
         if (!LairRules.HasBed(context.World, context.Database, creature)
-            && _seeker.TryGoForALair(context, SystemName, creature, definition))
+            && LairSeeker.TryGoForALair(context, SystemName, creature, definition))
         {
             return;
         }
