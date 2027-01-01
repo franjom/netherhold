@@ -95,6 +95,24 @@ public class TrainingCycleTests
         Assert.Equal(ObjectReactionRules.StruckProcess, target.ProcessState);
     }
 
+    /// <summary>A possessed caster does not wait for its slot's delay (<c>0x004988DB</c>); another does.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APossessedTraineesSpellLeavesWithoutTheSlotsDelay(bool possessed)
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup(112, spell: true);
+        ObjectState target = world.SpawnObject(db, 14, Keeper, 63);
+        StartPendingHit(trainee, target, spell: true);
+        trainee.TrainingActionStartedTick = 0;
+        trainee.Possessed = possessed;
+        Assert.True(SpellRules.DelayTicks(db.CreatureById(Vampire), trainee.TrainingSpellSlot) > 0);
+
+        new GameSimulation(db, world, 42, [new CreatureJobSystem()]).Tick();
+
+        Assert.Equal(possessed, trainee.TrainingActionHitDone);
+    }
+
     /// <summary>Actions run (<c>0x00489A68</c>) before the needs: the blow due on the turn hunger sends the trainee away
     /// still lands.</summary>
     [Fact]

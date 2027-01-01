@@ -31,8 +31,9 @@ internal static class WorkerPickupRules
             SetEnabled(creature, true);
         }
 
-        // The tables at 0x00464A50 and 0x00464A10: the holder's place at the task is zeroed. 23 and 24 release nothing.
-        if (state is (>= 13 and <= 22) or 25 or 26 or 27 or 30 or (>= 34 and <= 37) or (>= 39 and <= 42))
+        // The tables at 0x00464A50 and 0x00464A10: the holder's place at the task is zeroed. 23, 24 and 38 release
+        // nothing, and 39 (0x00464949) zeroes the side's first place while its Imp holds the middle one (0x0046CB80).
+        if (state is (>= 13 and <= 22) or 25 or 26 or 27 or 30 or (>= 34 and <= 37) or (>= 40 and <= 42))
         {
             creature.TargetTileIndex = -1;
             creature.WorkSlot = MiningSlots.None;

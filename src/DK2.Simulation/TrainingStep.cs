@@ -285,7 +285,7 @@ public static class TrainingStep
     /// <summary>Actions 30 and 31 in the creature's update, before its needs and its state (<c>0x00489A68</c>). Neither
     /// callback (<c>0x00498CA0</c>, <c>0x00498870</c>) asks for the state: a blow begun lands even when the job has
     /// ended, until a walk or another action ends it (<see cref="CreatureStateMachine.EndAction"/>), and while the player
-    /// possesses the trainee too: the runner asks for no possession.</summary>
+    /// possesses the trainee too.</summary>
     internal static void PollAction(SimulationContext context, CreatureState trainee)
     {
         if (trainee.TrainingActionId == 0)
@@ -300,7 +300,8 @@ public static class TrainingStep
             bool spell = trainee.TrainingActionId == (byte)TrainingActionKind.Spell;
             int delay = spell ? SpellRules.DelayTicks(definition, trainee.TrainingSpellSlot)
                 : CombatRules.TicksOf(definition.MeleeHitDelay);
-            bool ready = spell ? now > trainee.TrainingActionStartedTick + delay
+            // 0x004988DB: a possessed caster does not wait for its slot's delay. The blow's callback asks for no possession.
+            bool ready = spell ? trainee.Possessed || now > trainee.TrainingActionStartedTick + delay
                 : now >= trainee.TrainingActionStartedTick + delay;
             if (ready)
             {

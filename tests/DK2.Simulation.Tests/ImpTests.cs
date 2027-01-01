@@ -768,7 +768,7 @@ public class ImpTests
     }
 
     /// <summary>The leave hook's tables (<c>0x00464A50</c>, <c>0x00464A10</c>): the digging and mining states zero the
-    /// place their Imp held; the repair states and the teleport release nothing.</summary>
+    /// place their Imp held; the repair states and the teleport release nothing, and a secret door's arm misses the middle place.</summary>
     [Theory]
     [InlineData(13, false)]
     [InlineData(14, false)]
@@ -788,13 +788,13 @@ public class ImpTests
     [InlineData(35, false)]
     [InlineData(36, false)]
     [InlineData(37, false)]
-    [InlineData(39, false)]
     [InlineData(40, false)]
     [InlineData(41, false)]
     [InlineData(42, false)]
     [InlineData(23, true)]
     [InlineData(24, true)]
     [InlineData(38, true)]
+    [InlineData(39, true)]
     [InlineData(51, true)]
     [InlineData(52, true)]
     public void LeavingTheWorkGivesUpThePlaceAtTheWall(int state, bool keeps)
