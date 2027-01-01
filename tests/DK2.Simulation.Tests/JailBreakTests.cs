@@ -349,4 +349,60 @@ public sealed class JailBreakTests
         sim2.Tick();
         Assert.NotEqual(JailBreakRules.BreakingOutState, plain.Dk2StateId);
     }
+
+    /// <summary>Q1719: <c>0x004739E0</c> zeroes <c>DroppedToDoJobId</c> (creature <c>+0x2BC</c>) on the walk
+    /// out. The door-step arm <c>0x00473B38</c>-<c>0x00473B5D</c> stores the zero when
+    /// <c>0x00471890</c> accepted the step onto the door; the ordinary approach to the tile south of the
+    /// door (<c>0x00473B6D</c>-<c>0x00473C2D</c>) stores nothing. The refused-step and no-door arms are not
+    /// covered here: no supported fixture was found that reaches them, and whether a refused route input
+    /// can arise at all (dynamic blockers, cached origins) remains qualified. They are recorded in the
+    /// handoff, not fixtured.</summary>
+    [Fact]
+    public void WalkingOutOfTheDoorClearsTheDroppedJob_AndTheApproachLegKeepsIt()
+    {
+        (GameDatabase db, WorldState world) = World();
+        CreatureState comrade = Prisoner(db, world, Hero, Cell);
+        comrade.DroppedToDoJob = JobType.Research;
+        CreatureState stranger = Prisoner(db, world, Rival, new TilePos(7, 5));
+        stranger.DroppedToDoJob = JobType.Train;
+        (GameSimulation sim, ListEventSink sink) = Simulation(db, world);
+        CreatureState hero = Rescuer(db, world);
+        sim.Tick();
+        StepOnto(hero, Rim);
+
+        bool sawOrdinarySouthLeg = false;
+        bool crossedTheDoor = false;
+        for (int i = 0; i < 300 && PrisonRules.IsImprisoned(comrade); i++)
+        {
+            sim.Tick();
+            // The first escape run from the cell floor walks to a random point of the tile south of the
+            // door (0x00473C10/0x00473C2D): the leg is reached when the route aims at (5, 3) from the floor.
+            if (!sawOrdinarySouthLeg
+                && JailBreakRules.IsEscaping(comrade)
+                && comrade.Tile == Cell
+                && comrade.Body.PathTargetPos.X >> 16 == Door.X
+                && comrade.Body.PathTargetPos.Y >> 16 == Door.Y + 1
+                && comrade.Body.PathTotalCount != 0)
+            {
+                sawOrdinarySouthLeg = true;
+                // The approach stores nothing (0x00473B6D-0x00473C2D): the job is still there mid-leg.
+                Assert.Equal(JobType.Research, comrade.DroppedToDoJob);
+            }
+
+            crossedTheDoor |= comrade.Tile == Door;
+        }
+
+        Assert.True(sawOrdinarySouthLeg, "the ordinary approach to the south tile was never reached");
+        Assert.True(crossedTheDoor, "the comrade did not step onto the door tile");
+        Assert.False(PrisonRules.IsImprisoned(comrade));
+        Assert.Contains(sink.Events, e => e.Kind == "prisoner_freed" && e.Detail.StartsWith($"creature={comrade.Id} ", StringComparison.Ordinal)
+            && e.Detail.Contains("reason=walked_out"));
+        // 0x00473B38 accepted the step (0x00473B3D), the door opened, and 0x00473B5D zeroed +0x2BC.
+        byte door = world.TileAtIndex(Prison(db, world).TileIndices[0]).PrisonDoor;
+        Assert.Equal(JailBreakRules.Activated | JailBreakRules.Open | JailBreakRules.Broken, door);
+        Assert.Equal(JobType.None, comrade.DroppedToDoJob);
+        // A captive the release does not take keeps its job (independent control in the same fixture).
+        Assert.True(PrisonRules.IsImprisoned(stranger));
+        Assert.Equal(JobType.Train, stranger.DroppedToDoJob);
+    }
 }

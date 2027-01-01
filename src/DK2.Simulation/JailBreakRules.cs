@@ -534,6 +534,8 @@ public static class JailBreakRules
                 OpenOrShut(context, system, room);
             }
 
+            // 0x00473B5D: the accepted step onto the door forgets the dropped job (Q1719).
+            prisoner.DroppedToDoJob = JobType.None;
             return;
         }
 
