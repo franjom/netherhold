@@ -91,6 +91,51 @@ public class WorkshopStateTests
         Assert.NotEqual(0, (ushort)it.StateTargetX);
     }
 
+    /// <summary>A maker that already stands on its machine's tile, but away from the stand point, still walks to the point
+    /// (<c>0x0047040C</c>): at work it is as far from the machine as the two footprints, not further each time.</summary>
+    [Fact]
+    public void AMakerAlreadyOnTheMachinesTileStepsToTheStandPoint()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        CreatureState it = Maker(db, world, new TilePos(3, 3));
+        GameSimulation sim = Simulation(db, world);
+        for (int i = 0; i < 400 && it.Dk2StateId != WorkshopStep.WorkingState; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(WorkshopStep.WorkingState, it.Dk2StateId);
+        ObjectState machine = world.Objects.First(o => WorkshopStep.IsMachine(o.ObjectTypeId)
+            && world.TilePosition(o.TileIndex) == new TilePos(it.StateTargetX >> 12, it.StateTargetY >> 12));
+        int reach = ((ushort)db.ObjectById(machine.ObjectTypeId)!.Width.Raw >> 1)
+            + ((ushort)db.CreatureById(it.CreatureTypeId).FootprintRadius.Raw >> 1);
+        TilePos tile = it.Tile;
+        (int cornerX, int cornerY) = (it.StateTargetX < CreatureState.CentreOf(tile.X) ? 0xE00 : 0x200,
+            it.StateTargetY < CreatureState.CentreOf(tile.Y) ? 0xE00 : 0x200);
+        (int X, int Y) target = (it.StateTargetX, it.StateTargetY);
+        StatePlacement.Place(it, WorkshopStep.ChoosingState);
+        it.MachineMode = 0;   // as the job's enter hook leaves it, so the maker gets its own machine again
+        it.PosX = (tile.X << 12) + cornerX;
+        it.PosY = (tile.Y << 12) + cornerY;
+        Assert.Equal(tile, it.Tile);
+        double before = Distance(it);
+        for (int i = 0; i < 400 && it.Dk2StateId != WorkshopStep.WorkingState; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(WorkshopStep.WorkingState, it.Dk2StateId);
+        Assert.Equal(target, (it.StateTargetX, it.StateTargetY));
+        Assert.True(before > reach + 0x200, $"set up {before}, reach {reach}");
+        Assert.InRange(Distance(it), reach - 0x100, reach + 0x100);
+
+        static double Distance(CreatureState c)
+        {
+            return Math.Sqrt(Math.Pow(c.StateTargetX - c.PosX, 2) + Math.Pow(c.StateTargetY - c.PosY, 2));
+        }
+    }
+
     [Fact]
     public void TheFinderGivesTheMachineAnotherWorksAtAsASpotBesideIt()
     {

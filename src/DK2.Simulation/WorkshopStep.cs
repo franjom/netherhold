@@ -431,7 +431,8 @@ public static class WorkshopStep
 
     private static bool Walk(SimulationContext context, string system, CreatureState creature, int x, int y, int resume)
     {
-        if (!context.Navigation.TryRouteTo(creature, x, y, MoveOptions.Loose))
+        // The walk at 0x0047040C (0x00471890) has no "already on the tile" shortcut: a maker back at its own machine walks to the same stand point.
+        if (!context.Navigation.TryRouteToStance(creature, x, y, MoveOptions.Loose))
         {
             return false;
         }
