@@ -107,8 +107,8 @@ The tally lives in the room's dword `+0x49`, which the room dumper names
 All of the above is STRONGLY INFERRED (instruction level) except where a line says
 otherwise. Built as ADR-0370 (`GraveyardRules`): the gate's capacity is the room's floor slots
 (`Room_ComputeTotalCapacity` `0x004E3ED0`, type 14), the Vampire rises at the room's crypt, or on a
-random tile when it has none (Q579, below), and effect 0x138, state 198 and message 72 are not
-modelled.
+random tile when it has none (Q579, below). Effect 0x138, state 198 (action 43, once) and message 72
+follow, in that order (version 700, Q1085, Q1086).
 A corpse needs a place too: `Room_AddCorpse` (`0x004E6490`) sets it on a free floor slot and adds
 to `+0x6B`, and its destruction there buries it (`0x004B1070`). The destruction is the corpse's
 lifetime running out: `DeadBodyDiesAfterSeconds` x 4 turns from its death, counted down on the

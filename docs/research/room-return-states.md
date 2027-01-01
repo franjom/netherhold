@@ -9,7 +9,7 @@ systems: [creatures]
   hand, a raw scan of `.text` for every immediate equal to the id, the `+0xDF` stores
   (`travel-states.md` §2.4) and the room table's `+0x19`/`+0x1D` (`portals-room-handler-table.md`).
 - **Built:** ADR-0402 (60, 62, 70, 154). **Unreachable:** 0, 2, 61, 72, 73, 74, 207, 208, 212, 213,
-  215, 245, 258, 262, and the thirteen of §8. **To build:** 158 (Q571) and the five of §8.
+  215, 245, 258, 262, and the thirteen of §8. **To build:** 158 (Q571) and the two of §8 (209, 266).
 - The dispatcher skips the handler of state 0 (`0x00477282`) and sets 1 when a handler returns 0
   (`0x004772B4`–`0x004772B7`).
 
@@ -187,12 +187,12 @@ settle it: Q573.
 `0x00462058` and `0x004565F4` push `0xFD` and `0x10A` as source line numbers for the random generator,
 not as states. Not covered: a state id computed at run time or restored from a save.
 
+States 198 (`0x004DD979`, a new Vampire rising, [0045A200](functions/0045A200.md)), 243 and 244 (`0x004898AB`, off the lava,
+[004819E0](functions/004819E0.md)) were on the list below and are built (version 700).
+
 **Entered in DK2, not built in ours:**
 
 | state | entry | what it does | question |
 |---|---|---|---|
-| 198 | `0x004DD979`, a Graveyard's new Vampire | action 43, holding the Vampire until it ends | Q1085 |
 | 209 | `0x004A48D6`, Stun Imps | sound 199, action 52, then 255 | Q1308 |
-| 243 | `0x004898AB`, standing on lava without `CanWalkOnLava`, `+0x3E6` bits 21 and 29 clear | spirals out to the first tile that is neither lava nor solid and walks there, resuming 244 | Q1963 |
-| 244 | `0x00481C50`, that walk's end | still on lava: 243 again; else clears bit 29 and idles | Q1963 |
 | 266 | `0x0046175F`, `0x00461776`, a hero's withdrawal to a gate | recuperates until at full health | Q372 |

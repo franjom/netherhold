@@ -46,7 +46,7 @@ observations are the PR authors' own. OpenKeeper is facts only (ADR-0003).
 | [#1943](https://github.com/tonihele/OpenKeeper/pull/1943) | Possession cast on a prisoner did nothing and took no mana in the real game. | Q1139 |
 | [#1949](https://github.com/tonihele/OpenKeeper/pull/1949) | A room keeps its first wall alignment; 337 rooms on 12 levels agreed with DK2. | Q1374 |
 | [#1950](https://github.com/tonihele/OpenKeeper/pull/1950) | A keeper's own creature dropped in its Prison was a prisoner within 3 ticks, 6 of 6, in the real game. | Q952 |
-| [#1957](https://github.com/tonihele/OpenKeeper/pull/1957) | The rising Vampire's effect 312. The Skeleton's effect 324 is built. | Q1085, Q1086 |
+| [#1957](https://github.com/tonihele/OpenKeeper/pull/1957) | The rising Vampire's effect 312 (built, version 700) and the Skeleton's effect 324 (built). | Q1085, Q1086 |
 | [#1971](https://github.com/tonihele/OpenKeeper/pull/1971) | The Call to Arms banner's effect 38. | Q1002 |
 | [#1976](https://github.com/tonihele/OpenKeeper/pull/1976) | Trap idle effects and delays from the level data: Freeze 110 every 2 s, Lightning 5 every 20 s, Fireburst 264 every 30 s, Gas 115 every 40 s. Not checked in our files. | Q1046 |
 
