@@ -433,6 +433,12 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             return;
         }
 
+        // 0x0048833E: common death bookkeeping walks the victim's attacker slots at the removal.
+        // A body keeping its attackers until they find the corpse is our bounded adapter
+        // behavior (VictoryRules.TargetDied), not a native fact, so the native walk runs here
+        // on the outright removal (Q1654). It sets no state; the attacker's next fight step
+        // seeks a replacement and celebrates only if it finds none.
+        Combat.CombatRules.ReleaseAttackersAtDeath(context.World, state);
         Remove(context, system, state);
     }
 

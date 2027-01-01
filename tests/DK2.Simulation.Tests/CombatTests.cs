@@ -154,6 +154,124 @@ public class CombatTests
         Assert.NotEqual(CombatRules.AttackMode.Victorious, demon.AttackType);
     }
 
+    // Q1654: the death bookkeeping (0x0048833E -> 0x00487C00 -> 0x0045E4A0) walks the victim's
+    // attacker slots at the removal and marks each attacker whose target word names it, so the
+    // attacker of a creature that leaves no body still takes the victory arm. Ours removed the
+    // victim first and let the attacker drop the stale target with no nibble.
+    [Fact]
+    public void ARegisteredAttackerOfABodilessVictimCelebratesWhenNoReplacementExists()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
+        CreatureState imp = Touching(db, world, Dk2TerrainFixture.ImpCreatureId, Rival, demon);
+        SeedFight(db, demon, imp);
+
+        // Registered and targeting before the shot: the nibble is owed to this one attacker.
+        Assert.Equal(imp.Id, demon.FightTargetId);
+        Assert.Contains(demon.Id, imp.EngagedMelee);
+
+        // The Sentry's cannon ball: a contact-damage hit, the fixture's own 250 word.
+        ShotDef shotDef = db.Shots[Dk2TerrainFixture.CannonBallShotId];
+        Assert.Equal(ShotRules.ContactDamageType, shotDef.DamageType);
+        ShotState shot = world.SpawnShot(Dk2TerrainFixture.CannonBallShotId, Keeper, imp.PosX, imp.PosY);
+        shot.Data1 = 250;
+        var sim = new GameSimulation(db, world, 1,
+            [new CombatSystem(), new ShotHitProbe(shot, shotDef, imp), new CollapseSystem(), new CreatureHealthSystem()]);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Tick(InputFrame.Empty);
+
+        Assert.Contains(sink.Events, e => e.Kind == "shot_hit" && e.Detail.Contains("target=" + imp.Id));
+        Assert.True(imp.Health <= 0, $"imp health {imp.Health}");
+        Assert.Null(world.CreatureById(imp.Id)); // the Imp leaves no body and is removed
+        Assert.Equal(CombatRules.AttackMode.Victorious, demon.AttackType);
+        Assert.Equal(CombatRules.NoTarget, demon.FightTargetId);
+        Assert.Equal(FightTargetKind.None, demon.FightTargetKind);
+
+        // The later fight step seeks a replacement first and finds none: the victory arm.
+        sim.Run(1);
+        Assert.Equal(CreatureActivity.Celebrating, demon.Activity);
+        Assert.Contains(sink.Events, e => e.Kind == "celebrates" && e.Detail.Contains("creature=" + demon.Id));
+        sim.Run(VictoryRules.PauseTicks(db, demon));
+        Assert.Equal(CreatureActivity.Idle, demon.Activity);
+    }
+
+    // Q1654: the per-attacker step (0x0045E4A0) marks only an engagement whose target word names
+    // the victim; a nearby creature with no engagement gets nothing.
+    [Fact]
+    public void ANearbyAllyWithoutAnEngagementGetsNoVictoryWhenTheBodilessVictimDies()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState imp = Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Rival, 5, 5);
+        CreatureState ally = Touching(db, world, Dk2TerrainFixture.BileDemonCreatureId, Rival, imp);
+        ShotDef shotDef = db.Shots[Dk2TerrainFixture.CannonBallShotId];
+        ShotState shot = world.SpawnShot(Dk2TerrainFixture.CannonBallShotId, Keeper, imp.PosX, imp.PosY);
+        shot.Data1 = 250;
+        var sim = new GameSimulation(db, world, 1,
+            [new ShotHitProbe(shot, shotDef, imp), new CollapseSystem(), new CreatureHealthSystem()]);
+
+        sim.Tick(InputFrame.Empty);
+
+        Assert.Null(world.CreatureById(imp.Id));
+        Assert.NotEqual(CombatRules.AttackMode.Victorious, ally.AttackType);
+        Assert.Equal(CombatRules.NoTarget, ally.FightTargetId);
+        Assert.Equal(FightTargetKind.None, ally.FightTargetKind);
+    }
+
+    // Q1654: a registered attacker whose target word names someone else keeps its target and gets
+    // no nibble when the other victim is removed.
+    [Fact]
+    public void ARegisteredAttackerTargetingAnotherVictimKeepsItsTargetWhenTheBodilessVictimDies()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState imp = Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Rival, 5, 5);
+        CreatureState goblin = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Keeper, 8, 8);
+        CreatureState demon = Touching(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, goblin);
+        SeedFight(db, demon, goblin);
+        Assert.True(CombatRules.Register(imp, demon.Id, ranged: false));
+        ShotDef shotDef = db.Shots[Dk2TerrainFixture.CannonBallShotId];
+        ShotState shot = world.SpawnShot(Dk2TerrainFixture.CannonBallShotId, Keeper, imp.PosX, imp.PosY);
+        shot.Data1 = 250;
+        var sim = new GameSimulation(db, world, 1,
+            [new CombatSystem(), new ShotHitProbe(shot, shotDef, imp), new CollapseSystem(), new CreatureHealthSystem()]);
+
+        sim.Tick(InputFrame.Empty);
+
+        Assert.Null(world.CreatureById(imp.Id));
+        Assert.Equal(goblin.Id, demon.FightTargetId);
+        Assert.Equal(CombatRules.AttackMode.MeleeAtCreature, demon.AttackType);
+        Assert.Equal(CreatureActivity.Fighting, demon.Activity);
+    }
+
+    // Q1654: with a replacement enemy in reach the marked attacker seeks it on its next step; the
+    // victim search comes before the victory arm, so nothing is celebrated (0x0045F1C1).
+    [Fact]
+    public void ARegisteredAttackerSeeksAReplacementVictimWithoutCelebrating()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState imp = Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Rival, 5, 5);
+        CreatureState goblin = Touching(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, imp);
+        CreatureState demon = Touching(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, imp);
+        SeedFight(db, demon, imp);
+        ShotDef shotDef = db.Shots[Dk2TerrainFixture.CannonBallShotId];
+        ShotState shot = world.SpawnShot(Dk2TerrainFixture.CannonBallShotId, Keeper, imp.PosX, imp.PosY);
+        shot.Data1 = 250;
+        var sim = new GameSimulation(db, world, 1,
+            [new CombatSystem(), new ShotHitProbe(shot, shotDef, imp), new CollapseSystem(), new CreatureHealthSystem()]);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Tick(InputFrame.Empty);
+
+        Assert.Null(world.CreatureById(imp.Id));
+        Assert.Equal(CombatRules.AttackMode.Victorious, demon.AttackType);
+        sim.Run(1);
+        Assert.Equal(goblin.Id, demon.FightTargetId);
+        Assert.NotEqual(CreatureActivity.Celebrating, demon.Activity);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "celebrates" && e.Detail.Contains("creature=" + demon.Id));
+    }
+
     // Level 5 seed 1, turn 1721: the Wizard collapsed on 1720; the Warlock whose cast had ended is idle
     // on 1721, the three still casting clear the target on 1721 and are idle on 1722 (step 5, then 7).
     [Theory]
@@ -578,6 +696,38 @@ public class CombatTests
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>Runs the shot's own contact-damage step (0x004AC420) on its target until the target
+    /// is down, as the shot pipeline does on contact; the flight and the collision stay out of scope.</summary>
+    private sealed class ShotHitProbe : ISimulationSystem
+    {
+        private readonly ShotState _shot;
+        private readonly ShotDef _definition;
+        private readonly CreatureState _target;
+
+        public ShotHitProbe(ShotState shot, ShotDef definition, CreatureState target)
+        {
+            _shot = shot;
+            _definition = definition;
+            _target = target;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "shot_hit";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            for (int i = 0; i < 10 && !CreatureDeathRules.IsDown(_target); i++)
+            {
+                ShotRules.ContactDamage(context, _shot, _definition, _target);
+            }
+        }
+    }
 
     private static void SeedFight(GameDatabase db, CreatureState attacker, CreatureState target)
     {

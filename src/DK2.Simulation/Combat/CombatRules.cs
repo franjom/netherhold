@@ -516,13 +516,7 @@ public static class CombatRules
 
         bool dead = creature.Health <= 0 && !CreatureDeathRules.HasDyingState(
             world, hooks.Database, hooks.Database.CreatureById(creature.CreatureTypeId), creature);
-        for (int i = 0; i < Slots; i++)
-        {
-            ReleaseAttacker(world, creature, creature.EngagedRanged[i], dead);
-            creature.EngagedRanged[i] = NoTarget;
-            ReleaseAttacker(world, creature, creature.EngagedMelee[i], dead);
-            creature.EngagedMelee[i] = NoTarget;
-        }
+        WalkRelease(world, creature, dead, creature.EngagedRanged, creature.EngagedMelee);
     }
 
     /// <summary>One attacker of <paramref name="me"/>: DK2 clears only its engagement word and keeps
@@ -556,6 +550,36 @@ public static class CombatRules
         // 0x0048F3F0's own unlink finds the engagement gone; ours would also wipe the nibble.
         attacker.AttackingId = NoTarget;
         attacker.AttackAbnormalTargets = false;
+    }
+
+    /// <summary>The shared per-pair traversal of a creature's sixteen attacker slots: at each index
+    /// the attacker registered in <paramref name="first"/> is released and the slot cleared, then
+    /// the same for <paramref name="second"/>. <paramref name="victory"/> is the death walk's
+    /// outright-death nibble condition; the fight-leave routine keeps its own dead computation and
+    /// order (its spell slots first).</summary>
+    private static void WalkRelease(WorldState world, CreatureState victim, bool victory, int[] first, int[] second)
+    {
+        for (int i = 0; i < Slots; i++)
+        {
+            ReleaseAttacker(world, victim, first[i], victory);
+            first[i] = NoTarget;
+            ReleaseAttacker(world, victim, second[i], victory);
+            second[i] = NoTarget;
+        }
+    }
+
+    /// <summary>The death bookkeeping's attacker walk (0x00487C00, Q1654) in its native per-pair
+    /// order: melee <c>+0x514</c> before spell <c>+0x504</c> at each index (0x00487C13/0x0045E4A0/
+    /// 0x00487C32, then 0x00487C36). A victim that is removed without leaving a body lets go of
+    /// every attacker it had registered, giving each one whose target word names it the victory
+    /// nibble (only on an outright death) and a cleared target; the walk sets no state, so the mark
+    /// defers to the attacker's next fight step, which seeks a replacement first and celebrates
+    /// only if it finds none. That a body keeps its attackers until they find it is our bounded
+    /// adapter behavior (VictoryRules.TargetDied), not a native fact.</summary>
+    internal static void ReleaseAttackersAtDeath(WorldState world, CreatureState victim)
+    {
+        bool dead = victim.Health <= 0;   // 0x0045E4A0: the nibble is only for an outright death
+        WalkRelease(world, victim, dead, victim.EngagedMelee, victim.EngagedRanged);
     }
 
     /// <summary><c>0x0045EF50</c>: the engagement is let go and the attacker slot on its target
