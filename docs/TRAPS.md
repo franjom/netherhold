@@ -1,7 +1,7 @@
 # Traps
 - Concord replies inherit the original message context; omit redundant `task_id`, since substituting a root parent for its child can cause an unauthorized reply.
 - `GameSimulation` without explicit systems has an empty pipeline; fixtures must name their systems and establish that the command was processed before interpreting counter/timing failures (`GameSimulation.cs:86`).
-- A red Qwen baseline automatically sends generic repair feedback; the worker must wait for an explicit supervisor test freeze before changing production.
+- SDK auto-fix feedback can bypass phase intent: verify source/docs are read-only until baseline freeze, then lock tests and unlock source only on explicit permission.
 - Generated remake fixtures cannot use `os.replace` across drives (WinError17); copy/write bytes, verify SHA-256, then retire only the owned temporary output.
 - If Concord cannot identify a Codex subagent, register its actual thread: `'{"session_id":"<CODEX_THREAD_ID>"}' | concord.cmd inbox register --provider codex --from-hook`; use the returned agent id.
 - A controller SQLite metadata-read disk I/O error can follow a passing cycle receipt and leave failed/errors[]; inspect controller.log and the receipt, then recover with official same-session resume within the existing budget. The cause is not established.
