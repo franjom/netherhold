@@ -148,13 +148,13 @@ public sealed partial class CreatureJobSystem
     private static void IdleBody(SimulationContext context, CreatureState creature)
     {
         long now = context.Tick.Value;
-        if (creature.WanderStamp != 0)
+        if (creature.StateWord != 0)
         {
             int roll = context.Rng.NextInt(100);
             if (roll >= 25 && IdleActionRules.TryBegin(context, creature,
                 roll < 75 ? IdleActionId.First : IdleActionId.Second))
             {
-                creature.WanderStamp = 0;
+                creature.StoreStateWord(0);
                 context.Emit(SystemName, "idle_action",
                     $"creature={creature.Id} action={(roll < 75 ? 43 : 44)} at=({creature.Tile.X},{creature.Tile.Y})");
                 if (creature.CreatureTypeId == BileDemonTypeId && context.Rng.NextInt(100) < BileDemonIdleShotChance
@@ -171,7 +171,7 @@ public sealed partial class CreatureJobSystem
         }
         if (CreatureStateMachine.TrySetState(context.Hooks, creature, ImpStates.Wandering))
         {
-            creature.WanderStamp = now + WanderStampTicks;
+            creature.StoreStateWord((int)(now + WanderStampTicks));
         }
         else
         {

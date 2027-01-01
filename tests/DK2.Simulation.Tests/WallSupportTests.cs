@@ -41,6 +41,11 @@ public class WallSupportTests
         TilePos position = at ?? Centre;
         sim.World.QueueWork(position.X, position.Y, TileWorkKind.AttackTile, Keeper);
         sim.Tick();
+        // What the attacker's state 20 does as it leaves (TileWorkSystem.ClearTileUnder).
+        if (sim.World.Tile(position).OwnerPlayerId != Rival)
+        {
+            WallSupportRules.ReleaseUnsupported(sim.World, Db, position);
+        }
     }
 
     [Theory]

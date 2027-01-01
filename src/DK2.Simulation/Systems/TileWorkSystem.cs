@@ -94,12 +94,6 @@ public sealed class TileWorkSystem : ISimulationSystem
                     HatcheryRules.AfterNeighbourWork(world, context.Database, order.TileIndex, context.Rng);
                 }
 
-                if (order.Kind == TileWorkKind.AttackTile && result.Outcome == TileWorkOutcome.Destroyed
-                    && (order.Strike & TileWorkStrike.ClearsWorkerTile) == 0)
-                {
-                    WallSupportRules.ReleaseUnsupported(world, context.Database,
-                        new TilePos(order.TileIndex % world.Width, order.TileIndex / world.Width));
-                }
             }
 
             // Any change of terrain ends a kind-14 task: a claim, a conversion, an attacker. A dig
@@ -253,7 +247,17 @@ public sealed class TileWorkSystem : ISimulationSystem
             return;
         }
 
-        int under = (worker.Tile.Y * world.Width) + worker.Tile.X;
+        ClearTileUnder(context, worker);
+        context.Emit(SystemName, "worker_tile_cleared", $"creature={worker.Id} tile={world.TileIndex(worker.Tile)}");
+    }
+
+    /// <summary>What ends an attack on a floor, in action 6's tail and as an Imp leaves state 20
+    /// (<c>0x00465FE3</c>-<c>0x00466044</c>): the walls round the worker's tile lose their support
+    /// (<c>0x00455030</c>), then every trap and door on that tile loses all its health.</summary>
+    internal static void ClearTileUnder(SimulationContext context, CreatureState worker)
+    {
+        WorldState world = context.World;
+        int under = world.TileIndex(worker.Tile);
         WallSupportRules.ReleaseUnsupported(world, context.Database, worker.Tile);
         foreach (TrapState trap in world.Traps)
         {
@@ -270,8 +274,6 @@ public sealed class TileWorkSystem : ISimulationSystem
                 DoorRules.Damage(context, door, -door.Health, worker.OwnerPlayerId);
             }
         }
-
-        context.Emit(SystemName, "worker_tile_cleared", $"creature={worker.Id} tile={under}");
     }
 
     /// <summary>The keeper messages tile work raises: 12 to the owner of a Solid, Ownable tile another

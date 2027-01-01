@@ -87,7 +87,9 @@ public sealed class CombatPitTransportTests
         Assert.DoesNotContain(events.Events, e => e.EffectRequest.HasValue);
         sim.Tick();
         Assert.Equal(PitTransportPhase.Sinking, loser.PitTransportPhase);
+        Assert.Equal(1, loser.StateWord);
         sim.Run(2);
+        Assert.Equal(2, loser.StateWord);
         ViewEffectRequest[] effects = [.. events.Events.Where(e => e.EffectRequest.HasValue).Select(e => e.EffectRequest!.Value)];
         Assert.Equal(2, effects.Length);
         Assert.All(effects, effect => Assert.Equal(new EffectId(0x149), effect.EffectId));
@@ -103,6 +105,7 @@ public sealed class CombatPitTransportTests
             Assert.Equal(10, loser.DyingTicks);
         }
         Assert.Equal(PitTransportPhase.None, loser.PitTransportPhase);
+        Assert.Equal(0, loser.StateWord);
         sim.Tick();
         Assert.Equal(11, loser.DyingTicks);
     }

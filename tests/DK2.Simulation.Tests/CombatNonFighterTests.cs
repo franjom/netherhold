@@ -128,6 +128,7 @@ public class CombatNonFighterTests
             Assert.True(imp.Running);
             Assert.True(imp.HasRoute);
             Assert.Equal((attacker.PosX, attacker.PosY, 54), (imp.AlarmX, imp.AlarmY, imp.AlarmDeficit));
+            Assert.Equal(attacker.PosX, imp.StateWord);
             Assert.Equal(FightTargetKind.None, imp.FightTargetKind);
             Assert.DoesNotContain(imp.Id, attacker.EngagedMelee);
         }

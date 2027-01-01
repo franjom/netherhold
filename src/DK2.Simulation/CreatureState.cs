@@ -1183,15 +1183,45 @@ public sealed partial class CreatureState
     /// <summary>A tunnelling worker's plan, state 186's controller fields (tunnelling.md §2–§5).</summary>
     public TunnelRecord Tunnel;
 
-    /// <summary>State 12's wander stamp (state <c>+0xA7</c>): set to now + 32 when 87 is entered and
-    /// tested only for non-zero, so after a trip the next rest rolls for an idle action; cleared when
-    /// one plays (imp-idle-and-wandering.md §3).</summary>
-    public long WanderStamp;
+    /// <summary>The state object's dword <c>+0xA7</c>, one word that many states use and no state change
+    /// clears (<c>0x00476D30</c> writes none of it). 3, 4, 5 and 12 store a stamp when they enter 87 and
+    /// test it only for non-zero, so whatever another state left in it makes the next idle turn roll for
+    /// an idle action (<c>0x004776C4</c>). The states' own names for it are below; the rest store through
+    /// <see cref="StoreStateWord"/> and <see cref="StoreStateWordLow"/>.</summary>
+    public int StateWord;
 
-    /// <summary>State 225's steps left (state <c>+0xA7</c>): 10 from Explore's arm, one spent per
-    /// step (<c>0x0045A3E0</c>, ADR-0674). Kept apart from <see cref="WanderStamp"/>, as every state's
-    /// use of that shared word is here; whether a state change clears it is unread.</summary>
-    public int ExploreStepsLeft;
+    /// <summary>State 225's steps left (<see cref="StateWord"/>): 10 from Explore's arm, one spent per
+    /// step (<c>0x0045A3E0</c>, ADR-0674).</summary>
+    public int ExploreStepsLeft
+    {
+        get { return StateWord; }
+        set { StoreStateWord(value); }
+    }
+
+    /// <summary>A store of all four bytes of <see cref="StateWord"/>, whose upper two are also the first
+    /// two of a room job's target point at <c>+0xA9</c>.</summary>
+    public void StoreStateWord(int value)
+    {
+        StateWord = value;
+        OverlayStateScratch(0xA7, sizeof(int), value);
+    }
+
+    /// <summary>A store of the word's first byte (sleep, sulk) or first two (a thing's id); the rest stays.</summary>
+    public void StoreStateWordLow(int size, int value)
+    {
+        int mask = (1 << (size * 8)) - 1;
+        StateWord = (StateWord & ~mask) | (value & mask);
+    }
+
+    /// <summary>A Library or Workshop chooser's store of its target point, whose first two bytes are the
+    /// upper half of <see cref="StateWord"/> (<c>0x00475C3E</c>, <c>0x00475C89</c>, <c>0x004703CB</c>,
+    /// <c>0x0047041C</c>).</summary>
+    public void StoreRoomJobTarget(int x, int y)
+    {
+        StateTargetX = x;
+        StateTargetY = y;
+        StateWord = (StateWord & 0xFFFF) | (x << 16);
+    }
 
     /// <summary>When the creature action playing now ends (DK2's running action, <c>0x00496D00</c>);
     /// used by idle actions and the captured knockdown/get-up animation clock.</summary>
@@ -1327,15 +1357,30 @@ public sealed partial class CreatureState
     public int StateTargetX;
     public int StateTargetY;
 
-    /// <summary>State 279's exit goal, native state <c>+0xA7</c>, in world Y units.</summary>
-    public int HeroPortalExitY;
-    /// <summary>State 85's remaining turns, native byte <c>+0xA7</c> (0x00482F80).</summary>
-    public byte SulkCountdownTicks;
-    /// <summary>State 85's target heading, native dword <c>+0xA9</c>, sharing the room-job point.</summary>
+    /// <summary>State 279's exit goal (<see cref="StateWord"/>), in world Y units.</summary>
+    public int HeroPortalExitY
+    {
+        get { return StateWord; }
+        set { StoreStateWord(value); }
+    }
+
+    /// <summary>State 85's remaining turns, the first byte of <see cref="StateWord"/> (0x00482F80).</summary>
+    public byte SulkCountdownTicks
+    {
+        get { return (byte)StateWord; }
+        set { StoreStateWordLow(sizeof(byte), value); }
+    }
+
+    /// <summary>State 85's target heading, native dword <c>+0xA9</c>, sharing the room-job point and
+    /// the upper half of <see cref="StateWord"/>.</summary>
     public int SulkTargetHeading
     {
         get { return StateTargetX; }
-        set { StateTargetX = value; }
+        set
+        {
+            StateTargetX = value;
+            StateWord = (StateWord & 0xFFFF) | (value << 16);
+        }
     }
 
     /// <summary>The state object's scratch is one block that each state lays out its own way, so a store
@@ -1938,8 +1983,7 @@ public sealed partial class CreatureState
         hash.Add(Tunnel.Hand);
         hash.Add(Tunnel.Digging);
         hash.Add(Tunnel.Action);
-        hash.Add(WanderStamp);
-        hash.Add(ExploreStepsLeft);
+        hash.Add(StateWord);
         hash.Add(ActionUntilTick);
         hash.Add(TrainingActionId);
         hash.Add(TrainingActionStartedTick);
@@ -1978,8 +2022,6 @@ public sealed partial class CreatureState
         hash.Add(WaitPosX);
         hash.Add(WaitPosY);
         hash.Add(StateTargetX);
-        hash.Add(HeroPortalExitY);
-        hash.Add(SulkCountdownTicks);
         hash.Add(StateTargetY);
         hash.Add(MachineMode);
         hash.Add(WatchedCreatureId);

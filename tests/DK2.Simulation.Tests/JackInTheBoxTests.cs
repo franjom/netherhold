@@ -134,6 +134,7 @@ public class JackInTheBoxTests
         Assert.True(CreatureDeathRules.IsDown(imp));
         CreatureState jack = Assert.Single(world.Creatures, c => JackInTheBoxRules.IsJack(c));
         Assert.Equal((Keeper, Rival), (jack.OwnerPlayerId, jack.HeartTargetPlayerId));
+        Assert.Equal((int)Rival, jack.StateWord);
         Assert.Equal(CreatureActivity.JackInTheBox, jack.Activity);
         Assert.Empty(world.Traps);
     }

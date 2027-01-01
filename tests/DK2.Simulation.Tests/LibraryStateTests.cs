@@ -301,11 +301,14 @@ public class LibraryStateTests
 
         HashSet<int> seen = TestWorld.WatchCreatureStates(sim, watcher, 3);
         Assert.Equal(intruder.Id, watcher.WatchedCreatureId);
+        Assert.Equal(intruder.Id, watcher.StateWord & 0xFFFF);
         Assert.True(intruder.SpeedEffectTicks > 0);
 
         seen.UnionWith(TestWorld.WatchCreatureStates(sim, watcher, 10 * SimulationTiming.TicksPerSecond));
         Assert.Contains(ResearchStep.ChoosingState, seen);
         Assert.True(watcher.Anger.Work > 0);
+        Assert.Equal((intruder.Id, (ushort)watcher.StateTargetX), (watcher.StateWord & 0xFFFF, (ushort)(watcher.StateWord >> 16)));
+        Assert.NotEqual(0, (ushort)watcher.StateTargetX);
     }
 
     [Fact]

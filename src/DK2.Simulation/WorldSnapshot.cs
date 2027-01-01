@@ -754,8 +754,7 @@ public static class WorldSnapshot
             w.Write(c.Tunnel.Hand);
             w.Write(c.Tunnel.Digging);
             w.Write(c.Tunnel.Action);
-            w.Write(c.WanderStamp);
-            w.Write(c.ExploreStepsLeft);
+            w.Write(c.StateWord);
             w.Write(c.ActionUntilTick);
             w.Write(c.TrainingActionId);
             w.Write(c.TrainingActionStartedTick);
@@ -794,8 +793,6 @@ public static class WorldSnapshot
             w.Write(c.WaitPosX);
             w.Write(c.WaitPosY);
             w.Write(c.StateTargetX);
-            w.Write(c.HeroPortalExitY);
-            w.Write(c.SulkCountdownTicks);
             w.Write(c.StateTargetY);
             w.Write(c.MachineMode);
             w.Write(c.WatchedCreatureId);
@@ -1888,8 +1885,7 @@ public static class WorldSnapshot
                     Digging = r.ReadBoolean(),
                     Action = r.ReadByte(),
                 },
-                WanderStamp = r.ReadInt64(),
-                ExploreStepsLeft = r.ReadInt32(),
+                StateWord = r.ReadInt32(),
                 ActionUntilTick = r.ReadInt64(),
                 TrainingActionId = r.ReadByte(),
                 TrainingActionStartedTick = r.ReadInt64(),
@@ -1928,8 +1924,6 @@ public static class WorldSnapshot
                 WaitPosX = r.ReadInt32(),
                 WaitPosY = r.ReadInt32(),
                 StateTargetX = r.ReadInt32(),
-                HeroPortalExitY = r.ReadInt32(),
-                SulkCountdownTicks = r.ReadByte(),
                 StateTargetY = r.ReadInt32(),
                 MachineMode = r.ReadByte(),
                 WatchedCreatureId = r.ReadInt32(),

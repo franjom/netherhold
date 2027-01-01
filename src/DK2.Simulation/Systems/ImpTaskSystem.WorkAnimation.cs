@@ -40,7 +40,7 @@ public sealed partial class ImpTaskSystem
     /// whose tile is gone sets the stop bit and stays busy until the clip completes; one that
     /// already struck is not called again, so its action ends at the wrap. No action running
     /// ends at once.</summary>
-    private static bool WorkActionEnded(SimulationContext context, CreatureState creature, CreatureDef definition)
+    private bool WorkActionEnded(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         if (ReinforcementActionRules.UsesClock(creature, definition))
         {
@@ -68,11 +68,11 @@ public sealed partial class ImpTaskSystem
             {
                 creature.ActionAnimationFlags |= ActionAnimationFlags.Stop;
             }
-            // A standing wall whose job is gone: DK2's handler, which ignores the job, strikes once
-            // more and returns done. Ours does not strike work it no longer holds.
+            // A standing wall whose job is gone, its mark taken off: the handler asks only for the tile
+            // (0x00496E37, 0x004971D0), so the begun action still strikes once.
             else
             {
-                creature.ActionHandlerDone = true;
+                Strike(context, creature);
             }
         }
         return (creature.ActionAnimationFlags & ActionAnimationFlags.Stop) != 0

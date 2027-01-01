@@ -67,6 +67,7 @@ public static class DyingStateRules
             {
                 creature.PosZ = -FloorHeightRules.Ordinary;
                 creature.PitTransportPhase = PitTransportPhase.Rising;
+                creature.StoreStateWord(2);   // 0x00459A6A
                 if (FloorPit(context, creature) is { } pit
                     && RoomWalkRules.RoomPoint(context.World, context.Database, pit, context.Rng) is int tile)
                 {
@@ -87,6 +88,7 @@ public static class DyingStateRules
             {
                 creature.PosZ = 0;
                 creature.PitTransportPhase = PitTransportPhase.None;
+                creature.StoreStateWord(0);   // 0x00459B64
             }
             return true;
         }
@@ -98,6 +100,7 @@ public static class DyingStateRules
         creature.PitTransportFloorHeight = new Fp32(FloorHeightRules.At(
             context.World, context.Database, creature.PosX, creature.PosY));
         creature.PitTransportPhase = PitTransportPhase.Sinking;
+        creature.StoreStateWord(1);   // 0x00459BA8
         RequestEffect(context, creature);
         return true;
     }

@@ -142,7 +142,7 @@ public static class WorkshopStep
 
         if (Walk(context, system, creature, x, y, AtTheMachineState))
         {
-            (creature.StateTargetX, creature.StateTargetY) = (mx, my);
+            creature.StoreRoomJobTarget(mx, my);
         }
 
         return true;

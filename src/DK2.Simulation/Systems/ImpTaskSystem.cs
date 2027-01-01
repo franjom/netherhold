@@ -533,8 +533,8 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
 
     /// <summary>An attacked floor tile that has gone neutral is claimed by its attacker under the
     /// same task: enemy floor is DK2's kind-3 task with subkind 2, and state 20 (<c>0x00465F20</c>)
-    /// sets the subkind to 0 and goes to 15, not to 10, so there is no second choice and no second
-    /// chance to be robbed of it (imp-claim-path.md §8).</summary>
+    /// clears the tile it stands on, sets the subkind to 0 and goes to 15, not to 10, so there is no second
+    /// choice and no second chance to be robbed of it (imp-claim-path.md §8).</summary>
     private static bool TryClaimWhatWasAttacked(SimulationContext context, CreatureState creature)
     {
         if (creature.TargetWork != TileWorkKind.AttackTile
@@ -544,6 +544,12 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
         }
 
         ref TileState tile = ref context.World.TileAtIndex(creature.TargetTileIndex);
+        if (tile.OwnerPlayerId == creature.OwnerPlayerId)
+        {
+            return false;   // another Imp claimed it: the task is gone, and 20 goes to 10 at once (0x00465F6B)
+        }
+
+        TileWorkSystem.ClearTileUnder(context, creature);
         if (!TileWorkRules.Applies(context.Database, tile, TileWorkKind.Claim, creature.OwnerPlayerId))
         {
             return false;

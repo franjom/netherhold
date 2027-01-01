@@ -191,6 +191,7 @@ public static class TunnelRules
             StandX = creature.PosX, StandY = creature.PosY,
             Resume = resume,
         };
+        creature.StoreStateWord(creature.PosX);   // the stand point, 0x00485B17, 0x00485BD8
         context.Emit(system, "tunnel_started",
             $"creature={creature.Id} at=({creature.Tile.X},{creature.Tile.Y}) target=({tileX},{tileY}) resume={resume}");
         return true;
@@ -202,7 +203,7 @@ public static class TunnelRules
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
         // A slot-5 clip with no dig running is stale: an update with no action puts the standing or
         // walking clip on (0x0048BE50), so the next swing installs slot 5 afresh.
-        if (!creature.Tunnel.Digging)
+        if (!creature.Tunnel.Digging && !ReferenceEquals(context.TunnelSwingEnded, creature))
         {
             ClearDigClip(creature);
         }
@@ -216,6 +217,26 @@ public static class TunnelRules
         return result;
     }
 
+    /// <summary>The action runner's poll (<c>0x00489A68</c>), before the fight scan and the state's handler and
+    /// whatever state the creature is in: a begun swing lands although its digger has been called away.</summary>
+    internal static void PollAction(SimulationContext context, CreatureState creature)
+    {
+        if (!creature.Tunnel.Digging || !context.ClaimActionsPolledThisTick.Add(creature)
+            || !PollDig(context, creature, context.Database.CreatureById(creature.CreatureTypeId)))
+        {
+            return;
+        }
+
+        if (creature.Dk2StateId == TunnellingState)
+        {
+            context.TunnelSwingEnded = creature;
+        }
+        else
+        {
+            ClearDigClip(creature);
+        }
+    }
+
     private static void ClearDigClip(CreatureState creature)
     {
         if (creature.ActionArtSlot == DigArtSlot)
@@ -227,8 +248,8 @@ public static class TunnelRules
     private static bool TunnelStep(SimulationContext context, string system, CreatureState creature, CreatureDef definition)
     {
         ref TunnelRecord t = ref creature.Tunnel;
-        // 0x00485C10 waits while an action runs (0x00496D00); the runner polls it first.
-        if (t.Digging && !PollDig(context, creature, definition))
+        // 0x00485C10 waits while an action runs (0x00496D00); PollAction has polled it.
+        if (t.Digging)
         {
             return true;
         }
@@ -330,6 +351,7 @@ public static class TunnelRules
         }
 
         creature.ActionHandlerDone = false;
+        context.ClaimActionsPolledThisTick.Add(creature);   // the first poll is the next turn's
         creature.Tunnel.Digging = true;
         creature.Tunnel.Action = (byte)(kind == TileWorkKind.MineGold ? CreatureActionTable.Mine : CreatureActionTable.Dig);
         ActionAnimationClock.Advance(creature, definition);
@@ -651,6 +673,7 @@ public static class TunnelRules
 
             t.StandX = Centre(x);
             t.StandY = Centre(y);
+            creature.StoreStateWord(t.StandX);   // 0x00486725, 0x004867B2, 0x00486836, 0x004868A1
             return true;
         }
         return false;

@@ -478,6 +478,10 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
         if (creature.Dk2StateId == LairRules.SleepingState)
         {
             creature.LastSleptTick = context.Tick;
+            if (creature.SleepTicks == 0)
+            {
+                creature.StoreStateWordLow(sizeof(byte), SnoreIntervalTicks - 1);   // 0x0046FB0D
+            }
         }
         creature.SleepTicks++;
 
@@ -518,7 +522,9 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             return;
         }
 
-        if (creature.SleepTicks % SnoreIntervalTicks != 0)
+        int turn = creature.SleepTicks % SnoreIntervalTicks;
+        creature.StoreStateWordLow(sizeof(byte), SnoreIntervalTicks - 1 - turn);   // 0x0046FDFF, 0x0046FE44
+        if (turn != 0)
         {
             return;
         }

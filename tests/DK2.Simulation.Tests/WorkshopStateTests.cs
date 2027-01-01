@@ -87,6 +87,8 @@ public class WorkshopStateTests
 
         Assert.Superset(new HashSet<int> { WorkshopStep.ChoosingState, WorkshopStep.AtTheMachineState, WorkshopStep.WorkingState }, seen);
         Assert.Equal(JobType.Manufacture, it.CurrentJob);
+        Assert.Equal((ushort)it.StateTargetX, (ushort)(it.StateWord >> 16));
+        Assert.NotEqual(0, (ushort)it.StateTargetX);
     }
 
     [Fact]

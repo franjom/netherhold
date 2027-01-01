@@ -1023,6 +1023,7 @@ public static class FearRules
         me.CurrentJob = JobType.None;
         me.JobTileIndex = -1;
         me.AlarmX = threatX;
+        me.StoreStateWord(threatX);   // 0x00475457
         me.AlarmY = threatY;
         me.AlarmDeficit = deficit;
         me.AlarmRoomTile = nearest.TileIndices[0];

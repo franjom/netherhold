@@ -137,14 +137,14 @@ public sealed partial class ImpTaskSystem
 
             return;
         }
-        if (creature.WanderStamp != 0)
+        if (creature.StateWord != 0)
         {
             int roll = context.Rng.NextInt(100);
             byte art = roll < 75 ? IdleAction43Art : IdleAction44Art;
             // 0x004966C0: the resolved record's present bit; the action names the unresolved slot.
             if (roll >= 25 && AnimationTimingRules.ResolvesPresent(definition, art))
             {
-                creature.WanderStamp = 0;
+                creature.StoreStateWord(0);
                 ActionAnimationClock.BeginCounted(creature, definition,
                     (byte)AnimationTimingRules.ResolveArtSlot(definition, art), ActionAnimationClock.SinglePlay, context.Rng);
                 context.Emit(SystemName, "idle_action",
@@ -154,7 +154,7 @@ public sealed partial class ImpTaskSystem
         }
         if (CreatureStateMachine.TrySetState(context.Hooks, creature, ImpStates.Wandering))
         {
-            creature.WanderStamp = now + 32;
+            creature.StoreStateWord((int)(now + 32));
         }
     }
 

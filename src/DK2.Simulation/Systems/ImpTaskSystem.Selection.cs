@@ -222,7 +222,7 @@ public sealed partial class ImpTaskSystem
                     return true;
                 }
 
-                if (handsFree && CanFetchFrom(context, tile, player, creature.Id)
+                if (handsFree && CanFetchFrom(context, tile, player)
                     && Reaches(grid, creature, tile)
                     && CommitFetch(context, creature, tile))
                 {
@@ -315,7 +315,7 @@ public sealed partial class ImpTaskSystem
                 continue;
             }
 
-            if (!CanFetchFrom(context, tile, player, creature.Id))
+            if (!CanFetchFrom(context, tile, player))
             {
                 continue;
             }
@@ -390,7 +390,7 @@ public sealed partial class ImpTaskSystem
                 return true;
             }
 
-            if (handsFree && CanFetchFrom(context, tile, player, creature.Id)
+            if (handsFree && CanFetchFrom(context, tile, player)
                 && Reaches(grid, creature, tile)
                 && CommitFetch(context, creature, tile))
             {

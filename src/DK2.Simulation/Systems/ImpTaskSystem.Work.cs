@@ -212,11 +212,7 @@ public sealed partial class ImpTaskSystem
             return;
         }
 
-        context.World.QueueWork(new TileWorkOrder(
-            creature.TargetTileIndex, creature.TargetWork, creature.OwnerPlayerId, creature.Id,
-            Strike: TileWorkRules.DigStrikeOf(creature)));
-        // The dig and mining handlers return done after their strike (0x00496E00, 0x004971D0).
-        creature.ActionHandlerDone = true;
+        Strike(context, creature);
         creature.TimerTicks = WorkCadence.AfterApplication(
             creature.TargetWork, context.Tick.Value, creature.StateEnteredTick);
 
@@ -225,7 +221,6 @@ public sealed partial class ImpTaskSystem
             return;
         }
 
-        _tileWork.Execute(context);
         // Native action work precedes the state/hands check. An exhausted seam
         // keeps the work state this turn; its remaining action lifetime is separate.
         if (!JobStillStands(context, creature))
@@ -236,6 +231,20 @@ public sealed partial class ImpTaskSystem
         if (!PlaysWorkLoop(creature, definition))
         {
             TryLeaveTheSeam(context, creature, definition);
+        }
+    }
+
+    /// <summary>The dig and mining handlers' strike (<c>0x00496E00</c>, <c>0x004971D0</c>), which returns done.
+    /// A miner's lands at once, as its state looks at its hands next.</summary>
+    private void Strike(SimulationContext context, CreatureState creature)
+    {
+        context.World.QueueWork(new TileWorkOrder(
+            creature.TargetTileIndex, creature.TargetWork, creature.OwnerPlayerId, creature.Id,
+            Strike: TileWorkRules.DigStrikeOf(creature)));
+        creature.ActionHandlerDone = true;
+        if (creature.TargetWork == TileWorkKind.MineGold)
+        {
+            _tileWork.Execute(context);
         }
     }
 

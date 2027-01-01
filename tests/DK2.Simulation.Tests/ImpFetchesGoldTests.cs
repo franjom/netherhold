@@ -557,7 +557,7 @@ public class ImpFetchesGoldTests
 
     /// <summary>
     /// State 27 takes only the piles strictly within a third of a tile of the imp
-    /// (<c>0x00466850</c>), and the walk goes to the first pile's point, so a pile in the
+    /// (<c>0x00466850</c>), and the walk goes to the newest pile's point, so a pile in the
     /// tile's far cell stays for the next fetch (ADR-0389).
     /// </summary>
     [Fact]
@@ -568,8 +568,8 @@ public class ImpFetchesGoldTests
         WallsAlreadyReinforced(run);
 
         int tile = Index(run.World, new TilePos(3, 1));
-        FloorGold.Drop(run.World, run.Db, tile, 300)!.Cell = 0;
         FloorGold.Drop(run.World, run.Db, tile, 200)!.Cell = 8;
+        FloorGold.Drop(run.World, run.Db, tile, 300)!.Cell = 0;   // the newest, walked to first
 
         run.Ticks(12);
 
@@ -708,8 +708,8 @@ public class ImpFetchesGoldTests
         WallsAlreadyReinforced(run);
         run.Imp.GoldHeld = 0;
         // Cells 0 and 2, row 0: out of reach in passing from the tile's centre.
-        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 0, 1300);
         ObjectState second = FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 2, 300)!;
+        FloorGold.PutDown(run.World, run.Db, Index(run.World, new TilePos(3, 2)), 0, 1300);   // the newest first
 
         run.Ticks(SimulationTiming.TicksFromSeconds(3));
 

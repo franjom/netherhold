@@ -115,6 +115,35 @@ public sealed class ImpWorkAnimationTests
         Assert.NotEqual(14, imp.Dk2StateId);
     }
 
+    // 0x00496E00 and 0x004971D0 ask only for the tile, so an action begun under a mark that is then
+    // taken off strikes the wall once, and one that has struck already does not strike again.
+    [Theory]
+    [InlineData(TileWorkKind.Dig, false, 1)]
+    [InlineData(TileWorkKind.MineGold, false, 1)]
+    [InlineData(TileWorkKind.Dig, true, 0)]
+    [InlineData(TileWorkKind.MineGold, true, 0)]
+    public void ABegunActionStrikesTheUntaggedWallOnce(TileWorkKind kind, bool struck, int strikes)
+    {
+        GameSimulation sim = Start(kind, entered: 100, new TileWorkSystem());
+        RunTo(sim, 102);
+        CreatureState imp = sim.World.Creatures[0];
+        imp.ActionHandlerDone = struck;
+        sim.World.Tile(Face).SetTaggedBy(Keeper, false);
+        int health = sim.World.Tile(Face).Health;
+        int work = imp.Dk2StateId;
+        int seen = 0;
+        for (int i = 0; i < 12; i++)
+        {
+            int before = sim.World.Tile(Face).Health;
+            sim.Tick();
+            seen += sim.World.Tile(Face).Health < before ? 1 : 0;
+        }
+
+        Assert.Equal(strikes, seen);
+        Assert.NotEqual(work, imp.Dk2StateId);
+        Assert.True(sim.World.Tile(Face).Health > 0 && sim.World.Tile(Face).Health <= health);
+    }
+
     // Not captured (review of 0x00496AA0): once this worker's handler has struck it is not called
     // again in that action, so a wall taken by another worker in the first cycle sets no stop
     // bit and the action ends at the wrap, not after the End segment.
@@ -204,7 +233,7 @@ public sealed class ImpWorkAnimationTests
         Assert.True((imp.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);
     }
 
-    private static GameSimulation Start(TileWorkKind kind, long entered)
+    private static GameSimulation Start(TileWorkKind kind, long entered, params ISimulationSystem[] after)
     {
         GameDatabase fixture = Dk2TerrainFixture.Database();
         var art = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
@@ -231,7 +260,7 @@ public sealed class ImpWorkAnimationTests
         imp.StateEnteredTick = entered;
         imp.TimerTicks = 1_000_000;
         typeof(WorldState).GetProperty(nameof(WorldState.CurrentTick))!.SetValue(world, new GameTick(entered));
-        return new GameSimulation(database, world, 99, [new ImpTaskSystem()]);
+        return new GameSimulation(database, world, 99, [new ImpTaskSystem(), .. after]);
     }
 
     private static void RunTo(GameSimulation sim, long tick)

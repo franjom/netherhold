@@ -380,6 +380,7 @@ public static class CreatureDeathRules
         creature.DyingTicks = 0;
         creature.SleepTicks = 0;
         creature.PitTransportPhase = PitTransportPhase.None;
+        creature.StoreStateWord(0);   // 0x00459623, 0x00459793
         creature.PitTransportAfter = default;
         creature.PitTransportFloorHeight = default;
         creature.TargetTileIndex = -1;

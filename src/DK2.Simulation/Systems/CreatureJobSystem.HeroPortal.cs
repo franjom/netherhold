@@ -29,7 +29,6 @@ public sealed partial class CreatureJobSystem
                 if (CreatureStateMachine.TrySetState(context.Hooks, creature, PortalRules.HeroPortalExitingState, context.Tick.Value))
                 {
                     creature.HeroPortalExitY = creature.Tile.Y * Fp32.One + Fp32.One + Fp32.One / 2;
-                    creature.OverlayStateScratch(0xA7, sizeof(int), creature.HeroPortalExitY);
                 }
                 else
                 {

@@ -1,0 +1,179 @@
+// Copyright (C) 2026 Franjo Misetic
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE in the project root for the full license text.
+
+using DK2.Core;
+using DK2.Data.Model;
+using DK2.Simulation.Systems;
+
+namespace DK2.Simulation.Tests;
+
+/// <summary>The gold handler (<c>0x0046B6D0</c>): a tile's piles are one task, which a strictly nearer Imp of
+/// the same keeper takes from its holder. One corridor in rock nobody can dig or reinforce.</summary>
+public sealed class FloorGoldTaskTests
+{
+    private const byte Keeper = 3, Rival = 4;
+    private const int Row = 6, Width = 20;
+
+    [Fact]
+    public void ANearerImpTakesTheTaskAndItsHolderChoosesAgain()
+    {
+        (GameSimulation sim, CreatureState holder) = Start(1);
+        Drop(sim, 12);
+        RunUntilFetching(sim, holder, 12);
+        CreatureState nearer = Spawn(sim, 14, Keeper);
+
+        sim.Run(3);
+
+        Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, 12)), (nearer.Activity, nearer.TargetTileIndex));
+        Assert.NotEqual(CreatureActivity.FetchingGold, holder.Activity);
+    }
+
+    [Fact]
+    public void AFartherImpLeavesTheTaskWithItsHolder()
+    {
+        (GameSimulation sim, CreatureState holder) = Start(9);
+        Drop(sim, 12);
+        RunUntilFetching(sim, holder, 12);
+        CreatureState farther = Spawn(sim, 18, Keeper);
+
+        sim.Run(3);
+
+        Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, 12)), (holder.Activity, holder.TargetTileIndex));
+        Assert.NotEqual(CreatureActivity.FetchingGold, farther.Activity);
+    }
+
+    /// <summary>Both choose on one turn, the same distance from the pile: nearer is strict.</summary>
+    [Fact]
+    public void AnImpAsNearAsTheHolderDoesNotTakeIt()
+    {
+        (GameSimulation sim, CreatureState one) = Start(9);
+        CreatureState two = Spawn(sim, 15, Keeper);
+        ObjectState pile = Drop(sim, 12);
+        (pile.PosX, pile.PosY) = (CreatureState.CentreOf(12), CreatureState.CentreOf(Row));
+
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Run(2);
+
+        Assert.Single(sink.Events, e => e.Kind == "fetch_taken");
+        Assert.Single(new[] { one, two }, c => c.Activity == CreatureActivity.FetchingGold);
+    }
+
+    /// <summary>The rival stands nearer to the pile than the asker, so counted as a holder it would keep it.</summary>
+    [Fact]
+    public void AnotherKeepersImpDoesNotHoldThisKeepersTask()
+    {
+        (GameSimulation sim, CreatureState rival) = Start(9, Rival);
+        Drop(sim, 12);
+        RunUntilFetching(sim, rival, 12);
+        for (int x = 1; x < Width - 1; x++)
+        {
+            sim.World.Tile(x, Row).OwnerPlayerId = Keeper;
+        }
+
+        CreatureState asker = Spawn(sim, 18, Keeper);
+
+        sim.Run(3);
+
+        Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, 12)), (asker.Activity, asker.TargetTileIndex));
+    }
+
+    /// <summary>The holder of the left tile's task is nearer to the right pile than the asker, and holds nothing there.</summary>
+    [Fact]
+    public void AnImpFetchingFromAnotherTileHoldsNothingHere()
+    {
+        (GameSimulation sim, CreatureState left) = Start(5);
+        CreatureState asker = Spawn(sim, 13, Keeper);
+        Drop(sim, 3);
+        Drop(sim, 9);
+
+        sim.Run(2);
+
+        Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, 3)), (left.Activity, left.TargetTileIndex));
+        Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, 9)), (asker.Activity, asker.TargetTileIndex));
+    }
+
+    /// <summary>The list starts at the newest pile of the tile, so the walk ends at its point.</summary>
+    [Fact]
+    public void TheWalkGoesToTheNewestPileOfTheTile()
+    {
+        (GameSimulation sim, CreatureState imp) = Start(5);
+        ObjectState oldest = Drop(sim, 12), middle = Drop(sim, 12), newest = Drop(sim, 12);
+        (oldest.Cell, middle.Cell, newest.Cell) = (3, 7, 2);   // left, bottom and the top right corner
+
+        for (int i = 0; i < 200 && imp.Dk2StateId != ImpStates.PickingUpGold; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(ImpStates.PickingUpGold, imp.Dk2StateId);
+        Assert.InRange(Math.Abs(imp.PosX - ((12 << 12) + 3412)) + Math.Abs(imp.PosY - ((Row << 12) + 682)), 0, 0x200);
+    }
+
+    /// <summary>State 27 walks the same list (<c>0x004669E4</c>): after the pick-up in passing took the small pile,
+    /// the newest fills the hands and the middle one stays whole.</summary>
+    [Fact]
+    public void TheTakeStartsAtTheNewestPile()
+    {
+        (GameSimulation sim, CreatureState imp) = Start(12);
+        int hands = sim.Database.CreatureById(Dk2TerrainFixture.ImpCreatureId).MaxGoldHeld;
+        ObjectState small = Drop(sim, 12), middle = Drop(sim, 12), newest = Drop(sim, 12);
+        (middle.GoldHeld, newest.GoldHeld) = (hands, hands);
+        imp.TargetTileIndex = Tile(sim, 12);
+        StatePlacement.Place(imp, ImpStates.PickingUpGold);
+
+        sim.Run(2);
+
+        Assert.Equal((0, hands, 50), (small.GoldHeld, middle.GoldHeld, newest.GoldHeld));
+        Assert.Equal(hands, imp.GoldHeld);
+    }
+
+    private static void RunUntilFetching(GameSimulation sim, CreatureState imp, int x)
+    {
+        for (int i = 0; i < 20 && imp.Activity != CreatureActivity.FetchingGold; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal((CreatureActivity.FetchingGold, Tile(sim, x)), (imp.Activity, imp.TargetTileIndex));
+    }
+
+    private static int Tile(GameSimulation sim, int x)
+    {
+        return (Row * sim.World.Width) + x;
+    }
+
+    private static ObjectState Drop(GameSimulation sim, int x)
+    {
+        return FloorGold.Drop(sim.World, sim.Database, Tile(sim, x), 50)!;
+    }
+
+    private static CreatureState Spawn(GameSimulation sim, int x, byte owner)
+    {
+        return sim.World.SpawnCreature(sim.Database, Dk2TerrainFixture.ImpCreatureId, owner, new TilePos(x, Row));
+    }
+
+    private static (GameSimulation Sim, CreatureState Imp) Start(int x, byte owner = Keeper)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(Width, 12), [0, PlayerIds.Neutral, Keeper, Rival]);
+        for (int ty = 0; ty < world.Height; ty++)
+        {
+            for (int tx = 0; tx < world.Width; tx++)
+            {
+                bool floor = ty == Row && tx is > 0 and < Width - 1;
+                byte terrain = floor ? Dk2TerrainFixture.ClaimedPath : Dk2TerrainFixture.ImpenetrableRock;
+                world.Tile(tx, ty) = new TileState
+                {
+                    TerrainId = terrain, OwnerPlayerId = floor ? owner : PlayerIds.Unowned,
+                    Health = db.TerrainById(terrain).MaxHealth,
+                };
+            }
+        }
+
+        var sim = new GameSimulation(db, world, 99, Dk2TerrainFixture.DefaultSystems());
+        return (sim, Spawn(sim, x, owner));
+    }
+}

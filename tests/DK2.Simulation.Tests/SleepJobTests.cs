@@ -174,7 +174,14 @@ public sealed class SleepJobTests
         for (int t = 0; t < 400 && !sink.Events.Any(e => e.Kind == "woke_up"); t++)
         {
             int before = sink.Events.Count(e => e.EffectRequest?.EffectId == new EffectId(67));
+            goblin.StoreStateWord((goblin.StateWord & 0xFF) | 0x500);
             sim.Tick();
+            if (goblin.SleepTicks is > 0 and < 98)
+            {
+                int left = goblin.SleepTicks == 49 ? 48 : 48 - (goblin.SleepTicks % 49);
+                Assert.Equal(0x500 | left, goblin.StateWord);
+            }
+
             if (sink.Events.Count(e => e.EffectRequest?.EffectId == new EffectId(67)) != before)
             {
                 asked.Add(goblin.SleepTicks);
@@ -184,6 +191,21 @@ public sealed class SleepJobTests
         Assert.Equal([49, 98], asked);
         ViewEffectRequest request = sink.Events.First(e => e.EffectRequest?.EffectId == new EffectId(67)).EffectRequest!.Value;
         Assert.Equal(Keeper, request.Owner.Value);
+    }
+
+    /// <summary>The counter is loaded before the turn asks whether it has slept enough (<c>0x0046FB0D</c>), and
+    /// the turn that wakes it does not count down.</summary>
+    [Fact]
+    public void ASleeperThatWakesOnItsFirstTurnLeavesTheLoadedCounter()
+    {
+        (GameSimulation sim, CreatureState goblin, ListEventSink sink) = Start(withPayday: false);
+        StatePlacement.Place(goblin, LairRules.SleepingState);
+        goblin.StoreStateWord(0x500);
+
+        sim.Tick();
+
+        Assert.Contains(sink.Events, e => e.Kind == "woke_up");
+        Assert.Equal(0x530, goblin.StateWord);
     }
 
     private static void Drop(GameSimulation sim, CreatureState creature, TilePos at)

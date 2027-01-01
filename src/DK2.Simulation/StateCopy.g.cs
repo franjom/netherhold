@@ -222,8 +222,7 @@ namespace DK2.Simulation
             ExplicitSpeedRaw = other.ExplicitSpeedRaw;
             OriginTileIndex = other.OriginTileIndex;
             Tunnel = other.Tunnel;
-            WanderStamp = other.WanderStamp;
-            ExploreStepsLeft = other.ExploreStepsLeft;
+            StateWord = other.StateWord;
             ActionUntilTick = other.ActionUntilTick;
             TrainingActionId = other.TrainingActionId;
             TrainingActionStartedTick = other.TrainingActionStartedTick;
@@ -262,8 +261,6 @@ namespace DK2.Simulation
             WaitPosY = other.WaitPosY;
             StateTargetX = other.StateTargetX;
             StateTargetY = other.StateTargetY;
-            HeroPortalExitY = other.HeroPortalExitY;
-            SulkCountdownTicks = other.SulkCountdownTicks;
             MachineMode = other.MachineMode;
             WatchedCreatureId = other.WatchedCreatureId;
             HeldPlaceStamp = other.HeldPlaceStamp;

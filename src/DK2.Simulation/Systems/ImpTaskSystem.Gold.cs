@@ -114,62 +114,77 @@ public sealed partial class ImpTaskSystem
         return (x + 682 + (pile.Cell % 3) * 1365, y + 682 + (pile.Cell / 3) * 1365);
     }
 
-    /// <summary>
-    /// Commits a worker to picking up the gold on <paramref name="standing"/>,
-    /// along the route the last search planned.
-    /// <para><b>One imp to a pile tile</b>, the same cap a floor job gets
-    /// (<see cref="ImpCrowding"/>: one for a tile a worker stands on). Gold is
-    /// on the floor and an imp stands on it to pick it up, so the stance decides
-    /// the number. Whether the original crowds a pile differently is
-    /// UNKNOWN.</para>
-    /// </summary>
+    /// <summary>The gold handler's list walk (<c>0x0046B6D0</c>) on one tile: its neutral piles, newest
+    /// first. The tile has one kind-7 task (<c>0x00508200</c>); while another Imp of the keeper holds it,
+    /// a pile is taken only by an Imp that can reach it and is strictly nearer to it than the holder, which
+    /// then goes to 10. A walk that does not start tries the next pile (Q590). Walks to the pile's own
+    /// point, so state 27's box (<see cref="PileReach"/>) holds it: through
+    /// <see cref="Navigation.WorldSteering.TryRouteToStance"/>, since the route request has no same-tile
+    /// shortcut (imp-walk-arrival.md, ADR-0389).</summary>
     private bool CommitFetch(SimulationContext context, CreatureState creature, TilePos standing)
     {
         WorldState world = context.World;
         int tileIndex = (standing.Y * world.Width) + standing.X;
-
-        // 0x0046B6D0 takes the pile only if its walk starts, else tries the next thing (Q590).
-        (long px, long py) = PointOfFirstPile(context, tileIndex);
-        if (!context.Navigation.TryRouteToStance(creature, px, py, Navigation.MoveOptions.ExactSpot))
+        _looseTileObjects.Clear();
+        foreach (ObjectState candidate in world.Objects)
         {
-            context.Emit(SystemName, "fetch_unreachable", $"imp={creature.Id} {Describe(world, tileIndex)}");
-            return false;
-        }
-        creature.TargetTileIndex = tileIndex;
-        creature.TargetWork = default;
-        creature.TimerTicks = 0;
-        creature.LastTaskKind = ImpTaskKind.FetchGold;
-        FromTaskSelection(context, creature);
-        BeginTaskWalk(context, creature, ImpStates.PickingUpGold);
-
-        context.Emit(SystemName, "fetch_taken",
-            $"imp={creature.Id} player={creature.OwnerPlayerId} " +
-            $"{Describe(world, tileIndex)} " +
-            $"gold={FloorGold.OnTile(world, context.Database, tileIndex)} " +
-            $"priority={FetchPriority} steps={_route.Count}");
-        return true;
-    }
-
-    /// <summary>
-    /// Where the fetch walks: the point of the tile's first neutral pile, as the gold handler
-    /// (<c>0x0046B6D0</c>) walks to the position of the pile whose task it took, so state 27's
-    /// box (<see cref="PileReach"/>) holds it. Through <see cref="Navigation.WorldSteering.TryRouteToStance"/>,
-    /// which steps to the point from the same tile, since the route request has no same-tile
-    /// shortcut (imp-walk-arrival.md). The tile centre if no pile is neutral (ADR-0389).
-    /// </summary>
-    private static (long X, long Y) PointOfFirstPile(SimulationContext context, int tileIndex)
-    {
-        WorldState world = context.World;
-        foreach (ObjectState pile in world.Objects)
-        {
-            if (pile.TileIndex == tileIndex && !pile.InHand && FloorGold.IsPile(context.Database, pile)
-                && pile.OwnerPlayerId == PlayerIds.Neutral)
+            if (candidate.TileIndex == tileIndex && !candidate.InHand && FloorGold.IsPile(context.Database, candidate)
+                && candidate.OwnerPlayerId == PlayerIds.Neutral)
             {
-                return PileCentre(world, pile);
+                _looseTileObjects.Add(candidate);
             }
         }
+        _looseTileObjects.Sort(static (a, b) => b.TileLink.Order.CompareTo(a.TileLink.Order));
 
-        return (CreatureState.CentreOf(tileIndex % world.Width), CreatureState.CentreOf(tileIndex / world.Width));
+        foreach (ObjectState pile in _looseTileObjects)
+        {
+            (long px, long py) = PileCentre(world, pile);
+            if (FetchHolder(world, creature, tileIndex) is { } holder)
+            {
+                if (!PointReachable(context, creature, (int)px, (int)py) || !TaskStealing.CanLoseItsTask(holder)
+                    || TaskStealing.DistanceSquared(creature.PosX, creature.PosY, px, py)
+                        >= TaskStealing.DistanceSquared(holder.PosX, holder.PosY, px, py))
+                {
+                    continue;
+                }
+
+                TakeTaskFrom(context, holder, creature, tileIndex);
+            }
+
+            if (!context.Navigation.TryRouteToStance(creature, px, py, Navigation.MoveOptions.ExactSpot))
+            {
+                context.Emit(SystemName, "fetch_unreachable", $"imp={creature.Id} {Describe(world, tileIndex)}");
+                continue;
+            }
+            creature.TargetTileIndex = tileIndex;
+            creature.TargetWork = default;
+            creature.TimerTicks = 0;
+            creature.LastTaskKind = ImpTaskKind.FetchGold;
+            FromTaskSelection(context, creature);
+            BeginTaskWalk(context, creature, ImpStates.PickingUpGold);
+
+            context.Emit(SystemName, "fetch_taken",
+                $"imp={creature.Id} player={creature.OwnerPlayerId} " +
+                $"{Describe(world, tileIndex)} " +
+                $"gold={FloorGold.OnTile(world, context.Database, tileIndex)} " +
+                $"priority={FetchPriority} steps={_route.Count}");
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>The worker holding this tile's kind-7 task: one on its way to pick up gold there.</summary>
+    private static CreatureState? FetchHolder(WorldState world, CreatureState asking, int tileIndex)
+    {
+        foreach (CreatureState other in world.Creatures)
+        {
+            if (other.Id != asking.Id && other.OwnerPlayerId == asking.OwnerPlayerId
+                && other.TargetTileIndex == tileIndex && other.Activity == CreatureActivity.FetchingGold)
+            {
+                return other;
+            }
+        }
+        return null;
     }
 
     /// <summary>
@@ -185,7 +200,7 @@ public sealed partial class ImpTaskSystem
     /// fell in would be unrecoverable for good.</para>
     /// </summary>
     private static bool CanFetchFrom(
-        SimulationContext context, TilePos at, PlayerId playerId, int askingCreatureId)
+        SimulationContext context, TilePos at, PlayerId playerId)
     {
         WorldState world = context.World;
         if (!world.Contains(at))
@@ -202,13 +217,7 @@ public sealed partial class ImpTaskSystem
             return false;
         }
 
-        if (FloorGold.OnTile(world, context.Database, index) <= 0)
-        {
-            return false;
-        }
-
-        return !ImpCrowding.FaceIsFull(
-            world, context.Database, index, at, askingCreatureId, workedFromTheTile: true);
+        return FloorGold.OnTile(world, context.Database, index) > 0;
     }
 
     /// <summary>
@@ -290,12 +299,13 @@ public sealed partial class ImpTaskSystem
     /// (<see cref="HandsFull"/>, the limit less variable 74), so the rest stay. Adds to the purse
     /// and returns how much came off (ADR-0382, ADR-0389).
     ///
-    /// <para>Oldest first, spawn order, where DK2 walks the tile's thing list.</para>
+    /// <para>Newest first, the order of the tile's thing list (<c>0x004669E4</c>).</para>
     /// </summary>
     private static int TakeFromPilesOn(SimulationContext context, CreatureState creature, CreatureDef definition, int tileIndex)
     {
         var piles = new List<ObjectState>();
         FloorGold.PilesOn(context.World, context.Database, tileIndex, piles);
+        piles.Sort(static (a, b) => b.TileLink.Order.CompareTo(a.TileLink.Order));
 
         int taken = 0;
         foreach (ObjectState pile in piles)

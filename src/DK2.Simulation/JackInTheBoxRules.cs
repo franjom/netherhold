@@ -89,6 +89,7 @@ public static class JackInTheBoxRules
         jack.Flags = (byte)(jack.Flags & ~(int)(CreatureFightFlags.MayLookForAFight | CreatureFightFlags.Attackable));
         CreatureStateMachine.TrySetState(context.Hooks, jack, SpringState, context.Tick.Value);
         jack.HeartTargetPlayerId = heartOf;
+        jack.StoreStateWordLow(sizeof(ushort), heartOf);   // 0x004B040E
         context.Emit(SystemName, "jack_sprung",
             $"shot={shot.Id} victim={victim.Id} landed={landed} jack={jack.Id} player={shot.OwnerPlayerId} heart_of={heartOf} at={tx},{ty}");
     }

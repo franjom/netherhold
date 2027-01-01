@@ -29,7 +29,7 @@ public class NonWorkerIdleActionTests
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [0, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
         CreatureState c = world.SpawnCreature(db, goblin.CreatureId, PlayerIds.Neutral, new TilePos(2, 2));
         StatePlacement.Place(c, CreatureJobSystem.NeutralIdleState);
-        c.WanderStamp = 1;
+        c.StateWord = 1;
         uint seed = 1;
         while (new Dk2Lcg(seed).NextInt(100) is var roll && (roll < lowerRoll || roll >= lowerRoll + 25))
         {
@@ -89,9 +89,29 @@ public class NonWorkerIdleActionTests
         (GameSimulation? sim, CreatureState? c, GameDatabase _, ListEventSink? sink) = Start(artPresent: false);
         sim.Tick();
         Assert.Equal(ImpStates.Wandering, c.Dk2StateId);
-        Assert.Equal(132, c.WanderStamp);
+        Assert.Equal(132, c.StateWord);
         Assert.Equal(0, c.ActionUntilTick);
         Assert.DoesNotContain(sink.Events, e => e.Kind == "idle_action");
+    }
+
+    /// <summary>A count another state left is a wander's stamp to the idle body (<c>0x004776C4</c>): an explorer called
+    /// away with steps left rolls and plays 44, one whose steps were spent walks with no draw.</summary>
+    [Theory]
+    [InlineData(6, IdleActionId.Second)]
+    [InlineData(0, IdleActionId.None)]
+    public void WhatAnInterruptedExplorerLeftIsRolledOnAtItsFirstIdleTurn(int stepsLeft, IdleActionId played)
+    {
+        (GameSimulation sim, CreatureState c, GameDatabase db, ListEventSink _) = Start();
+        StatePlacement.Place(c, ExploreRules.ExploringState);
+        c.ExploreStepsLeft = stepsLeft;
+        CreatureStateMachine.TrySetState(new StateHookContext(sim.World, db), c, CreatureJobSystem.NeutralIdleState);
+        uint seed = ((Dk2Lcg)sim.Rng.Algorithm).Seed;
+
+        sim.Tick();
+
+        Assert.Equal(played, c.IdleAction);
+        Assert.Equal(stepsLeft == 0 ? 132 : 0, c.StateWord);
+        Assert.Equal(stepsLeft == 0, seed == ((Dk2Lcg)sim.Rng.Algorithm).Seed);
     }
 
     [Fact]

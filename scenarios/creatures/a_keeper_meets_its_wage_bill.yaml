@@ -131,7 +131,7 @@ expect:
       different complaint.
   - event: wages_unreachable
     detail: "creature=4 "
-    at_tick: 2410
+    at_tick: 2409
     because: >
       Its fourth try since the payday, four turns after the third: a search
       that finds no gold counts no failed attempt (0x00472390), so nothing

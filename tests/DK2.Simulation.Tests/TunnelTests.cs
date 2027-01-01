@@ -191,6 +191,50 @@ public class TunnelTests
         Assert.Equal([6L, 1L], strikes.Zip(strikes.Skip(1), (a, b) => b - a));
     }
 
+    /// <summary>The action runner polls a begun swing whatever state its digger is in (<c>0x00489A68</c>), so one
+    /// called away between the swing's start and its strike still strikes, once.</summary>
+    [Fact]
+    public void ADiggerCalledAwayStillLandsTheSwingItBegan()
+    {
+        (GameDatabase db, WorldState world) = Walled(WithDwarfDigArt());
+        world.Tile(4, 6).Health = 1_000_000;
+        CreatureState digger = Hero(db, world, Worker, new TilePos(3, 6));
+        (GameSimulation sim, _) = Simulation(db, world);
+        Assert.True(RunUntil(sim, () => digger.Tunnel.Digging, 60));
+        Assert.Equal(digger.Tunnel.StandX, digger.StateWord);
+        int health = world.Tile(4, 6).Health;
+
+        StatePlacement.Place(digger, ImpStates.Wandering);
+        List<long> strikes = StrikesOn(sim, world, new TilePos(4, 6), 2, 3);
+
+        Assert.Single(strikes);
+        Assert.False(digger.Tunnel.Digging);
+        Assert.True(world.Tile(4, 6).Health < health);
+    }
+
+    /// <summary>The stand point is the state word +0xA7: first the digger's own position, then the centre it picks.</summary>
+    [Fact]
+    public void TheStandPointIsKeptInTheStateWord()
+    {
+        (GameDatabase db, WorldState world) = Walled();
+        CreatureState digger = Hero(db, world, Worker, new TilePos(3, 6));
+        digger.PosX = CreatureState.CentreOf(3) - 0x600;
+        (GameSimulation sim, _) = Simulation(db, world);
+        var stands = new HashSet<int>();
+
+        for (int i = 0; i < 60; i++)
+        {
+            sim.Tick();
+            if (digger.Dk2StateId == TunnelRules.TunnellingState)
+            {
+                Assert.Equal(digger.Tunnel.StandX, digger.StateWord);
+                stands.Add(digger.StateWord);
+            }
+        }
+
+        Assert.Superset(new HashSet<int> { CreatureState.CentreOf(3) - 0x600, CreatureState.CentreOf(3) }, stands);
+    }
+
     /// <summary>DK2 changes a broken wall's terrain once (<c>0x004531EF</c>), so its keeper loses that wall's mana gain
     /// once; the dig's own retest books nothing (Q1432).</summary>
     [Fact]

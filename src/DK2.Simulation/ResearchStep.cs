@@ -190,7 +190,8 @@ public static class ResearchStep
             (int x, int y) = StandPoint(context, world, database, held, creature, found!);
             if (Walk(context, system, creature, x, y, AtTheShelfState))
             {
-                (creature.StateTargetX, creature.StateTargetY) = AutoFurnitureRules.FurniturePosition(world, database, held, found!);
+                (int fx, int fy) = AutoFurnitureRules.FurniturePosition(world, database, held, found!);
+                creature.StoreRoomJobTarget(fx, fy);
             }
 
             return true;
@@ -198,7 +199,7 @@ public static class ResearchStep
 
         if (Walk(context, system, creature, point.X, point.Y, AtTheShelfState))
         {
-            (creature.StateTargetX, creature.StateTargetY) = point;
+            creature.StoreRoomJobTarget(point.Item1, point.Item2);
         }
 
         return true;
@@ -573,6 +574,7 @@ public static class ResearchStep
             }
 
             creature.WatchedCreatureId = intruder.Id;
+            creature.StoreStateWordLow(sizeof(ushort), intruder.Id);   // 0x00478F89
             CreatureStateMachine.EndActionKeepingArt(creature);   // action 40 takes a running one's place (0x00478FDD)
             creature.ActionUntilTick = now + AnimationTimingRules.CountedHoldTicks(definition, 5, 0);
             return true;

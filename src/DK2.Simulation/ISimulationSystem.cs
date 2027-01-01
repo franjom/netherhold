@@ -97,6 +97,10 @@ public sealed class SimulationContext
     /// <summary>The terrain of <see cref="UpdateStartTile"/> at that moment; 0 off the map.</summary>
     internal byte UpdateStartTerrainId { get; set; }
 
+    /// <summary>The creature whose tunnel swing ended at this update's poll (<see cref="TunnelRules.PollAction"/>),
+    /// so its next swing keeps the clip.</summary>
+    internal CreatureState? TunnelSwingEnded;
+
     /// <summary>The creatures whose update has begun this tick (<see cref="Systems.CreatureUpdateSystem"/>),
     /// so a state set on one not in it is set before its own dispatch counts the Age up. Cleared
     /// before every turn; never an input to the following one.</summary>

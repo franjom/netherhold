@@ -471,6 +471,7 @@ public class CombatApproachTests
         Assert.Contains(sink.Events, e => e.Kind == "seeks_body");
         Assert.Equal(CreatureActivity.GoingToBody, killer.Activity);
         Assert.Equal(corpse.Id, killer.BodyTargetId);
+        Assert.Equal(corpse.Id, killer.StateWord & 0xFFFF);
         Assert.Contains(sink.Events, e => e.Kind == "seeks_body" && e.Detail.Contains("body=" + corpse.Id));
 
         for (int i = 0; i < 40 && killer.Activity == CreatureActivity.GoingToBody; i++)
@@ -592,6 +593,19 @@ public class CombatApproachTests
 
         Assert.Equal(CreatureActivity.Celebrating, killer.Activity);
         Assert.Equal(4, calls); // 1024 to turn at 256 a tick, the file's 1024 over variable 19
+    }
+
+    /// <summary>A body gone before the walk ends clears the id, the word's lower half (<c>0x0046115A</c>).</summary>
+    [Fact]
+    public void ABodyGoneClearsItsIdFromTheStateWord()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState killer = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Keeper, 5, 5);
+        killer.BodyTargetId = 999;
+        killer.StoreStateWord(0x000103E7);
+        new GameSimulation(db, world, 1, [new Probe(context => VictoryRules.GoingToBody(context, killer))]).Tick();
+
+        Assert.Equal((CombatRules.NoTarget, 0x00010000), (killer.BodyTargetId, killer.StateWord));
     }
 
     /// <summary>Q398: shots are list 1 of the frame's entity pass (<c>0x004B7830</c>), each list

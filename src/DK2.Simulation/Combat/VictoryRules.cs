@@ -87,6 +87,7 @@ public static class VictoryRules
             if (body != null && context.Navigation.TryRouteTo(me, body.PosX, body.PosY, MoveOptions.Plain))
             {
                 me.BodyTargetId = body.Id;
+                me.StoreStateWordLow(sizeof(ushort), body.Id);   // 0x004610D7
                 me.AttackType = 0;
                 CombatStates.Travel(context, me, CombatStates.AtTheBody);
                 context.Emit(SystemName, "seeks_body", $"creature={me.Id} body={body.Id}");
@@ -158,6 +159,7 @@ public static class VictoryRules
         if (body is null || !CreatureDeathRules.IsCorpse(body))
         {
             me.BodyTargetId = CombatRules.NoTarget;
+            me.StoreStateWordLow(sizeof(ushort), 0);   // 0x0046115A
             me.StopMoving();
             CombatStates.Idle(context.Hooks, me);
             context.Emit(SystemName, "body_gone", $"creature={me.Id}");
