@@ -256,8 +256,8 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(240, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
         rows.Add(Unreachable(241, "STRONGLY INFERRED: no entry by any scan; its handler 0x004B4C20 only returns 1: room-return-states.md §8"));
         rows.Add(Built(242, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
-        rows.Add(Unbuilt(243, "Q1963: entered on lava without CanWalkOnLava (0x004898AB); its handler 0x004819E0 walks to the nearest tile off the lava, resuming 244"));
-        rows.Add(Unbuilt(244, "Q1963: 243's walk resumes it (0x00481C50); its handler 0x00481C90 returns to 243 while still on lava, else idles"));
+        rows.Add(Built(243, typeof(LavaEscapeRules), nameof(LavaEscapeRules.LeavingState)));
+        rows.Add(Built(244, typeof(LavaEscapeRules), nameof(LavaEscapeRules.OffLavaState)));
         rows.Add(Unreachable(245, "no entry by the call, raw byte, +0xDF or room-table scans: room-return-states.md §6"));
         rows.Add(Built(246, typeof(PossessionRules), nameof(PossessionRules.Follow)));
         rows.Add(Built(247, typeof(PossessionCarryRules), nameof(PossessionCarryRules.CarriedState)));

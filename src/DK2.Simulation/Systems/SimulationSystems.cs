@@ -145,6 +145,7 @@ public static class SimulationSystems
             new NeutralAdoptionSystem(), // the neutral player's branch in place of the needs routine (0x004790A0)
             // Need anger, the needs routine (creature-needs-routine.md) and the mood choosers, of the systems below.
             new CreatureNeedsSystem(eat, sleep, pay, anger, jobs),
+            new LavaEscapeStep(), // states 243 and 244: off the lava (Q1963)
             // The state handlers. A creature holds one state, so their order among themselves is
             // only which system owns it. A creature the scan engaged runs its fight state now (ADR-0555).
             eat,

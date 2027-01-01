@@ -228,6 +228,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 if (step is CreatureStatusSystem && !CreatureDeathRules.IsCorpse(creature))
                 {
                     TrainingRules.ApplyNonTrainingExperienceLoss(context.Hooks, creature);
+                    LavaEscapeRules.Ask(context, creature);   // 0x00489887
                 }
             }
             creature.LastPosBeforeCopy = null; // PreviousPositionStep's stash ends with the update
@@ -347,7 +348,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
     private static bool IsStateDispatcherStep(ICreatureUpdateStep step)
     {
-        return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureNeedsSystem or CreatureEatSystem
+        return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureNeedsSystem or LavaEscapeStep or CreatureEatSystem
             or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
             or HeroSystem or ImpTaskSystem or PrisonerSystem or TortureSystem or PossessionCarryStep;
     }

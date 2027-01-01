@@ -95,7 +95,8 @@ public static class ActivityRules
             StealGoldRules.EscapingState => CreatureActivity.Leaving,
             StealGoldRules.RunTheJobState => CreatureActivity.Idle,
             ExploreRules.ExploringState => CreatureActivity.AtWork,
-            Combat.ThreatFleeRules.FledState => CreatureActivity.RunningFromThreat,
+            Combat.ThreatFleeRules.FledState or LavaEscapeRules.LeavingState or LavaEscapeRules.OffLavaState
+                => CreatureActivity.RunningFromThreat,
             TunnelRules.TunnellingState or TunnelRules.WanderState => CreatureActivity.AtWork,
             TrainingRules.ReturningState => CreatureActivity.AtWork,
             TrainingStep.AtMachineState or TrainingStep.WorkingState or TrainingStep.DisturbedState => CreatureActivity.AtWork,

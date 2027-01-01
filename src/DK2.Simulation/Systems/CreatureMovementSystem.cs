@@ -161,12 +161,17 @@ public sealed class CreatureMovementSystem : ICreatureUpdateStep
         // Not built: other resumes, such as the Heart-defence report (254), still end a turn late.
         if (creature.CreatureTypeId == ImpTypeId && creature.Dk2StateId == StateShadow.TravelToPoint
             && creature.UtilityNewState is Combat.CombatStates.Withdrawn or Combat.CombatStates.RespondingToThreat
+                or LavaEscapeRules.OffLavaState
             && FollowPathRules.Progress(creature.Body) == Fixed16.One)
         {
             creature.StopMoving();
             if (creature.UtilityNewState == Combat.CombatStates.Withdrawn)
             {
                 Combat.FearRules.Withdrawing(context, creature);
+            }
+            else if (creature.UtilityNewState == LavaEscapeRules.OffLavaState)
+            {
+                LavaEscapeRules.Dispatch(context, "LavaEscape", creature);
             }
             else
             {

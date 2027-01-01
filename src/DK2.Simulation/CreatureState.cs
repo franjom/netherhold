@@ -238,7 +238,8 @@ public enum CreatureActivity
     /// <summary>Hidden party arrival before state269 releases it into recovery.</summary>
     Arriving = 42,
 
-    /// <summary>Walking from a threat to state 221, or in it (<see cref="Combat.ThreatFleeRules"/>).</summary>
+    /// <summary>Walking from a threat to state 221, or in it (<see cref="Combat.ThreatFleeRules"/>); off lava in
+    /// states 243 and 244 (<see cref="LavaEscapeRules"/>).</summary>
     RunningFromThreat = 43,
     /// <summary>Held in a keeper's hand, state 78.</summary>
     HeldInHand = 44,
@@ -686,6 +687,10 @@ public sealed partial class CreatureState
     /// <summary>DK2's <c>WasLastDroppedOnARoom</c> (<c>+0x3E6</c> bit 26): the last drop landed on
     /// a room tile (ADR-0202).</summary>
     public bool DroppedOnARoom;
+
+    /// <summary><c>+0x3E6</c> bit 29: walking off lava, set by state 243 once its walk starts and cleared by
+    /// 244 alone (<see cref="LavaEscapeRules"/>).</summary>
+    public bool LeavingLava;
 
     /// <summary>The tick from which pay may be tried again, DK2's <c>+0x60</c> (ADR-0202).</summary>
     public long NextPayTryTick;
@@ -1848,6 +1853,7 @@ public sealed partial class CreatureState
         hash.Add(CollapseDue);
         hash.Add(DroppedTick);
         hash.Add(DroppedOnARoom);
+        hash.Add(LeavingLava);
         hash.Add(NextPayTryTick);
         hash.Add(LastSlapTick);
         hash.Add(WorkFasterTicks);

@@ -114,6 +114,7 @@ namespace DK2.Simulation
             LandingDropperPlayerId = other.LandingDropperPlayerId;
             CollapseDue = other.CollapseDue;
             DroppedOnARoom = other.DroppedOnARoom;
+            LeavingLava = other.LeavingLava;
             NextPayTryTick = other.NextPayTryTick;
             LastSlapTick = other.LastSlapTick;
             WorkFasterTicks = other.WorkFasterTicks;
