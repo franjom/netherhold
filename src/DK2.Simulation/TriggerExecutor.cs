@@ -591,7 +591,6 @@ public sealed class TriggerExecutor
             Unsatisfied = TrackReach ? [] : null,
         };
         _turnRun = run;
-        _roomsWalked = false;
         if (_tree is null)
         {
             return;
@@ -663,6 +662,7 @@ public sealed class TriggerExecutor
     {
         TriggerRunResult result = (_turnRun ?? throw new InvalidOperationException("No trigger turn is open.")).Result();
         _turnRun = null;
+        _roomsWalked = false;   // a HUD button's event comes before the next turn's walk too
         return result;
     }
 
