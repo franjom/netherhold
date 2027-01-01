@@ -140,6 +140,7 @@ public static class RoomLists
                 ref TileState tile = ref world.TileAtIndex(i);
                 tile.RoomTag = room.Tag;
                 tile.RoomListPosition = room.Position;
+                tile.RoomBuiltOrder = room.Position.Value;
                 tile.SlabOrder = rowMajor ? 0 : world.NextSlabOrder++;
             }
         }

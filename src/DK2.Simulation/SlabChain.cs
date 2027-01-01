@@ -75,7 +75,7 @@ public static class SlabChain
         }
         else
         {
-            (tile.SlabOrder, tile.RoomSizeChangedTick, tile.RoomKickedTick) = (0, 0, 0);
+            (tile.SlabOrder, tile.RoomSizeChangedTick, tile.RoomKickedTick, tile.RoomBuiltOrder) = (0, 0, 0, 0);
             tile.RoomListPosition = default;
         }
         TileOwnerMessages.Post(world, database, tileIndex, ownerBefore);
@@ -245,7 +245,7 @@ public static class SlabChain
     /// <summary>What a room's record holds besides its tiles and health. Kept on the tiles, most of it
     /// on the lowest, so it is read before a room changes shape and written back after.</summary>
     private readonly record struct RoomFields(
-        RoomListPosition ListPosition, byte Door, byte DoorCloseCount, byte Party, long PartyStart, byte CasinoSetting,
+        RoomListPosition ListPosition, long BuiltOrder, byte Door, byte DoorCloseCount, byte Party, long PartyStart, byte CasinoSetting,
         bool Ruined, bool HeartGemCreated, WorkshopTimers Workshop, CombatPitRoomRuntime Pit, long HatcheryStamp, int HatcheryCount)
     {
         /// <summary>A new room's (<c>Room_Construct</c>, <c>0x004E3800</c>): unruined (<c>0x004E392D</c>,
@@ -255,7 +255,8 @@ public static class SlabChain
             WorkshopTimers workshop = WorkshopTimerRules.IsWorkshop(room) && world.RoomConstructionRandom is { } rng
                 ? WorkshopTimerRules.Construct(rng)
                 : default;
-            return new RoomFields(RoomLists.Next(world), 0, 0, 0, 0, 0, false, false, workshop,
+            RoomListPosition position = RoomLists.Next(world);
+            return new RoomFields(position, position.Value, 0, 0, 0, 0, 0, false, false, workshop,
                 new CombatPitRoomRuntime(0, 0, 0, world.CurrentTick.Value), world.CurrentTick.Value + 1, 0);
         }
 
@@ -276,7 +277,7 @@ public static class SlabChain
 
             ref TileState head = ref world.TileAtIndex(lowest);
             RoomListPosition position = head.RoomListPosition == default ? RoomLists.Next(world) : head.RoomListPosition;
-            return new RoomFields(position, door, closeCount, party, partyStart, head.CasinoSetting, head.RoomRuined,
+            return new RoomFields(position, head.RoomBuiltOrder == 0 ? position.Value : head.RoomBuiltOrder, door, closeCount, party, partyStart, head.CasinoSetting, head.RoomRuined,
                 head.HeartPortalGemCreated, WorkshopTimerRules.Read(world, lowest), CombatPitRoomStep.Read(world, lowest),
                 head.HatcheryLastGeneratedTick, head.ChickensGenerated);
         }
@@ -298,6 +299,7 @@ public static class SlabChain
             ref TileState tile = ref world.TileAtIndex(t);
             tile.RoomTag = tag;
             tile.RoomListPosition = fields.ListPosition;
+            tile.RoomBuiltOrder = fields.BuiltOrder;
             tile.RoomRuined = fields.Ruined;
             tile.HeartPortalGemCreated = fields.HeartGemCreated;
         }

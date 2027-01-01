@@ -369,4 +369,144 @@ public sealed class RoomTickOrderTests
         Assert.Equal(SeedOf(control), SeedOf(walked));
         Assert.NotEqual(oracle.Seed, SeedOf(walked));   // and the pick did draw
     }
+
+    private const byte Rival = PlayerIds.FirstKeeper + 1;
+
+    /// <summary>The rooms' first tiles in the order the walk ticks them.</summary>
+    private static List<TilePos> Walked(GameDatabase db, WorldState world)
+    {
+        var step = new OrderProbe();
+        new GameSimulation(db, world, new SimRandom(new Dk2Lcg(1)), [new RoomTickSystem(step)]).Tick();
+        return step.Seen;
+    }
+
+    private sealed class OrderProbe : IRoomTickStep
+    {
+        public string Name
+        {
+            get
+            {
+                return "order probe";
+            }
+        }
+
+        public List<TilePos> Seen { get; } = [];
+
+        public bool Applies(SimulationContext context, RoomInstance room)
+        {
+            return true;
+        }
+
+        public void Tick(SimulationContext context, RoomInstance room)
+        {
+            Seen.Add(new TilePos(room.MinX, room.MinY));
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            RoomTickSystem.RunAlone(context, this);
+        }
+    }
+
+    private static WorldState WorldOfTwo(GameDatabase db)
+    {
+        return WorldState.FromMap(db, Dk2TerrainFixture.Map(30, 30), [(byte)0, PlayerIds.Neutral, Keeper, Rival]);
+    }
+
+    private static void Capture(GameDatabase db, WorldState world, TilePos at, byte by)
+    {
+        RoomHealthRules.Apply(world, db, RoomIndex.RoomAt(world, db, world.TileIndex(at))!, -1_000_000, by);
+        Assert.Equal(by, world.Tile(at).OwnerPlayerId);
+    }
+
+    [Fact]
+    public void ACapturedRoomKeepsItsPlaceInTheWalkAndHeadsItsNewOwnersList()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = WorldOfTwo(db);
+        TilePos first = new TilePos(8, 8), second = new TilePos(12, 8), third = new TilePos(16, 8);
+        Build(db, world, RoomTypeId.Treasury, first);
+        Build(db, world, RoomTypeId.Lair, second);
+        Build(db, world, RoomTypeId.Treasury, third);
+
+        Capture(db, world, first, Rival);
+        Capture(db, world, second, Rival);
+        Capture(db, world, first, Keeper);
+
+        Assert.Equal([third, second, first], Walked(db, world));
+        Assert.Equal([first, third],
+            RoomLists.Of(world, db, new PlayerId(Keeper)).Select(r => new TilePos(r.MinX, r.MinY)));
+
+        Build(db, world, RoomTypeId.Treasury, new TilePos(8, 9));   // and it keeps the place when it grows
+        Assert.Equal([third, second, first], Walked(db, world));
+    }
+
+    [Fact]
+    public void AMapsRoomThatTakesInAnOlderOneIsWalkedByItsOwnFirstTile()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        LevelMap map = Dk2TerrainFixture.Map(30, 30);
+        MapTile[] tiles = [.. map.Tiles];
+        byte lair = db.Room(RoomTypeId.Lair).TerrainId;
+        // The room from (7,4) takes in the one from (5,4) at (7,5), its north neighbour being asked first (0x004ED320);
+        // the Lair between them was begun after the one and before the other.
+        foreach ((int x, int y) in new[] { (5, 4), (7, 4), (5, 5), (6, 5), (7, 5) })
+        {
+            tiles[(y * map.Width) + x] = new MapTile(Dk2TerrainFixture.TreasuryTerrain, Keeper, 0, 0);
+        }
+
+        tiles[(4 * map.Width) + 6] = new MapTile(lair, Keeper, 0, 0);
+        var world = WorldState.FromMap(db, new LevelMap(map.Width, map.Height, tiles), [(byte)0, PlayerIds.Neutral, Keeper]);
+
+        Assert.Equal([new TilePos(5, 4), new TilePos(6, 4)], Walked(db, world));
+    }
+
+    [Fact]
+    public void AJoinedRoomKeepsTheSurvivorsPlaceAndACutOneIsBuiltAgainInFront()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = World(db);
+        TilePos left = new TilePos(8, 8), other = new TilePos(20, 20), right = new TilePos(10, 8), between = new TilePos(9, 8);
+        Build(db, world, RoomTypeId.Treasury, left);
+        Build(db, world, RoomTypeId.Treasury, other);
+        Build(db, world, RoomTypeId.Treasury, right);
+        Assert.Equal([right, other, left], Walked(db, world));
+
+        Build(db, world, RoomTypeId.Treasury, between);   // east is asked before west (0x004ED320)
+        Assert.Equal([left, other], Walked(db, world));
+
+        ref TileState cut = ref world.Tile(between);
+        byte terrain = cut.TerrainId, owner = cut.OwnerPlayerId;
+        cut.TerrainId = Dk2TerrainFixture.ClaimedPath;
+        SlabChain.Changed(world, db, world.TileIndex(between), terrain, owner);
+        Assert.Equal(0, world.Tile(between).RoomBuiltOrder);
+        Assert.Equal(3, Walked(db, world).Count);
+        Assert.Equal(other, Walked(db, world)[^1]);
+    }
+
+    [Fact]
+    public void AMapsRoomsAreWalkedFromTheLastLoadedAndTheOrderIsSavedAndHashed()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        LevelMap map = Dk2TerrainFixture.Map(30, 30);
+        MapTile[] tiles = [.. map.Tiles];
+        TilePos upper = new TilePos(20, 4), lower = new TilePos(5, 9);
+        foreach (TilePos at in new[] { upper, lower })
+        {
+            tiles[(at.Y * map.Width) + at.X] = new MapTile(Dk2TerrainFixture.TreasuryTerrain, Keeper, 0, 0);
+        }
+
+        var world = WorldState.FromMap(db, new LevelMap(map.Width, map.Height, tiles), [(byte)0, PlayerIds.Neutral, Keeper, Rival]);
+        Capture(db, world, upper, Rival);
+        Assert.Equal([lower, upper], Walked(db, world));
+
+        var sim = new GameSimulation(db, world, seed: 7, systems: []);
+        ulong hash = sim.StateHash();
+        GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db, []);
+        Assert.Equal(hash, restored.StateHash());
+        Assert.Equal(world.Tile(upper).RoomBuiltOrder, restored.World.Tile(upper).RoomBuiltOrder);
+        Assert.Equal([lower, upper], Walked(db, restored.World));
+        world.Tile(upper).RoomBuiltOrder += 100;
+        Assert.NotEqual(hash, sim.StateHash());
+    }
 }

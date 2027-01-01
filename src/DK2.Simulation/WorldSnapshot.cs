@@ -299,6 +299,7 @@ public static class WorldSnapshot
             w.Write(t.SlabOrder);
             w.Write(t.RoomTag.Value);
             w.Write(t.RoomListPosition.Value);
+            w.Write(t.RoomBuiltOrder);
             w.Write(t.RoomSizeChangedTick);
             w.Write(t.RoomKickedTick);
             w.Write(t.RoomRuined);
@@ -1479,6 +1480,7 @@ public static class WorldSnapshot
                 SlabOrder = r.ReadInt32(),
                 RoomTag = new NativeThingTag(r.ReadUInt16()),
                 RoomListPosition = new RoomListPosition(r.ReadInt64()),
+                RoomBuiltOrder = r.ReadInt64(),
                 RoomSizeChangedTick = r.ReadInt64(),
                 RoomKickedTick = r.ReadInt64(),
                 RoomRuined = r.ReadBoolean(),

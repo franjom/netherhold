@@ -322,6 +322,11 @@ public struct TileState
     public int SlabOrder;
     public RoomListPosition RoomListPosition;
 
+    /// <summary>The room's place in the room manager's list, which the room tick walks (<c>0x004EC450</c>): the
+    /// <see cref="RoomListPosition"/> it was constructed with. Only <c>Room_Allocate</c> (<c>0x004EC490</c>) puts a
+    /// room there, in front, so a capture renews the list position and leaves this. Held on each of its tiles.</summary>
+    public long RoomBuiltOrder;
+
     /// <summary>A room's <c>GameTickLastOnChangeSize</c> (<c>room+0x9F</c>), held on each of its tiles:
     /// the tick <see cref="SlabChain"/> last rebuilt the room, which <c>Room_Construct</c> and
     /// <c>Room_OnTilesChanged</c> (<c>0x004E4480</c>) stamp with the game turn. Zero for the map's own
@@ -490,6 +495,7 @@ public struct TileState
         hash.Add(SlabOrder);
         hash.Add(RoomTag.Value);
         hash.Add(RoomListPosition.Value);
+        hash.Add(RoomBuiltOrder);
         hash.Add(RoomSizeChangedTick);
         hash.Add(RoomKickedTick);
         hash.Add(RoomRuined);

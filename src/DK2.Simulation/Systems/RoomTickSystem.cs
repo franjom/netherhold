@@ -33,8 +33,8 @@ public interface IRoomTickStep : ISimulationSystem
 /// (slot <c>+0x15</c> of the table <c>0x006A1E9F</c>), then the border step <c>0x004E7CD0</c> and the
 /// health step (<c>0x004E4B00</c>). The steps run in the order they are declared, which is that order
 /// (workshop-timers.md section 4).</summary>
-/// <remarks>The list is the derived rooms by <see cref="RoomListPosition"/>, newest first, ties by
-/// lowest tile. A rival's capture gives a room a new position here where DK2's list does not move it.
+/// <remarks>The list is the derived rooms by <see cref="TileState.RoomBuiltOrder"/>, newest first, ties by
+/// lowest tile: a captured room keeps its place, where its new owner's list takes it in front.
 /// The rooms are those standing when the walk begins.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/workshop-timers.md")]
 public sealed class RoomTickSystem : ISimulationSystem
@@ -102,8 +102,8 @@ public sealed class RoomTickSystem : ISimulationSystem
         new RoomTickSystem(steps).Execute(context);
     }
 
-    /// <summary>Every room, newest first: <see cref="RoomListPosition"/> descending, then lowest tile
-    /// descending, as <see cref="RoomLists.Of"/> orders a player's rooms.</summary>
+    /// <summary>Every room, newest first: <see cref="TileState.RoomBuiltOrder"/> descending, then lowest
+    /// tile descending.</summary>
     public static List<RoomInstance> NewestFirst(WorldState world, GameDatabase database)
     {
         var rooms = new List<RoomInstance>(RoomIndex.Build(world, database));
@@ -113,8 +113,8 @@ public sealed class RoomTickSystem : ISimulationSystem
 
     private static int Compare(WorldState world, RoomInstance a, RoomInstance b)
     {
-        int byAge = world.TileAtIndex(b.TileIndices[0]).RoomListPosition.Value
-            .CompareTo(world.TileAtIndex(a.TileIndices[0]).RoomListPosition.Value);
+        int byAge = world.TileAtIndex(b.TileIndices[0]).RoomBuiltOrder
+            .CompareTo(world.TileAtIndex(a.TileIndices[0]).RoomBuiltOrder);
         return byAge != 0 ? byAge : b.TileIndices[0].CompareTo(a.TileIndices[0]);
     }
 }

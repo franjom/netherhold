@@ -151,8 +151,9 @@ public class SaveLoadingBoundsTests
         int tileCountOffset = ActivePlayerCountOffset + sizeof(int) + BitConverter.ToInt32(bytes, ActivePlayerCountOffset);
         // Format 632 adds the Prison door's close count, 598 the Casino setting byte per tile; 549 the world sound gate.
         // 694 adds the slot of the tile's store pile; then a bridge's burn time shrank to a stage byte.
+        // Then the room's place in the order of building, eight bytes a tile.
         // 690 adds a tile's room id and, after the slab order and the room list position, the free ids.
-        int freeRoomsOffset = tileCountOffset + 4 + (BitConverter.ToInt32(bytes, tileCountOffset) * 144) + sizeof(int) + sizeof(long);
+        int freeRoomsOffset = tileCountOffset + 4 + (BitConverter.ToInt32(bytes, tileCountOffset) * 152) + sizeof(int) + sizeof(long);
         int freeRooms = BitConverter.ToInt32(bytes, freeRoomsOffset);
         int countOffset = freeRoomsOffset + sizeof(int) + (freeRooms * sizeof(ushort)) + 20 + sizeof(uint);
         Assert.Equal(0, BitConverter.ToInt32(bytes, countOffset));
