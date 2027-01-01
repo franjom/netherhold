@@ -623,6 +623,39 @@ public class CrateTests
         Assert.Single(sink.Events, e => e.Kind == "crate_claimed");
     }
 
+    /// <summary>States 51 and 52 release nothing (<c>0x0046482C</c>): a blueprint stays its Imp's while that one teleports
+    /// to the crate.</summary>
+    [Theory]
+    [InlineData(ImpStates.TeleportingOut, true)]
+    [InlineData(ImpStates.TeleportingIn, true)]
+    [InlineData(ImpStates.TeleportingOut, false)]
+    public void ABlueprintStaysItsImpsWhileItTeleports(int state, bool fetching)
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ThingProjection.Place(world, db, [Door(DoorAt)]);
+        world.Player(Keeper).ManufactureQueue.Clear();
+        CrateRules.List(new StateHookContext(world, db), Workshop(db, world), Crate(db, world, DoorCrate, new TilePos(2, 2)));
+        CrateRules.List(new StateHookContext(world, db), Workshop(db, world), Crate(db, world, DoorCrate, new TilePos(2, 2)));
+        CreatureState first = world.SpawnCreature(db, ImpId, Keeper, ImpAt);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        while (!sink.Events.Any(e => e.Kind == "crate_claimed") && sim.CurrentTick.Value < Second * 5)
+        {
+            sim.Tick();
+        }
+
+        int fetch = CreatureStateTable.Get(first.Dk2StateId).IsUtility ? first.UtilityNewState : first.Dk2StateId;
+        StatePlacement.Place(first, state);
+        first.UtilityNewState = fetching ? fetch : ImpStates.TaskSelection;
+        first.TeleportAction = state == ImpStates.TeleportingOut ? ImpTeleportAction.Departure : ImpTeleportAction.Arrival;
+        first.TeleportActionUntilTick = long.MaxValue;
+        world.SpawnCreature(db, ImpId, Keeper, new TilePos(7, 2));
+        sim.Run(Second);
+
+        Assert.Equal(fetching ? 1 : 2, sink.Events.Count(e => e.Kind == "crate_claimed"));
+    }
+
     [Fact]
     public void AListedBlueprintThatIsAlreadyBuiltLeavesTheList()
     {

@@ -730,6 +730,71 @@ public class ImpTests
             && ImpCrowding.FaceOf(world, c) == face.Y * world.Width + face.X);
     }
 
+    /// <summary>A reinforcer that leaves its work zeroes its side (<c>0x004648D8</c>), so another Imp takes the wall
+    /// while the first is away.</summary>
+    [Fact]
+    public void AReinforcerThatLeavesItsWorkFreesItsFaceForAnother()
+    {
+        GameDatabase database = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(
+            database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        var face = new TilePos(8, 5);
+        int target = (4 * world.Width) + 8;
+        ref TileState floor = ref world.Tile(face);
+        floor.TerrainId = Dk2TerrainFixture.ClaimedPath;
+        floor.OwnerPlayerId = Keeper;
+        floor.Health = database.TerrainById(floor.TerrainId).StartingHealth;
+        foreach (TilePos other in new[] { new TilePos(7, 5), new TilePos(9, 5), new TilePos(8, 6) })
+        {
+            world.Tile(other).TerrainId = Dk2TerrainFixture.ImpenetrableRock;
+        }
+
+        CreatureState first = world.SpawnCreature(database, Dk2TerrainFixture.ImpCreatureId, Keeper, face);
+        var sim = new GameSimulation(database, world, 99, Dk2TerrainFixture.DefaultSystems());
+        sim.Run(4);
+        Assert.Equal(target, first.TargetTileIndex);
+        CreatureState second = world.SpawnCreature(database, Dk2TerrainFixture.ImpCreatureId, Keeper, face);
+        Assert.True(ImpCrowding.FaceIsFull(world, database, target, face, second.Id, false, TileWorkKind.Reinforce));
+
+        Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, database), first, 199, sim.CurrentTick.Value));
+        Assert.False(ImpCrowding.FaceIsFull(world, database, target, face, second.Id, false, TileWorkKind.Reinforce));
+        for (int i = 0; i < 12 && second.TargetTileIndex != target; i++)
+        {
+            sim.Tick();
+            Assert.NotEqual(target, first.TargetTileIndex);
+        }
+
+        Assert.Equal((target, TileWorkKind.Reinforce), (second.TargetTileIndex, second.TargetWork));
+    }
+
+    /// <summary>The leave hook's tables (<c>0x00464A50</c>, <c>0x00464A10</c>): the digging and mining states zero the
+    /// place their Imp held; the repair states and the teleport release nothing.</summary>
+    [Theory]
+    [InlineData(13, false)]
+    [InlineData(14, false)]
+    [InlineData(25, false)]
+    [InlineData(26, false)]
+    [InlineData(23, true)]
+    [InlineData(24, true)]
+    [InlineData(51, true)]
+    public void LeavingTheWorkGivesUpThePlaceAtTheWall(int state, bool keeps)
+    {
+        GameDatabase database = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(
+            database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        CreatureState imp = world.SpawnCreature(database, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(3, 3));
+        CreatureState other = world.SpawnCreature(database, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(3, 3));
+        const byte slot = 1;
+        int wall = (3 * world.Width) + 4;
+        (imp.TargetTileIndex, imp.TargetWork, imp.WorkSlot) = (wall, TileWorkKind.MineGold, slot);
+        StatePlacement.Place(imp, state);
+        Assert.Same(imp, MiningSlots.Holder(world, wall, slot, other.Id));
+
+        Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, database), imp, 199, 1));
+
+        Assert.Same(keeps ? imp : null, MiningSlots.Holder(world, wall, slot, other.Id));
+    }
+
     [Fact]
     public void FourAccessibleFacesCanReinforceTheSameWall()
     {

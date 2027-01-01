@@ -30,6 +30,13 @@ internal static class WorkerPickupRules
         {
             SetEnabled(creature, true);
         }
+
+        // The tables at 0x00464A50 and 0x00464A10: the holder's place at the task is zeroed. 23 and 24 release nothing.
+        if (state is (>= 13 and <= 22) or 25 or 26 or 27 or 30 or (>= 34 and <= 37) or (>= 40 and <= 42))
+        {
+            creature.TargetTileIndex = -1;
+            creature.WorkSlot = MiningSlots.None;
+        }
     }
 
     /// <summary>The drop-first arm of <c>0x004647D0</c>, before its release switch: a non-zero <c>+0x3C3</c> calls

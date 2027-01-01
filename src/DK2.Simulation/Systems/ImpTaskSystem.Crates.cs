@@ -473,7 +473,7 @@ public sealed partial class ImpTaskSystem
     }
 
     /// <summary>Whether another imp holds the blueprint's task: it is on the way to the crate or
-    /// carrying it, for that tile and kind.</summary>
+    /// carrying it, for that tile and kind, also while it teleports (51 and 52 release nothing, <c>0x0046482C</c>).</summary>
     private static bool IsHeld(WorldState world, CreatureState asking, BlueprintRef blueprint)
     {
         int tile = CrateRules.TileOf(world, blueprint);
@@ -486,7 +486,7 @@ public sealed partial class ImpTaskSystem
                 continue;
             }
 
-            int state = StateShadow.IsTravelling(other) ? other.UtilityNewState : other.Dk2StateId;
+            int state = StateShadow.IsTravelling(other) || other.Dk2StateId is ImpStates.TeleportingOut or ImpStates.TeleportingIn ? other.UtilityNewState : other.Dk2StateId;
             if (state == fetch || state == install)
             {
                 return true;
