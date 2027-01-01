@@ -39,7 +39,7 @@ public static class CorpseFliesRules
         for (int i = 0; i < world.Creatures.Count; i++)
         {
             CreatureState body = world.Creatures[i];
-            if (!CreatureDeathRules.IsCorpse(body))
+            if (!CreatureDeathRules.IsCorpse(body) || context.BodiesMadeThisTick.Contains(body))
             {
                 continue;
             }

@@ -360,14 +360,14 @@ public class RaiseDeadCastingTests
         Assert.DoesNotContain(body, world.Creatures);
     }
 
-    /// <summary>Only the bodies the shot used leave with it: one elsewhere whose time is up waits for its own end.</summary>
+    /// <summary>Only the bodies the shot used leave with it: one elsewhere, two turns from its end, waits for that.</summary>
     [Fact]
-    public void AShotDoesNotTakeAnotherBodyWhoseTimeIsUp()
+    public void AShotDoesNotTakeAnotherBodyWhoseTimeIsNearlyUp()
     {
         (GameDatabase db, WorldState world) = OpenWorld();
         CreatureState body = Corpse(db, world, 7, 10);
         CreatureState other = Corpse(db, world, 14, 14);
-        other.DyingTicks = CreatureDeathRules.BodyWindowTicks(db);
+        other.DyingTicks = CreatureDeathRules.BodyWindowTicks(db) - 2;
         RaiseDeadShot(db, world, body);
 
         Sim(db, world).Run(1);

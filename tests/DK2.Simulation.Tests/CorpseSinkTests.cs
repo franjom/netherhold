@@ -290,9 +290,8 @@ public sealed class CorpseSinkTests
         Assert.Single(Effects(events, 0x149));
     }
 
-    /// <summary>All three arms return before the lifetime count (<c>0x004B16C0</c>): the once-a-second count leaves out the turns the
-    /// sink took. Eleven turns are taken (the start, five down, five up); of the twelve a plain body counts, this one counts the last
-    /// second's remaining turn.</summary>
+    /// <summary>All three arms return before the lifetime count (<c>0x004B16C0</c>): eleven turns are taken (the start, five down,
+    /// five up), so of the twelve a plain body counts this one counts the last.</summary>
     [Fact]
     public void TheSinkTurnsAreLeftOutOfTheLifetimeCount()
     {
@@ -304,7 +303,6 @@ public sealed class CorpseSinkTests
 
         Assert.Equal(12, plain.DyingTicks);
         Assert.Equal(1, body.DyingTicks);
-        Assert.Equal(0, body.BodyLifetimeTurnsSkipped);
     }
 
     /// <summary>The flies' effect (<c>0x004B1540</c> on) is a different arm: it is skipped on the turns the sink takes, including the one
@@ -376,23 +374,19 @@ public sealed class CorpseSinkTests
     {
         (GameSimulation sim, _, CreatureState body) = Open(RoomTypeId.Prison);
         sim.Run(3);
-        body.BodyLifetimeTurnsSkipped = 3;
         ulong hash = sim.StateHash();
 
         body.BodySinkState = 0;
         Assert.NotEqual(hash, sim.StateHash());
         body.BodySinkState = 1;
-        body.BodyLifetimeTurnsSkipped = 2;
-        Assert.NotEqual(hash, sim.StateHash());
-        body.BodyLifetimeTurnsSkipped = 3;
 
         GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), sim.Database, [new DeadBodySystem()]);
         CreatureState back = restored.World.CreatureById(body.Id)!;
-        Assert.Equal((1, 3), ((int)back.BodySinkState, (int)back.BodyLifetimeTurnsSkipped));
+        Assert.Equal(1, (int)back.BodySinkState);
         Assert.Equal(hash, restored.StateHash());
 
         var copy = new CreatureState();
         copy.CopyFrom(body);
-        Assert.Equal((1, 3), ((int)copy.BodySinkState, (int)copy.BodyLifetimeTurnsSkipped));
+        Assert.Equal(1, (int)copy.BodySinkState);
     }
 }

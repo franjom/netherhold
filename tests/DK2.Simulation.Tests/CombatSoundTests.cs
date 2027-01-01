@@ -53,7 +53,7 @@ public sealed class CombatSoundTests
 
     private static GameSimulation Run(GameDatabase db, WorldState world, Action<SimulationContext> rule, out ListEventSink events)
     {
-        var sim = new GameSimulation(db, world, 1, [new Once(rule), new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new Once(rule), new DeadBodySystem(), new DeadBodyRemovalSystem(), new CreatureHealthSystem()]);
         events = new ListEventSink();
         sim.ObserveWith(events);
         return sim;

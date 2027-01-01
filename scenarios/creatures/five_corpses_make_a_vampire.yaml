@@ -9,7 +9,7 @@ map: flat_9x8
 seed: 5
 # Both death windows are 60 game seconds = 240 ticks. Five imps lay all five
 # corpses early in the second window; each is buried as its window ends.
-duration_ticks: 500
+duration_ticks: 520
 setup:
   players:
     - { id: 3, gold: 0, mana: 0 }

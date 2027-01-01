@@ -102,7 +102,7 @@ public static class SimulationSystems
         new CollapseSystem(), // boulders and traps
         new DoorHealthSystem(), // doors (4), including deaths caused by this turn's shots and traps
         new ActionPointTriggerSystem(), // list 5, after creature work and before the player frame
-        new DeadBodySystem(), // list 6, the bodies' sink arm (its relocation draws the world stream), between the action points and the generators
+        new DeadBodySystem(), // list 6, the bodies: sinking and the lifetime, between the action points and the generators
         new EffectGeneratorSystem(), // list 7, the last of the thing pass's update walk (ADR-0648)
         // The thing pass's second walk: whatever is dead now is removed this turn (0x004B7830).
         new CreatureRemovalSystem(),
@@ -111,7 +111,7 @@ public static class SimulationSystems
         new TrapRemovalSystem(),
         new DoorRemovalSystem(),
         new ReaperRemovalSystem(),
-        new DeadBodyRemovalSystem(), // list 6, after the classes before it: the bodies Raise Dead used (Q2466)
+        new DeadBodyRemovalSystem(), // list 6, after the classes before it: the bodies whose time is out
         // The Call to Arms flag is an object the shot puts down; its recall, release and the
         // heeding states run in the thing update, before the payment that keeps it (ADR-0279).
         // Ours after the whole creature list, not in each creature's update: Call to Arms' heeding

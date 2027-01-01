@@ -80,12 +80,6 @@ public static class CorpseSinkRules
                 break;
         }
 
-        // The arm returns before the lifetime count (0x004B16C0).
-        if (body.BodyLifetimeTurnsSkipped < SimulationTiming.TicksPerSecond)
-        {
-            body.BodyLifetimeTurnsSkipped++;
-        }
-
         context.CorpseSinkTurnThisTick.Add(body);
         return true;
     }

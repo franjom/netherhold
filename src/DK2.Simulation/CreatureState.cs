@@ -1457,10 +1457,6 @@ public sealed partial class CreatureState
     /// A body on a Prison or Combat Pit floor slot starts at 1, and the states run in <see cref="CorpseSinkRules"/>.</summary>
     public byte BodySinkState;
 
-    /// <summary>How many turns of the current game second the sink arms took the body's update, which returns before the lifetime count
-    /// (<c>0x004B16C0</c>). <see cref="Systems.CreatureHealthSystem"/>'s once-a-second count leaves that many of its four out and clears this.</summary>
-    public byte BodyLifetimeTurnsSkipped;
-
     /// <summary>The order bodies were made in, set when the creature becomes a corpse (<see cref="CreatureDeathRules.BecomeCorpse"/>): one
     /// above the highest of the world's bodies. DK2 makes a new body (<c>0x004B0F20</c>) and its linker <c>0x004B4A10</c> puts it at the head of
     /// the body list, which the thing pass walks head first, so the newest body updates first (<see cref="Systems.DeadBodySystem"/>).</summary>
@@ -2035,7 +2031,6 @@ public sealed partial class CreatureState
         hash.Add(GraveyardSlot);
         hash.Add((byte)BodyOwnerPlayerId);
         hash.Add(BodySinkState);
-        hash.Add(BodyLifetimeTurnsSkipped);
         hash.Add(CorpseSequence);
         for (int i = 0; i < SpellStamps.Length; i++)
         {

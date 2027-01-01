@@ -155,11 +155,11 @@ expect:
       further damage - a second blow
       does not finish a collapsed creature early (Q110, creature-death.md 4).
   - event: corpse_rotted
-    at_tick: 487
+    at_tick: 490
     because: >
-      The corpse counts 240 ticks in four-tick batches at game-second boundaries,
-      reaching its limit at 487. This existing batching makes the elapsed time
-      from death at 250 three ticks shorter than the counted duration.
+      DeadBodyDiesAfterSeconds is 60. The body made at 250 counts one on each
+      of the turns 251 through 490 (0x004B1664) and goes in the same turn's
+      second walk (0x004B7891).
   - event: creature_rescued
     absent: true
     because: >

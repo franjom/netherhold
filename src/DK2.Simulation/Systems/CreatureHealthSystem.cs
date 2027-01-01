@@ -62,21 +62,9 @@ public sealed class CreatureHealthSystem : ISimulationSystem
 
             CreatureDef creature = database.CreatureById(state.CreatureTypeId);
 
-            // A dying creature does nothing but die: above all, no regeneration. A corpse counts its own clock down and does
-            // nothing else — no health to regenerate, no hunger to feel, nothing
-            // left to collapse into.
-            if (CreatureDeathRules.IsCorpse(state))
-            {
-                if (context.DyingStatesUpdatedThisTick.Contains(state))
-                {
-                    continue;
-                }
-
-                Rotting(context, creature, state);
-                continue;
-            }
-
-            if (CreatureDeathRules.IsDying(state))
+            // A dying creature does nothing but die, and a body only rots (DeadBodySystem): no health to regenerate, no hunger
+            // to feel, nothing left to collapse into.
+            if (CreatureDeathRules.IsCorpse(state) || CreatureDeathRules.IsDying(state))
             {
                 continue;
             }
@@ -138,36 +126,6 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         context.Emit(SystemName, "creature_cannot_sleep_health",
             $"creature={state.Id} type={creature.Name} player={state.OwnerPlayerId} delta={landed} " +
             $"health={state.Health}/{CreatureHealthRules.MaxHealth(database, creature, state)}");
-    }
-
-    /// <summary>
-    /// Counts the corpse window down, and removes what it runs out on — the
-    /// owner's <i>"if that timer runs out and no one carries the corpse it just
-    /// disappears"</i> (Q99).
-    ///
-    /// <para><b>Not in an imp's arms.</b> The body's lifetime (<c>+0x40</c>) counts down in
-    /// <c>0x004B12D0</c> only while its carried flag <c>+0x138</c> is clear; take-hold
-    /// <c>0x0048B4A0</c> sets it and the drop <c>0x0048B500</c> clears it (Q164).</para>
-    /// </summary>
-    private static void Rotting(
-        SimulationContext context, CreatureDef creature, CreatureState state)
-    {
-        // The sink arms returned before the lifetime count on the turns they took (0x004B16C0, CorpseSinkRules).
-        int counted = SimulationTiming.TicksPerSecond - state.BodyLifetimeTurnsSkipped;
-        state.BodyLifetimeTurnsSkipped = 0;
-        if (state.CarriedByCreatureId >= 0)
-        {
-            return;
-        }
-
-        state.DyingTicks += counted;
-
-        if (!CreatureDeathRules.BodyWindowElapsed(context.Database, state))
-        {
-            return;
-        }
-
-        DestroyBody(context, SystemName, state, "corpse_rotted");
     }
 
     /// <summary><c>Corpse_Destroy</c> (<c>0x004B1070</c>): how a body ends, rotted or raised. One lying in a
@@ -429,6 +387,7 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             CarryRules.DropWhatever(context.World, state);
             ObjectCarryRules.DropWhatever(context.World, state);
             CreatureDeathRules.BecomeCorpse(context.World, context.Database, state);
+            context.BodiesMadeThisTick.Add(state);
             context.World.RelinkAsBody(state);
             return;
         }

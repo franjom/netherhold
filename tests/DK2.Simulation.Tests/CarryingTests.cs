@@ -48,7 +48,7 @@ public class CarryingTests
             new CreatureMovementSystem(),
             new ImpTaskSystem(),
             new CreatureSleepSystem(),
-            new CreatureHealthSystem(),
+            new DeadBodySystem(), new DeadBodyRemovalSystem(), new CreatureHealthSystem(),
         ]);
         if (sink is not null)
         {
@@ -988,7 +988,7 @@ public class CarryingTests
         WorldState world = World(db);
         CreatureState body = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(3, 3));
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new DeadBodySystem(), new DeadBodyRemovalSystem(), new CreatureHealthSystem()]);
         if (corpse)
         {
             CreatureDeathRules.BecomeCorpse(world, db, body);

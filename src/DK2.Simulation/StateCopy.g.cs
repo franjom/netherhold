@@ -273,7 +273,6 @@ namespace DK2.Simulation
             GraveyardSlot = other.GraveyardSlot;
             BodyOwnerPlayerId = other.BodyOwnerPlayerId;
             BodySinkState = other.BodySinkState;
-            BodyLifetimeTurnsSkipped = other.BodyLifetimeTurnsSkipped;
             CorpseSequence = other.CorpseSequence;
             Array.Copy(other.SpellStamps, SpellStamps, SpellStamps.Length);
             AttackSpellSlot = other.AttackSpellSlot;

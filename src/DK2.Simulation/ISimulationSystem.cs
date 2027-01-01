@@ -107,6 +107,10 @@ public sealed class SimulationContext
     internal HashSet<CreatureState> CreaturesUpdatedThisTick { get; } = [];
     internal HashSet<CreatureState> DyingStatesUpdatedThisTick { get; } = [];
 
+    /// <summary>The bodies made this tick. DK2 makes one in the creature's removal (<c>0x00487C70</c>), after the body list's
+    /// updates, so its first update is the next turn's.</summary>
+    internal HashSet<CreatureState> BodiesMadeThisTick { get; } = [];
+
     /// <summary>Bodies whose update this tick was a sink arm, which returns before the flies (<see cref="CorpseSinkRules"/>).</summary>
     internal HashSet<CreatureState> CorpseSinkTurnThisTick { get; } = [];
 

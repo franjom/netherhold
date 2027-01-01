@@ -312,7 +312,6 @@ public static class CreatureDeathRules
         creature.GraveyardSlot = -1;
         // 0x004B0FD4 starts the body's +0x134 at 0.
         creature.BodySinkState = 0;
-        creature.BodyLifetimeTurnsSkipped = 0;
         creature.CorpseSequence = NextCorpseSequence(world);
 
         creature.TargetTileIndex = -1;

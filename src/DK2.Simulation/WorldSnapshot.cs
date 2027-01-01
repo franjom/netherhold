@@ -806,7 +806,6 @@ public static class WorldSnapshot
             w.Write(c.GraveyardSlot);
             w.Write((byte)c.BodyOwnerPlayerId);
             w.Write(c.BodySinkState);
-            w.Write(c.BodyLifetimeTurnsSkipped);
             w.Write(c.CorpseSequence);
             w.Write(c.AttackSpellSlot);
             w.Write(c.SwingKind);
@@ -1937,7 +1936,6 @@ public static class WorldSnapshot
                 GraveyardSlot = r.ReadInt32(),
                 BodyOwnerPlayerId = r.ReadByte(),
                 BodySinkState = r.ReadByte(),
-                BodyLifetimeTurnsSkipped = r.ReadByte(),
                 CorpseSequence = r.ReadInt32(),
                 AttackSpellSlot = r.ReadByte(),
                 SwingKind = r.ReadByte(),
