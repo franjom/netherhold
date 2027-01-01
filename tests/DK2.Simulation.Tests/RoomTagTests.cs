@@ -282,6 +282,76 @@ public sealed class RoomTagTests
         Assert.DoesNotContain(Room(world, 4, 3).TileIndices, i => world.TileAtIndex(i).StoreGoldLinkOrder == 1_000_000);
     }
 
+    /// <summary>The old room is freed whole, the sold tile with it: none of its corpses stays in a place.</summary>
+    [Fact]
+    public void ASaleTakesEveryCorpseOutOfTheOldRoomTheSoldTilesToo()
+    {
+        WorldState world = World();
+        Build(world, 4, 4, type: RoomTypeId.Graveyard);
+        Build(world, 5, 4, type: RoomTypeId.Graveyard);
+        CreatureState sold = world.SpawnCreature(Db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(4, 4));
+        CreatureState kept = world.SpawnCreature(Db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(5, 4));
+        (sold.GraveyardSlot, kept.GraveyardSlot) = (Index(world, 4, 4), Index(world, 5, 4));
+
+        Sell(world, 4, 4);
+
+        Assert.Equal((-1, -1), (sold.GraveyardSlot, kept.GraveyardSlot));
+    }
+
+    /// <summary>The sale writes the old Prison's words to every room it leaves (<c>0x004ED68B</c>), one that
+    /// stood apart included.</summary>
+    [Fact]
+    public void APrisonThatStoodApartGetsTheSoldPrisonsDoor()
+    {
+        WorldState world = World();
+        Build(world, 4, 4, type: RoomTypeId.Prison);
+        Build(world, 5, 4, type: RoomTypeId.Prison);
+        Build(world, 6, 4, Rival, RoomTypeId.Prison);
+        Build(world, 7, 4, Rival, RoomTypeId.Prison);
+        Attack(world, 6, 4, Keeper);
+        byte old = JailBreakRules.Activated | 0x40;
+        world.Tile(4, 4).PrisonDoor = old;
+        world.Tile(6, 4).PrisonDoor = JailBreakRules.Activated;
+
+        Sell(world, 4, 4);
+
+        Assert.Equal(3, Room(world, 5, 4).TileCount);
+        Assert.Equal(old, world.Tile(5, 4).PrisonDoor);
+    }
+
+    /// <summary>The rest of what it holds is its own: here a Casino's setting, and its place in the list.</summary>
+    [Fact]
+    public void ARoomThatStoodApartKeepsItsFieldsWhenASalesRemainderJoinsIt()
+    {
+        WorldState world = World();
+        Build(world, 4, 4);
+        Build(world, 5, 4);
+        Build(world, 6, 4, Rival);
+        Attack(world, 6, 4, Keeper);
+        world.Tile(6, 4).CasinoSetting = 3;
+        RoomListPosition position = world.Tile(6, 4).RoomListPosition;
+
+        Sell(world, 4, 4);
+
+        Assert.Equal(2, Room(world, 5, 4).TileCount);
+        Assert.Equal(3, world.Tile(5, 4).CasinoSetting);
+        Assert.Equal(position, world.Tile(5, 4).RoomListPosition);
+    }
+
+    /// <summary>A merged room stands in its keeper's list where the joined one stood, though its lowest
+    /// tile came with the older, absorbed room.</summary>
+    [Fact]
+    public void AMergedRoomHasTheJoinedRoomsPlaceInTheList()
+    {
+        WorldState world = World();
+        Build(world, 1, 1);
+        Build(world, 8, 8);
+        Build(world, 3, 1);
+        Build(world, 2, 1);   // joins the east room, then takes in the west one
+
+        Assert.Equal([3, 1], RoomLists.Of(world, Db, Keeper).Select(r => r.TileCount));
+    }
+
     [Fact]
     public void ACopiedWorldGivesTheSameNextId()
     {
