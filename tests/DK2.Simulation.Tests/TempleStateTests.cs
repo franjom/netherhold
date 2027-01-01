@@ -199,6 +199,150 @@ public class TempleStateTests
         Assert.Contains(it.Tile, new[] { new TilePos(1, 2), new TilePos(1, 4) });   // never the pool at (2,3)
     }
 
+    /// <summary>A creature the hand holds is off its old tile's thing list (0x004BC687), so 103's shared-tile
+    /// test must not see it: with it the only other creature on the tile, the chooser follows its own
+    /// <c>random(100)</c> and stays, it does not leave merely because of the held creature (Q1483, records
+    /// 0x00472AC0 and 0x00472D30).</summary>
+    [Fact]
+    public void ASecondCreatureHeldInTheHandDoesNotSendTheChooserToANeighbour()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, 5);
+        CreatureState held = Worshipper(db, world, new TilePos(1, 3), TempleStep.ChoosingState);
+        held.InHand = true;   // lifted by the hand: off the tile's thing list, its tile kept, the job pass passes it by
+        CreatureState it = Worshipper(db, world, new TilePos(1, 3), TempleStep.ChoosingState);
+        GameSimulation sim = Simulation(db, world, seed: 5);
+
+        // Demonstrate the actual draw rather than assume a seed: on its first turn (tick 1) the chooser is the
+        // simulation's only Rng consumer, so its random(100) is the stream's first draw; above 35 it stays.
+        var peek = SimRandom.Restore(sim.Rng.SaveState());
+        int stayDraw = peek.NextInt(100);
+        Assert.True(stayDraw > TempleStep.StayAbove, $"precondition: first draw {stayDraw} must stay above 35");
+
+        for (int i = 0; i < 100 && it.Dk2StateId != TempleStep.FacingState; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(TempleStep.FacingState, it.Dk2StateId);
+        Assert.Equal(new TilePos(1, 3), it.Tile);   // original: (1,4), the held creature counted on its tile
+    }
+
+    /// <summary>104's shared-tile test walks the tile's own thing list (0x00472D63-0x00472D8E), which the hand
+    /// emptied: a held creature must not send the worshipper back to 103 (Q1483, record 0x00472D30).</summary>
+    [Fact]
+    public void ASecondCreatureHeldInTheHandDoesNotSendTheFaceBackTo103()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, 5);
+        CreatureState held = Worshipper(db, world, new TilePos(1, 3), TempleStep.ChoosingState);
+        held.InHand = true;
+        CreatureState it = Worshipper(db, world, new TilePos(1, 3), TempleStep.FacingState);
+        GameSimulation sim = Simulation(db, world);
+
+        for (int i = 0; i < 100 && it.Dk2StateId != TempleStep.PrayingState; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(TempleStep.PrayingState, it.Dk2StateId);   // original: 103 at once, then it prays at (1,4)
+        Assert.Equal(new TilePos(1, 3), it.Tile);
+    }
+
+    /// <summary>103's free-tile search asks "no creature on it" of each neighbour (0x004E50F0), and the hand's
+    /// unlinked creature is not on the tile any more: the search must accept the tile it was lifted from
+    /// (Q1483, record 0x004E50F0). Demonstrated draws: the first walks to a neighbour, the second's rotation
+    /// reaches the held one's tile (south) before the free northern rim.</summary>
+    [Fact]
+    public void TheFreeTileSearchAcceptsTheTileASecondCreatureWasLiftedFrom()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, 5);
+        CreatureState held = Worshipper(db, world, new TilePos(1, 4), TempleStep.ChoosingState);
+        held.InHand = true;
+        CreatureState it = Worshipper(db, world, new TilePos(1, 3), TempleStep.ChoosingState);
+        GameSimulation sim = Simulation(db, world, seed: 3);
+
+        // Demonstrate the actual draws rather than assume a seed: the chooser is the simulation's only Rng
+        // consumer, so its random(100) and the search's random(4) are the stream's first two draws.
+        var peek = SimRandom.Restore(sim.Rng.SaveState());
+        int stayDraw = peek.NextInt(100);
+        int rotation = peek.NextInt(4);
+        Assert.True(stayDraw <= TempleStep.StayAbove, $"precondition: first draw {stayDraw} must walk to a neighbour");
+        Assert.True(rotation is 1 or 2, $"precondition: rotation {rotation} must reach the southern rim first");
+
+        for (int i = 0; i < 100 && it.Dk2StateId != TempleStep.FacingState; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(TempleStep.FacingState, it.Dk2StateId);
+        Assert.Equal(new TilePos(1, 4), it.Tile);   // original: (1,2), the search rejected (1,4) as occupied by the held creature
+    }
+
+    /// <summary>The drop lands the creature in the next turn's sweep with LandingPending still set (ADR-0831):
+    /// that creature is not in the hand (InHand false), it stays on the tile's thing list, and all three
+    /// Temple tests must count it, exactly as the on-ground control does. HandRules.IsHeld would also skip it;
+    /// InHand does not (Q1483, record 0x004BC710).</summary>
+    [Fact]
+    public void ADroppedLandingPendingCreatureStillOccupiesItsTile()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, 5);
+        // 103: the landing-pending creature is the sole other occupant, and sends the chooser to a rim
+        // neighbour; wrongly excluding it would leave the chooser on its own tile (seed 5 stays above 35).
+        CreatureState landing = Worshipper(db, world, new TilePos(1, 3), TempleStep.ChoosingState);
+        landing.LandingPending = true;
+        CreatureState it = Worshipper(db, world, new TilePos(1, 3), TempleStep.ChoosingState);
+        Assert.False(landing.InHand);                  // dropped: not in the hand any more
+        Assert.True(HandRules.IsHeld(landing));        // IsHeld still covers the fall, so the fix must not use it
+        Assert.True(it.Tile == landing.Tile);
+        GameSimulation sim = Simulation(db, world, seed: 5);
+        var peek = SimRandom.Restore(sim.Rng.SaveState());
+        int stayDraw = peek.NextInt(100);
+        Assert.True(stayDraw > TempleStep.StayAbove, $"precondition: first draw {stayDraw} must stay above 35");
+
+        for (int i = 0; i < 100 && it.Dk2StateId != TempleStep.FacingState; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(TempleStep.FacingState, it.Dk2StateId);
+        Assert.Contains(it.Tile, new[] { new TilePos(1, 2), new TilePos(1, 4) });
+
+        // 104: the same creature sends the worshipper back to 103 at once, before any prayer could finish
+        // and cycle it back to 103 on its own.
+        WorldState world2 = World(db, 5);
+        CreatureState landing2 = Worshipper(db, world2, new TilePos(1, 3), TempleStep.ChoosingState);
+        landing2.LandingPending = true;
+        CreatureState facing = Worshipper(db, world2, new TilePos(1, 3), TempleStep.FacingState);
+        GameSimulation sim2 = Simulation(db, world2);
+        sim2.Tick();
+
+        Assert.Equal(TempleStep.ChoosingState, facing.Dk2StateId);
+
+        // free-tile search: it blocks (1,4); seed 3's rotation reaches (1,4) first, so the block is the only
+        // thing that sends the search to (1,2).
+        WorldState world3 = World(db, 5);
+        CreatureState blocking = Worshipper(db, world3, new TilePos(1, 4), TempleStep.ChoosingState);
+        blocking.LandingPending = true;
+        CreatureState chooser = Worshipper(db, world3, new TilePos(1, 3), TempleStep.ChoosingState);
+        GameSimulation sim3 = Simulation(db, world3, seed: 3);
+        var peek3 = SimRandom.Restore(sim3.Rng.SaveState());
+        int stayDraw3 = peek3.NextInt(100);
+        int rotation3 = peek3.NextInt(4);
+        Assert.True(stayDraw3 <= TempleStep.StayAbove, $"precondition: first draw {stayDraw3} must walk to a neighbour");
+        Assert.True(rotation3 is 1 or 2, $"precondition: rotation {rotation3} must reach the southern rim first");
+
+        for (int i = 0; i < 100 && chooser.Dk2StateId != TempleStep.FacingState; i++)
+        {
+            sim3.Tick();
+        }
+
+        Assert.Equal(TempleStep.FacingState, chooser.Dk2StateId);
+        Assert.Equal(new TilePos(1, 2), chooser.Tile);
+    }
+
     /// <summary>101 on the pool (temple-states.md §3): the creature is the offering, as DK2's
     /// 101 makes it (<c>0x004F1600</c>), whatever the recipe says.</summary>
     [Fact]

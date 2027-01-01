@@ -390,12 +390,13 @@ public static class TempleStep
 
     /// <summary>The tile's thing list holds a creature (kind 0) other than this one. A corpse is DK2's
     /// <c>CDeadBody</c>, another kind of thing (dying-states.md §2), so it is not counted; a dying
-    /// creature is.</summary>
+    /// creature is. A creature in the hand is off its old tile's thing list (0x004BC687), so it is not
+    /// counted either (Q1483); a dropped, LandingPending creature still is.</summary>
     private static bool SomeoneElseOn(WorldState world, CreatureState creature, int tile)
     {
         foreach (CreatureState c in world.Creatures)
         {
-            if (c.Id != creature.Id && !CreatureDeathRules.IsCorpse(c) && world.Contains(c.Tile)
+            if (c.Id != creature.Id && !c.InHand && !CreatureDeathRules.IsCorpse(c) && world.Contains(c.Tile)
                 && (c.Tile.Y * world.Width) + c.Tile.X == tile)
             {
                 return true;
@@ -409,7 +410,7 @@ public static class TempleStep
     {
         foreach (CreatureState c in world.Creatures)
         {
-            if (!CreatureDeathRules.IsCorpse(c) && world.Contains(c.Tile) && (c.Tile.Y * world.Width) + c.Tile.X == tile)
+            if (!c.InHand && !CreatureDeathRules.IsCorpse(c) && world.Contains(c.Tile) && (c.Tile.Y * world.Width) + c.Tile.X == tile)
             {
                 return true;
             }
