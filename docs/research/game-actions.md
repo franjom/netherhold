@@ -128,38 +128,52 @@ event `0x74`. For a replay these are
 
 | id | handler | id | handler | id | handler |
 |---|---|---|---|---|---|
-| `0x01` | `0x00512930` | `0x34` | `0x00513270` place a trap | `0x52` | `0x00505f80` |
-| `0x14` | `0x00514560` | `0x35` | `0x005132a0` | `0x53` | `0x00506050` |
+| `0x01` | `0x00512930` leave the game | `0x34` | `0x00513270` place a trap | `0x52` | `0x00505f80` |
+| `0x14` | `0x00514560` possession view choice | `0x35` | `0x005132a0` | `0x53` | `0x00506050` |
 | `0x15` | `0x00514590` leave possession | `0x36` | `0x005132d0` cast a spell at a place | `0x54` | `0x005060e0` |
 | `0x19` | `0x005146b0` the per-turn stream while possessing | `0x37` | `0x00513340` cast a spell on a creature | `0x55` | `0x00506100` |
 | `0x1a` | `0x00514830` **the possessed creature acts — Q340** | `0x38` | `0x00513370` | `0x58` | `0x00513760` activate Special |
 | `0x1b` | `0x005163c0` | `0x39` | `0x00513480` take a creature into the hand | `0x5c` | `0x005137e0` the window lost or regained focus |
 | `0x1c` | `0x00516ec0` | `0x3a` | [multi-pickup; no sender found](functions/005134E0.md) | `0x5d` | `0x00513800` lock or unlock a door (toggle) |
-| `0x1d` | `0x00517270` | `0x3b` | `0x005135b0` take gold into the hand | `0x64` | `0x00513850` |
-| `0x1e` | `0x00517190` | `0x3c` | [body lift; shipped input cannot reach it](functions/00513600.md) | `0x65` | `0x00513860` |
-| `0x1f` | `0x00517220` | `0x3d` | `0x00513650` drop what the hand holds | `0x66` | `0x00513870` |
-| `0x20` | `0x005172b0` | `0x3e` | `0x00513690` slap | `0x69` | `0x00513ce0` |
-| `0x21` | `0x005172c0` | `0x3f` | `0x005136e0` slap any object ([record](functions/005136E0.md)) | `0x6a` | `0x00513dc0` set rescue priority (§2.1) |
+| `0x1d` | `0x00517270` | `0x3b` | `0x005135b0` take gold into the hand | `0x64` | `0x00513850` quick save |
+| `0x1e` | `0x00517190` | `0x3c` | [body lift; shipped input cannot reach it](functions/00513600.md) | `0x65` | `0x00513860` quick load |
+| `0x1f` | `0x00517220` | `0x3d` | `0x00513650` drop what the hand holds | `0x66` | `0x00513870` load a level |
+| `0x20` | `0x005172b0` no-op | `0x3e` | `0x00513690` slap | `0x69` | `0x00513ce0` take counter gold into the hand |
+| `0x21` | `0x005172c0` the possessed creature runs or walks ([record](functions/005172C0.md)) | `0x3f` | `0x005136e0` slap any object ([record](functions/005136E0.md)) | `0x6a` | `0x00513dc0` set rescue priority (§2.1) |
 | `0x22` | `0x00517310` | `0x40` | `0x00513730` | `0x71` | `0x00513e50` pull Casino lever ([record](functions/00513E50.md)) |
 | `0x24` | `0x005169e0` | `0x42` | `0x00505830` | `0x72` | `0x00513eb0` GUI button pressed (fires trigger event 53, ADR-0670) |
-| `0x25` | `0x00516a20` | `0x43` | `0x00505a10` | `0x76` | `0x00513ee0` |
-| `0x26` | `0x00516e40` | `0x44` | `0x00505aa0` | `0x77` | `0x00514100` |
-| `0x27` | `0x005171d0` | `0x45` | `0x00505ad0` | `0x78` | `0x005141b0` |
-| `0x28` | `0x005129a0` tag a tile for digging | `0x46` | `0x00505b30` | `0x79` | `0x00514240` |
-| `0x29` | `0x005129e0` untag | `0x47` | `0x00505bb0` | `0x7a` | `0x00513f60` |
-| `0x2a` | [gold-vein tag; dormant sender gate](functions/00512EE0.md) | `0x48` | `0x00505c30` | `0x7b` | `0x00513ff0` |
-| `0x2b` | `0x00512770` dormant terrain tool ([record](functions/00512770.md)) | `0x49` | `0x00505c90` | `0x7c` | `0x00514280` |
-| `0x2c` | `0x005172b0` | `0x4a` | `0x00505d00` | `0x7d` | `0x00512940` |
-| `0x2d` | `0x005127b0` | `0x4b` | `0x00505d70` reveal the map after a result (§3.1) | `0x81` | `0x005142e0` cancel Call To Arms ([record](functions/005142E0.md)) |
-| `0x2e` | `0x00512800` | `0x4c` | `0x00505da0` | `0x82` | `0x00514320` level indicator, partial read ([record](functions/00514320.md)) |
+| `0x25` | `0x00516a20` possession: recruit a follower | `0x43` | `0x00505a10` | `0x76` | `0x00513ee0` offer an alliance |
+| `0x26` | `0x00516e40` | `0x44` | `0x00505aa0` | `0x77` | `0x00514100` give gold |
+| `0x27` | `0x005171d0` | `0x45` | `0x00505ad0` | `0x78` | `0x005141b0` give mana |
+| `0x28` | `0x005129a0` tag a tile for digging | `0x46` | `0x00505b30` | `0x79` | `0x00514240` reveal a player's tiles |
+| `0x29` | `0x005129e0` untag | `0x47` | `0x00505bb0` | `0x7a` | `0x00513f60` break an alliance |
+| `0x2a` | [gold-vein tag; dormant sender gate](functions/00512EE0.md) | `0x48` | `0x00505c30` | `0x7b` | `0x00513ff0` make an alliance |
+| `0x2b` | `0x00512770` dormant terrain tool ([record](functions/00512770.md)) | `0x49` | `0x00505c90` | `0x7c` | `0x00514280` Prison switch |
+| `0x2c` | `0x005172b0` no-op | `0x4a` | `0x00505d00` | `0x7d` | `0x00512940` leave, with another argument ([record](functions/00512940.md)) |
+| `0x2d` | `0x005127b0` step the game speed ([record](functions/005127B0.md)) | `0x4b` | `0x00505d70` reveal the map after a result (§3.1) | `0x81` | `0x005142e0` cancel Call To Arms ([record](functions/005142E0.md)) |
+| `0x2e` | `0x00512800` set the game speed | `0x4c` | `0x00505da0` | `0x82` | `0x00514320` level indicator, partial read ([record](functions/00514320.md)) |
 | `0x2f` | `0x00512850` build a room | `0x4d` | `0x00505dd0` | `0x86` | `0x00512950` carry on after a result (§3.1) |
-| `0x30` | `0x00512890` | `0x4e` | `0x00505e20` | `0x87` | `0x005133a0` Temple keeper-spell offering |
-| `0x31` | `0x005128f0` sell | `0x4f` | `0x00505e80` | `0x88` | `0x00514420` |
+| `0x30` | `0x00512890` sell one tile | `0x4e` | `0x00505e20` | `0x87` | `0x005133a0` Temple keeper-spell offering |
+| `0x31` | `0x005128f0` sell | `0x4f` | `0x00505e80` | `0x88` | `0x00514420` the possessed creature opens a Prison |
 | `0x32` | `0x00513210` place a door | `0x50` | `0x00505ec0` | `0x89` | `0x00514470` |
 | `0x33` | `0x00513240` | `0x51` | `0x00505f00` |  |  |
 
 View actions (4, 6, 15, 17, `0x73`, `0x74`, `0x84` and 30 more) have no entry here; the bridge
 handles them from its own table at `0x0066CE30` ([campaign-win-sequence.md](campaign-win-sequence.md) §4).
+## 4.1 What a replay does with each id
+
+`PacketLog.At` turns a recorded packet into our command. An id that changes no turn is skipped; any
+other id stops the replay with its reason (`PacketLog.WhyNotDecoded`). Slots for 113, 124 and 136 come
+from the entity map as `RoomTile`, a packed tile.
+
+- **Skipped:** 32 and 44 (no-op), 36, 45 and 46 (game speed), 75, 92, 100 (quick save), 134.
+- **54 in part:** an unflagged cast of Create Imp or of a spell `ExecutesAtPlace` names. A flagged cast stops, because
+  `CastAtPlace` refuses one.
+- **Stops, no command of ours:** 20, 33 (Q1777), 37, 42, 43, 58, 60, 118 (Q1889), 121 (Q2444).
+- **Stops, cheats:** 67 to 72 exist only inside 66; 77, 78, 80, 81, 84 and 85 have no command.
+- **Stops, the level ends or is replaced:** 1, 101, 102, 125. Recordings end with 1.
+- **Stops, handler partly read:** 130.
+
 ## Confidence
 
 **STRONGLY INFERRED (binary):** the base, the 20-byte stride, the 86 records and the

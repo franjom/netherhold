@@ -436,7 +436,7 @@ public sealed class PacketLogTests
     /// <summary>The owner's Level 2 casts: spell 4 at (97305, 173923) in 1/4096 tile is
     /// tile (23, 42), where the probe saw the new imp appear.</summary>
     [Fact]
-    public void CreateImpAtAPlaceRetainsItsPoint_AndOtherPlaceSpellsAreNotDecoded()
+    public void CreateImpAtAPlaceRetainsItsPoint_AndASpellWithoutAPlaceCastIsNotDecoded()
     {
         var bytes = new List<byte>(new byte[69]);
         Turn(bytes, 2, (4, 97305, 173923, 54));
@@ -454,6 +454,122 @@ public sealed class PacketLogTests
             Assert.Throws<InvalidDataException>(() => packet.At(2, map));
         }
         finally { File.Delete(path); }
+    }
+
+    private static PacketLog Packet(params (uint First, uint Second, uint Third, uint Kind)[] actions)
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 2, actions);
+        Turn(bytes, 3);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            return PacketLog.Read(path, 1, 69);
+        }
+        finally { File.Delete(path); }
+    }
+
+    /// <summary>Action 54 (0x005132D0): spell byte, flag word, then x and y whole.</summary>
+    [Theory]
+    [InlineData(1u)]
+    [InlineData(3u)]
+    [InlineData(5u)]
+    [InlineData(13u)]
+    [InlineData(14u)]
+    public void APlaceCastKeepsItsSpellAndPoint_AndAFlaggedOneStops(uint spell)
+    {
+        var map = new PacketEntityMap();
+        Assert.Equal(new CastSpellAtPlaceCommand(3, (byte)spell, 97305, -5),
+            Assert.Single(Packet((spell | 0xAB00, 97305, unchecked((uint)-5), 54)).At(1, map).All));
+        Assert.Throws<InvalidDataException>(() => Packet((spell | 1 << 16, 97305, 173923, 54)).At(1, map));
+    }
+
+    [Fact]
+    public void AFlaggedCreateImpIsNotDecoded()
+    {
+        Assert.Throws<InvalidDataException>(() => Packet((4 | 1 << 16, 97305, 173923, 54)).At(1, new PacketEntityMap()));
+    }
+
+    /// <summary>The lever (0x00513E50), the bar (0x00514280) and the Prison (0x00514420) are slots in the word at +0x0.</summary>
+    [Fact]
+    public void LeverBarAndPrisonSlotsResolveToTheirTile()
+    {
+        PacketLog packet = Packet((0xABCD0000u | 700, 1, 2, 113), (0xABCD0000u | 701, 1, 2, 124), (0xABCD0000u | 702, 1, 2, 136));
+        Assert.Equal(new[] { (1L, 700u, PacketEntityKind.RoomTile), (1L, 701u, PacketEntityKind.RoomTile), (1L, 702u, PacketEntityKind.RoomTile) },
+            packet.EntityReferences);
+        var map = new PacketEntityMap();
+        Assert.Throws<InvalidDataException>(() => packet.At(1, map));
+        map.Add(700, 1, 9 | 26 << 16, PacketEntityKind.RoomTile);
+        map.Add(701, 1, 10 | 27 << 16, PacketEntityKind.RoomTile);
+        map.Add(702, 1, 11 | 28 << 16, PacketEntityKind.RoomTile);
+        Assert.Equal(new PlayerCommand[]
+        {
+            new PullCasinoLeverCommand(3, new TilePos(9, 26)),
+            new TogglePrisonCommand(3, new TilePos(10, 27)),
+            new OpenPossessedPrisonCommand(3, new TilePos(11, 28)),
+        }, packet.At(1, map).All);
+    }
+
+    /// <summary>129 (0x005142E0), 105 (0x00513CE0), 122 (0x00513F60) and 123 (0x00513FF0).</summary>
+    [Fact]
+    public void CancelGoldAndAlliancePacketsKeepTheirFields()
+    {
+        var map = new PacketEntityMap();
+        Assert.Equal(new PlayerCommand[]
+        {
+            new RemoveCallToArmsCommand(3),
+            new WithdrawCounterGoldCommand(3, new GoldAmount(100000)),
+            new SetAllianceCommand(3, 4, false),
+            new SetAllianceCommand(3, 5, true),
+        }, Packet((812, 7, 8, 129), (100000, 7, 8, 105), (0xABCD0004u, 7, 8, 122), (0xABCD0005u, 7, 8, 123)).At(1, map).All);
+        Assert.Throws<InvalidDataException>(() => Packet((0x104, 0, 0, 123)).At(1, map));
+    }
+
+    /// <summary>Action 48 (0x00512890) sells one tile at once; 49 is the dragged wave.</summary>
+    [Fact]
+    public void AOneTileSaleIsDirect()
+    {
+        SellRoomCommand sale = Assert.IsType<SellRoomCommand>(Assert.Single(Packet((9 | 26 << 16, 7, 8, 48)).At(1, new PacketEntityMap()).All));
+        Assert.Equal(RoomSellMode.Direct, sale.Mode);
+        Assert.Equal(new PlayerId(3), sale.PlayerId);
+        Assert.Equal(new TilePos(9, 26), Assert.Single(sale.Tiles));
+    }
+
+    [Theory]
+    [InlineData(66u, DeveloperCheat.GrantEverything)]
+    [InlineData(73u, DeveloperCheat.CompleteTraps)]
+    [InlineData(74u, DeveloperCheat.CompleteDoors)]
+    [InlineData(76u, DeveloperCheat.HeartInvulnerable)]
+    [InlineData(79u, DeveloperCheat.KillHeroes)]
+    [InlineData(82u, DeveloperCheat.KillOthersCreatures)]
+    [InlineData(83u, DeveloperCheat.DestroyOtherHearts)]
+    public void ACheatWithACommandIsDecoded(uint kind, DeveloperCheat cheat)
+    {
+        Assert.Equal(new DeveloperCheatCommand(3, cheat), Assert.Single(Packet((1, 2, 3, kind)).At(1, new PacketEntityMap()).All));
+    }
+
+    /// <summary>The no-op handler (32, 44), the two game speed actions (45, 46) and the quick save (100).</summary>
+    [Theory]
+    [InlineData(32u)]
+    [InlineData(44u)]
+    [InlineData(45u)]
+    [InlineData(46u)]
+    [InlineData(100u)]
+    public void AnActionThatChangesNoTurnIsSkipped(uint kind)
+    {
+        Assert.Empty(Packet((5, 6, 7, kind)).At(1, new PacketEntityMap()).All);
+    }
+
+    /// <summary>Every other handled id of game-actions.md section 4 stops the replay and says why.</summary>
+    [Fact]
+    public void AnUndecodedActionStopsWithItsReason()
+    {
+        uint[] undecoded = [1, 20, 33, 37, 42, 43, 58, 60, 67, 68, 69, 70, 71, 72, 77, 78, 80, 81, 84, 85, 101, 102, 118, 121, 125, 130];
+        Assert.Equal(undecoded, Enumerable.Range(0, 256).Select(id => (uint)id).Where(id => PacketLog.WhyNotDecoded(id) is not null));
+        Assert.All(undecoded, kind => Assert.Contains(PacketLog.WhyNotDecoded(kind)!,
+            Assert.Throws<InvalidDataException>(() => Packet((1, 2, 3, kind)).At(1, new PacketEntityMap())).Message));
+        Assert.Contains("no handler", Assert.Throws<InvalidDataException>(() => Packet((1, 2, 3, 200)).At(1, new PacketEntityMap())).Message);
     }
 
     /// <summary>Gold is mapped to the tile its DK2 pile lay on, and the pile picked up is

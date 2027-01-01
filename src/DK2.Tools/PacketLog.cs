@@ -47,14 +47,14 @@ public sealed class PacketLog
         {
             return [.. _turns.OrderBy(pair => pair.Key)
             .SelectMany(pair => pair.Value
-                .Where(action => action.Kind is 55 or 56 or 57 or 59 or 62 or 63 or 64 or 88 or 93 or 106 or 137)
+                .Where(action => action.Kind is 55 or 56 or 57 or 59 or 62 or 63 or 64 or 88 or 93 or 106 or 113 or 124 or 136 or 137)
                 .SelectMany(action => References(pair.Key, action)))];
         }
     }
 
     private static IEnumerable<(long Turn, uint Original, PacketEntityKind Kind)> References(long turn, PacketAction action)
     {
-        uint first = action.Kind switch { 55 or 56 => action.Second & 0xffff, 63 or 64 or 93 or 106 or 137 => action.First & 0xffff, _ => action.First };
+        uint first = action.Kind switch { 55 or 56 => action.Second & 0xffff, 63 or 64 or 93 or 106 or 113 or 124 or 136 or 137 => action.First & 0xffff, _ => action.First };
         if (first != 0 || action.Kind != 137)
         {
             yield return (turn, first, action.Kind switch
@@ -63,6 +63,7 @@ public sealed class PacketLog
             64 => PacketEntityKind.Trap,
             59 => PacketEntityKind.GoldTile,
             93 => PacketEntityKind.DoorTile,
+            113 or 124 or 136 => PacketEntityKind.RoomTile,
             _ => PacketEntityKind.Creature,
         });
         }
@@ -193,16 +194,26 @@ public sealed class PacketLog
                         : new PlaceTrapCommand(player, on, (byte)a.Second));
                     break;
                 case 54:
-                    // Cast at a place: spell id (flags above it), then x and y in 1/4096 tile.
-                    // Only Create Imp is decoded; its position check is not built (ImpCommands).
-                    if ((a.First & 0xff) != 4 || a.First >> 16 != 0)
+                    // Cast at a place (0x005132D0): the spell in the low byte, the flags in the high word, then
+                    // x and y in 1/4096 tile. Create Imp keeps its own command. CastAtPlace refuses a flagged cast
+                    // and a spell it does not execute, so neither is passed on as if it had been replayed.
+                    byte spell = (byte)(a.First & 0xff);
+                    uint castFlags = a.First >> 16;
+                    if (castFlags != 0 || (spell != 4 && !KeeperSpellRules.ExecutesAtPlace(spell)))
                     {
                         throw new InvalidDataException(
-                            $"Packet action 54 casting spell {a.First & 0xff} at turn {turn} is not decoded.");
+                            $"Packet action 54 casting spell {spell} with flags {castFlags} at turn {turn} is not decoded.");
                     }
 
-                    commands.Add(new CreateImpCommand(player,
-                        new FpPosition2(new Fp32(unchecked((int)a.Second)), new Fp32(unchecked((int)a.Third)))));
+                    if (spell == 4)
+                    {
+                        commands.Add(new CreateImpCommand(player,
+                            new FpPosition2(new Fp32(unchecked((int)a.Second)), new Fp32(unchecked((int)a.Third)))));
+                        break;
+                    }
+
+                    commands.Add(new CastSpellAtPlaceCommand(player, spell,
+                        unchecked((int)a.Second), unchecked((int)a.Third)));
                     break;
                 case 55:
                     commands.Add(new CastSpellOnCreatureCommand(player, (byte)(a.First & 0xff),
@@ -351,6 +362,55 @@ public sealed class PacketLog
                     int door = Resolve(a.First & 0xffff, PacketEntityKind.DoorTile);
                     commands.Add(new LockDoorCommand(player, PackedTile((uint)door)));
                     break;
+                case 48:
+                    // Sell one tile at once, with no wave (0x00512890): x and y are the dword's two words.
+                    commands.Add(SellRoomCommand.At(player, new TilePos((int)(a.First & 0xffff), (int)(a.First >> 16))));
+                    break;
+                case 66 or 73 or 74 or 76 or 79 or 82 or 83:
+                    // The cheats DeveloperCheat numbers by their action id; each handler reads only the player.
+                    commands.Add(new DeveloperCheatCommand(player, (DeveloperCheat)a.Kind));
+                    break;
+                case 105:
+                    // Counter gold into the hand (0x00513CE0): the whole dword at +0x0 is the amount.
+                    commands.Add(new WithdrawCounterGoldCommand(player, new GoldAmount(unchecked((int)a.First))));
+                    break;
+                case 113:
+                    // Casino lever (0x00513E50): the lever's slot in the word at +0x0.
+                    commands.Add(new PullCasinoLeverCommand(player, RoomTile(a.First)));
+                    break;
+                case 122:
+                case 123:
+                    // Break (0x00513F60) and make (0x00513FF0) an alliance with the player in the word at +0x0. Making
+                    // one reads no offer: the sender checked it.
+                    if ((a.First & 0xffff) > byte.MaxValue)
+                    {
+                        throw new InvalidDataException("An alliance's other player cannot be represented by PlayerId.");
+                    }
+
+                    commands.Add(new SetAllianceCommand(player, new PlayerId((byte)(a.First & 0xffff)), a.Kind == 123));
+                    break;
+                case 124:
+                    // Prison switch (0x00514280): the Prison Door Bar's slot in the word at +0x0.
+                    commands.Add(new TogglePrisonCommand(player, RoomTile(a.First)));
+                    break;
+                case 129:
+                    // Cancel Call To Arms (0x005142E0). The word at +0x0 is the object's slot; the sender
+                    // (0x004268A0) always names the keeper's own, which is the one the command cancels.
+                    commands.Add(new RemoveCallToArmsCommand(player));
+                    break;
+                case 136:
+                    // The possessed creature opens a Prison (0x00514420): the room's slot in the word at +0x0.
+                    commands.Add(new OpenPossessedPrisonCommand(player, RoomTile(a.First)));
+                    break;
+                // Nothing to replay: 32 and 44 share a handler that only returns 1 (0x005172B0), 45 and 46 change
+                // how many turns run in a second (0x005127B0, 0x00512800) and not what a turn does, and 100
+                // writes the quick save (0x00513850).
+                case 32:
+                case 44:
+                case 45:
+                case 46:
+                case 100:
+                    break;
                 // Not replayed. 75 reveals the map on the issuing machine only, and 92 is the
                 // window losing or regaining focus. 134 does change state, but only after the
                 // level's result, where a comparison stops; it is not built (game-actions.md §3.1).
@@ -359,10 +419,16 @@ public sealed class PacketLog
                 case 134:
                     break;
                 default:
-                    throw new InvalidDataException($"Packet action {a.Kind} at turn {turn} is not decoded.");
+                    throw new InvalidDataException($"Packet action {a.Kind} at turn {turn} is not decoded: "
+                        + (WhyNotDecoded(a.Kind) ?? "DK2 has no handler for it") + ".");
             }
         }
         return commands.Count == 0 ? InputFrame.Empty : new InputFrame(commands);
+
+        TilePos RoomTile(uint word)
+        {
+            return PackedTile((uint)Resolve(word & 0xffff, PacketEntityKind.RoomTile));
+        }
 
         int Resolve(uint original, PacketEntityKind kind)
         {
@@ -370,6 +436,31 @@ public sealed class PacketLog
             ? ours : throw new InvalidDataException(
                 $"Original entity {original} at turn {turn} has no observed simulation mapping.");
         }
+    }
+
+    /// <summary>Why a replay stops at an action DK2 handles (docs/research/game-actions.md section 4.1), or
+    /// null for an id without a handler or one <see cref="At"/> takes.</summary>
+    public static string? WhyNotDecoded(uint action)
+    {
+        return action switch
+        {
+            1 => "it leaves the game",
+            20 => "it sets a player flag whose readers are not identified",
+            33 => "no command makes the possessed creature run or walk (Q1777)",
+            37 => "no command recruits a follower in possession",
+            42 => "no command tags a gold vein",
+            43 => "no command sets a tile's terrain",
+            58 => "no command picks up several creatures at once",
+            60 => "no command lifts a body",
+            67 or 68 or 69 or 70 or 71 or 72 => "the cheat exists only as part of action 66",
+            77 or 78 or 80 or 81 or 84 or 85 => "no command carries out the cheat",
+            101 or 102 => "it replaces the running level",
+            118 => "the simulation keeps no alliance offers (Q1889)",
+            121 => "no command reveals a player's tiles (Q2444)",
+            125 => "it takes a player out of the game",
+            130 => "its handler is only partly read",
+            _ => null,
+        };
     }
 
     /// <summary>A corner's two words, signed as the tag, build and sell handlers load them (<c>MOVSX</c>,
