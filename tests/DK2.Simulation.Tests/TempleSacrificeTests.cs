@@ -111,8 +111,13 @@ public class TempleSacrificeTests
             (GameDatabase db, WorldState world, GameSimulation _) = Pools(Floor);
             RoomInstance temple = Assert.Single(RoomIndex.Build(world, db), r => r.Definition.TypeId == RoomTypeId.Temple);
             int pool = world.TileIndex(Floor);
+            for (int i = 0; i < 9; i++)
+            {
+                world.TileAtIndex(temple.TileIndices[i]).SlabOrder = 9 - i;   // a chain against the index order
+            }
+
             int[] chain = SlabChain.Order(world, temple);
-            Assert.Equal(9, chain.Length);
+            Assert.Equal(temple.TileIndices.Reverse(), chain);
             var rng = new SimRandom(seed);
             (ulong S0, ulong S1, ulong S2, ulong S3) before = rng.SaveState();
 

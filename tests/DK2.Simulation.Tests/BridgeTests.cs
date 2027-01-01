@@ -347,7 +347,7 @@ public class BridgeTests
     [Fact]
     public void WhenOneTileBurnsAwayTheOtherStartsOver()
     {
-        TilePos first = new(6, 6), second = new(7, 6);
+        TilePos first = new TilePos(6, 6), second = new TilePos(7, 6);
         Run run = Start(Dk2TerrainFixture.Lava, first);
         GiveHeart(run, new TilePos(1, 1), 1000);
         ManaRules.SetTerrain(run.World, run.Sim.Database, ref run.World.Tile(second), Dk2TerrainFixture.Lava);
@@ -373,7 +373,7 @@ public class BridgeTests
     [Fact]
     public void OfTwoTilesBurntOutTogetherOnlyTheFirstOfTheChainGoes()
     {
-        TilePos west = new(6, 6), east = new(7, 6);
+        TilePos west = new TilePos(6, 6), east = new TilePos(7, 6);
         Run run = Start(Dk2TerrainFixture.Lava, west);
         GiveHeart(run, new TilePos(1, 1), 1000);
         ManaRules.SetTerrain(run.World, run.Sim.Database, ref run.World.Tile(east), Dk2TerrainFixture.Lava);

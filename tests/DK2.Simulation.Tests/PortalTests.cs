@@ -122,8 +122,15 @@ public class PortalTests
         Assert.Equal(1, Goblins(world));
     }
 
-    private sealed class ClaimPortalAt(int tick) : ISimulationSystem
+    private sealed class ClaimPortalAt : ISimulationSystem
     {
+        private readonly int _tick;
+
+        public ClaimPortalAt(int tick)
+        {
+            _tick = tick;
+        }
+
         public string Name
         {
             get
@@ -134,7 +141,7 @@ public class PortalTests
 
         public void Execute(SimulationContext context)
         {
-            if (context.Tick.Value == tick)
+            if (context.Tick.Value == _tick)
             {
                 RoomInstance portal = RoomIndex.RoomAt(context.World, context.Database, context.World.TileIndex(new TilePos(6, 6)))!;
                 RoomHealthRules.Apply(context.World, context.Database, portal, -1_000_000, new PlayerId(Keeper));

@@ -635,7 +635,7 @@ public static class CasinoStep
         for (int i = world.Objects.Count - 1; i >= 0; i--)
         {
             ObjectState thing = world.Objects[i];
-            if (thing.ObjectTypeId == RouletteWheelObjectId && !thing.InHand && thing.TileIndex == tile && skip-- == 0)
+            if (thing.ObjectTypeId == RouletteWheelObjectId && thing.TileIndex == tile && skip-- == 0)
             {
                 return thing;
             }

@@ -376,6 +376,32 @@ public sealed class SlabChainTests
         }
     }
 
+    /// <summary>The feasibility point (<c>0x004E5000</c>) goes along the chain and refuses a floor slot: with the middle of
+    /// a 3x3 Treasury at the head, it is the second tile of the chain.</summary>
+    [Fact]
+    public void TheRoomsFeasibilityPointIsTheFirstOfTheChainThatIsNoFloorSlot()
+    {
+        (GameDatabase db, WorldState world, GameSimulation sim) = World();
+        RoomInstance room = Drag(db, world, sim, RoomTypeId.Treasury, 4, 3, 6, 5);
+        int middle = 4 * world.Width + 5;
+        PutFirst(world, room, middle);
+        int[] chain = SlabChain.Order(world, room);
+        Assert.Equal(middle, chain[0]);
+
+        Assert.Equal(chain[1], StealGoldRules.FirstStandable(world, db, room));
+    }
+
+    /// <summary>Orders the chain downward by index, with one tile ahead of all.</summary>
+    private static void PutFirst(WorldState world, RoomInstance room, int first)
+    {
+        long[] order = [.. room.TileIndices.Select(t => (long)world.TileAtIndex(t).SlabOrder).Order()];
+        int[] tiles = [.. room.TileIndices.OrderByDescending(t => t == first ? int.MaxValue : t)];
+        for (int i = 0; i < tiles.Length; i++)
+        {
+            world.TileAtIndex(tiles[i]).SlabOrder = (int)order[i];
+        }
+    }
+
     [Fact]
     public void ADraggedTreasuryDepositWrapsAlongTheChainRatherThanIndexOrder()
     {

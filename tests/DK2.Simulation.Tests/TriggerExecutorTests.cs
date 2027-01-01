@@ -1467,7 +1467,13 @@ public class TriggerExecutorTests
             world.Tile(x, y).EntranceIdleTicks = 50;
         }
 
-        RunChangeRoomOwner(world, database, Rival, x: 5, y: 4, playersTrigger);
+        TriggerExecutor executor = ChangeRoomOwnerExecutor(world, database, Rival, x: 5, y: 4, playersTrigger, seconds: 1);
+        executor.Run(1);   // too early for the trigger, and a turn whose room walk is over
+        Assert.Equal(Keeper, world.Tile(4, 3).OwnerPlayerId);
+        for (int turn = 2; turn < 40 && world.Tile(4, 3).OwnerPlayerId != Rival; turn++)
+        {
+            executor.Run(turn);
+        }
 
         Assert.Equal(Rival, world.Tile(4, 3).OwnerPlayerId);
         Assert.Equal(clock, world.Tile(4, 3).EntranceIdleTicks);
@@ -1489,12 +1495,17 @@ public class TriggerExecutorTests
         return (world, database);
     }
 
-    private static TriggerRunResult RunChangeRoomOwner(WorldState world, GameDatabase database, byte player, int x, int y,
-        bool playersTrigger = false)
+    private static TriggerRunResult RunChangeRoomOwner(WorldState world, GameDatabase database, byte player, int x, int y)
+    {
+        return ChangeRoomOwnerExecutor(world, database, player, x, y, playersTrigger: false, seconds: 0).Run(1);
+    }
+
+    private static TriggerExecutor ChangeRoomOwnerExecutor(WorldState world, GameDatabase database, byte player, int x, int y,
+        bool playersTrigger, int seconds)
     {
         TriggerRecord[] records =
         [
-            LevelTime(5, comparison: 5, seconds: 0, child: 0xFFFF),
+            LevelTime(5, comparison: 5, seconds, child: 0xFFFF),
             new ActionTriggerRecord(new byte[16])
             {
                 Body = new byte[8], TriggerId = unchecked((ushort)-1), Type = 49,
@@ -1508,7 +1519,7 @@ public class TriggerExecutorTests
         TriggerTree tree = playersTrigger
             ? new TriggerTree(records, 0, playerRoots: [new TriggerPlayerRoot(Keeper, 5)])
             : new TriggerTree(records, 5, playerRoots: []);
-        return new TriggerExecutor(tree, world.Triggers, world, database).Run(1);
+        return new TriggerExecutor(tree, world.Triggers, world, database);
     }
 
     /// <summary>Action 18 (<c>0x00519376</c>): body byte 2 zero makes the two players allies, anything
