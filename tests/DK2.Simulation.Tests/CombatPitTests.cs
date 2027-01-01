@@ -368,10 +368,37 @@ public sealed class CombatPitTests
         Assert.Equal(CombatPitRules.ThrownOutState, a.Dk2StateId);
         Assert.False(a.CombatPitFighter);
 
-        sim.Tick();
-        Assert.Equal(CombatPitRules.ThrownOutState, a.Dk2StateId);
+        // The sale precedes the creature's own update, which is 141's first turn (0x004772AA, Q1393).
         sim.Tick();
         Assert.Equal(CombatPitRules.PlacingState, a.Dk2StateId);
+    }
+
+    /// <summary>137 places every fighter on the floor (0x004D8030). One whose own update is still to come runs 138 in
+    /// that turn and ends it in 139; one already past it waits for the next (0x004772AA, Q1393). Newest first.</summary>
+    [Fact]
+    public void AnArrivalPlacesTheFightersStillToBeUpdatedInTheSameTurn()
+    {
+        (GameDatabase db, WorldState world) = World();
+        var sink = new ListEventSink();
+        CreatureState before = world.SpawnCreature(db, GoblinId, Keeper, Floor), arriver = world.SpawnCreature(db, GoblinId, Keeper, Floor),
+            after = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        foreach (CreatureState c in new[] { before, after })
+        {
+            StatePlacement.Place(c, CombatPitRules.VictoryState);
+            c.CombatPitFighter = true;
+        }
+
+        StatePlacement.Place(arriver, CombatPitRules.ArrivingState);
+        var sim = new GameSimulation(db, world, 42, [new CombatPitSystem()]);
+        sim.ObserveWith(sink);
+        before.PitStateEnteredTick = arriver.PitStateEnteredTick = after.PitStateEnteredTick = -1;
+
+        sim.Tick();
+        Assert.Equal((CombatPitRules.WaitingState, CombatPitRules.PlacingState, CombatPitRules.PlacingState),
+            (before.Dk2StateId, arriver.Dk2StateId, after.Dk2StateId));
+
+        sim.Tick();
+        Assert.Equal((CombatPitRules.WaitingState, CombatPitRules.WaitingState), (arriver.Dk2StateId, after.Dk2StateId));
     }
 
     [Fact]

@@ -195,8 +195,17 @@ public class PrisonTests
     }
 
     /// <summary>The hand's put-in on the first turn, through the simulation's own hooks, so the claim can draw.</summary>
-    private sealed class PutInOnce(CreatureState captive, byte keeper) : ISimulationSystem
+    private sealed class PutInOnce : ISimulationSystem
     {
+        private readonly CreatureState _captive;
+        private readonly byte _keeper;
+
+        public PutInOnce(CreatureState captive, byte keeper)
+        {
+            _captive = captive;
+            _keeper = keeper;
+        }
+
         public string Name
         {
             get
@@ -209,8 +218,8 @@ public class PrisonTests
         {
             if (context.Tick.Value == 0)
             {
-                Assert.True(PrisonRules.Imprison(context.Hooks, captive, keeper,
-                    (captive.Tile.Y * context.World.Width) + captive.Tile.X, dropped: true));
+                Assert.True(PrisonRules.Imprison(context.Hooks, _captive, _keeper,
+                    (_captive.Tile.Y * context.World.Width) + _captive.Tile.X, dropped: true));
             }
         }
     }

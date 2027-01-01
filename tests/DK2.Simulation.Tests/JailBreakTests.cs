@@ -73,8 +73,17 @@ public sealed class JailBreakTests
         return c;
     }
 
-    private sealed class PutIn(CreatureState captive, int tile) : ISimulationSystem
+    private sealed class PutIn : ISimulationSystem
     {
+        private readonly CreatureState _captive;
+        private readonly int _tile;
+
+        public PutIn(CreatureState captive, int tile)
+        {
+            _captive = captive;
+            _tile = tile;
+        }
+
         public string Name
         {
             get
@@ -87,7 +96,7 @@ public sealed class JailBreakTests
         {
             if (context.Tick.Value == 0)
             {
-                Assert.True(PrisonRules.Imprison(context.Hooks, captive, Keeper, tile, dropped: true));
+                Assert.True(PrisonRules.Imprison(context.Hooks, _captive, Keeper, _tile, dropped: true));
             }
         }
     }

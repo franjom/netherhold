@@ -113,10 +113,9 @@ public sealed class TortureSystem : ICreatureUpdateStep
         }
 
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        byte keeper = TortureRules.KeeperOf(creature);
         ObjectState? device = null;
         if (kicked
-            || (device = TortureRules.FreeDeviceAt(world, database, keeper, here, creature.Id)) is null)
+            || (device = TortureRules.FreeDeviceAt(world, database, here, creature.Id)) is null)
         {
             // The device is gone: 131 goes to 136, which gets onto another free one within
             // reach (ADR-0200), in a captured chamber as its new owner's (Q1753). Failing that, or
@@ -128,7 +127,7 @@ public sealed class TortureSystem : ICreatureUpdateStep
                 context.Emit(SystemName, "restrapped",
                     $"creature={creature.Id} at=({next % world.Width},{next / world.Width})");
                 // 136's own positioning arm runs the chair test too, and zeroes the roll words first.
-                if (TortureRules.FreeDeviceAt(world, database, TortureRules.KeeperOf(creature), next, creature.Id) is ObjectState taken)
+                if (TortureRules.FreeDeviceAt(world, database, next, creature.Id) is ObjectState taken)
                 {
                     ElectrocuteIfUnfit(context, creature, taken);
                 }

@@ -14,8 +14,8 @@ public enum CombatPitActionId : byte { None = 0, Victory = 35, AtLevelCap = 44, 
 /// idle's return of a fighter to 138 (<c>combat-pit.md</c> §2, ADR-0213). The fight is the combat
 /// system's, through the forced target 139 hands out.</summary>
 /// <remarks>Runs in the creature's update after <see cref="CombatSystem"/>, as DK2's state
-/// handler follows its fight processing, and before the movement. A state entered this turn runs from the next, as
-/// DK2's dispatcher does. 138 on the rim of the keeper's own pit hands the creature to the
+/// handler follows its fight processing, and before the movement. A state entered in the creature's own update runs from
+/// the next turn. 138 on the rim of the keeper's own pit hands the creature to the
 /// spectators' 142 (<see cref="CombatPitSpectatorRules"/>, ADR-0227). State140 can be restored
 /// from a save; no ordinary gameplay entry has been found.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/combat-pit.md")]
@@ -397,7 +397,7 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
                 continue;
             }
 
-            creature.PitStateEnteredTick = context.Tick.Value;
+            StampEntry(context, creature);
             context.Emit(SystemName, "pit_thrown_out", $"creature={creature.Id} player={creature.OwnerPlayerId}");
         }
         ReleaseAttached(context, place => place.In(pit));
@@ -429,7 +429,7 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
                 continue;
             }
 
-            holder.PitStateEnteredTick = context.Tick.Value;
+            StampEntry(context, holder);
             context.Emit(SystemName, "pit_thrown_out", $"creature={holder.Id} player={holder.OwnerPlayerId}");
         }
     }
@@ -445,7 +445,7 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
             return false;
         }
 
-        creature.PitStateEnteredTick = context.Tick.Value;
+        StampEntry(context, creature);
         if (entering && CreatureStateTable.Get(stateId).Category == CreatureStateCategory.CombatPit)
         {
             int here = TileIndex(context.World, creature);
@@ -456,6 +456,15 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
         }
 
         return true;
+    }
+
+    /// <summary>DK2's <c>Age</c> counts handler runs from 1 (<c>0x00477025</c>), and the dispatcher does not ask when the
+    /// state was set: one set by another creature or a command, before the creature's own update, runs this same turn.
+    /// A landing was that turn's handler (76).</summary>
+    private static void StampEntry(SimulationContext context, CreatureState creature)
+    {
+        bool handlerRan = context.CreaturesUpdatedThisTick.Contains(creature) || context.LandedThisTick.Contains(creature);
+        creature.PitStateEnteredTick = context.Tick.Value - (handlerRan ? 0 : 1);
     }
 
     private static int TileIndex(WorldState world, CreatureState creature)

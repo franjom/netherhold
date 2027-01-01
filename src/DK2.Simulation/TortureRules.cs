@@ -89,8 +89,8 @@ public static class TortureRules
         return creature.Activity == CreatureActivity.BeingTortured;
     }
 
-    /// <summary>The keeper whose chamber a creature on a device is in: its jailer if it is a
-    /// captive, else its own, a Mistress who got on by herself.</summary>
+    /// <summary>The keeper whose chamber a creature on a device is in: the one it is bound to, or its own while
+    /// it is not yet strapped.</summary>
     public static byte KeeperOf(CreatureState creature)
     {
         return PrisonRules.IsImprisoned(creature) ? (byte)creature.PrisonOwnerPlayerId : creature.OwnerPlayerId;
@@ -115,18 +115,12 @@ public static class TortureRules
             CreatureLevelRules.Percent(database, CreatureStatId.TortureTimeToConvert, level));
     }
 
-    /// <summary>The free device on this tile of one of this keeper's Torture Chambers, or null. A
+    /// <summary>The free device on this tile of a Torture Chamber, whoever owns it, or null. A
     /// device is taken while another creature in 131 or 136 is on it (<c>0x004F2180</c>).</summary>
-    public static ObjectState? FreeDeviceAt(
-        WorldState world, GameDatabase database, byte keeper, int tileIndex, int exceptCreatureId)
+    public static ObjectState? FreeDeviceAt(WorldState world, GameDatabase database, int tileIndex, int exceptCreatureId)
     {
         RoomInstance? room = RoomIndex.RoomAt(world, database, tileIndex);
         if (room is null || room.Definition.TypeId != RoomTypeId.TortureChamber)
-        {
-            return null;
-        }
-
-        if (room.OwnerPlayerId != keeper)
         {
             return null;
         }
@@ -172,8 +166,8 @@ public static class TortureRules
     {
         WorldState world = hooks.World;
         GameDatabase database = hooks.Database;
-        ObjectState? device = FreeDeviceAt(world, database, keeper.Value, tileIndex, creature.Id);
-        if (device is null)
+        ObjectState? device = FreeDeviceAt(world, database, tileIndex, creature.Id);
+        if (device is null || RoomIndex.RoomAt(world, database, tileIndex)!.OwnerPlayerId != keeper)
         {
             return false;
         }
@@ -224,8 +218,8 @@ public static class TortureRules
             return false;
         }
 
-        ObjectState? device = FreeDeviceAt(world, database, creature.OwnerPlayerId, tileIndex, creature.Id);
-        if (device is null)
+        ObjectState? device = FreeDeviceAt(world, database, tileIndex, creature.Id);
+        if (device is null || RoomIndex.RoomAt(world, database, tileIndex)!.OwnerPlayerId != creature.OwnerPlayerId)
         {
             return false;
         }
@@ -259,7 +253,7 @@ public static class TortureRules
             }
 
             int index = (ty * world.Width) + tx;
-            ObjectState? device = FreeDeviceAt(world, database, chamber.OwnerPlayerId, index, creature.Id);
+            ObjectState? device = FreeDeviceAt(world, database, index, creature.Id);
             if (device is not null)
             {
                 return index;
@@ -271,23 +265,21 @@ public static class TortureRules
 
     /// <summary>131 found its device gone: 136 positions it on a device and sets 130, whose
     /// handler straps it next turn. The device is at
-    /// <paramref name="tileIndex"/>. The creature becomes the captive of the chamber's owner, who is a
-    /// new one after a capture (<c>0x00484E51</c>..<c>0x00484E5D</c>, room <c>+0x1D</c> to creature
-    /// <c>+0x3CB</c>, Q1753); its own keeper's is left unbound, where DK2 writes that keeper (Q990).</summary>
+    /// <paramref name="tileIndex"/>. The creature is bound to the chamber's owner, a
+    /// new one after a capture, its own keeper alike (<c>0x00484E51</c>..<c>0x00484E5D</c>, room <c>+0x1D</c> to creature
+    /// <c>+0x3CB</c>, Q1753).</summary>
     public static void Restrap(in StateHookContext hooks, CreatureState creature, int tileIndex)
     {
         WorldState world = hooks.World;
         CreatureStateMachine.TrySetState(hooks, creature, ReleasedState);
         if (RoomIndex.RoomAt(world, hooks.Database, tileIndex) is not RoomInstance chamber
-            || FreeDeviceAt(world, hooks.Database, chamber.OwnerPlayerId, tileIndex, creature.Id) is not ObjectState device)
+            || FreeDeviceAt(world, hooks.Database, tileIndex, creature.Id) is not ObjectState device)
         {
             return;
         }
         int stood = (creature.Tile.Y * world.Width) + creature.Tile.X;
         PositionOnDevice(hooks, creature, device);
-        creature.PrisonOwnerPlayerId = chamber.OwnerPlayerId == creature.OwnerPlayerId
-            ? PrisonRules.NoPrison
-            : chamber.OwnerPlayerId;
+        creature.PrisonOwnerPlayerId = chamber.OwnerPlayerId;
         CreatureStateMachine.EndAction(creature);
         TortureActionRules.Begin(hooks, creature, device);
         // 136's own wall-wheel arm (0x00484F8A) turns the victim a step from the tile it stands on,
@@ -313,7 +305,7 @@ public static class TortureRules
         WorldState world = hooks.World;
         GameDatabase database = hooks.Database;
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        ObjectState? device = FreeDeviceAt(world, database, KeeperOf(creature), here, creature.Id);
+        ObjectState? device = FreeDeviceAt(world, database, here, creature.Id);
         if (device is null)
         {
             return StrapResult.Refused;
@@ -321,6 +313,8 @@ public static class TortureRules
 
         PositionOnDevice(hooks, creature, device);
         bool took = EnterTortured(hooks, creature, device);
+        // 0x004842C3: every strap binds it to the chamber's owner, an own creature too. Idle clears it (0x00477482).
+        creature.PrisonOwnerPlayerId = RoomIndex.RoomAt(world, database, here)!.OwnerPlayerId;
         if (IsFloorChair(hooks, device))
         {
             if (KillsOnChair(device, database.CreatureById(creature.CreatureTypeId)))
@@ -403,7 +397,7 @@ public static class TortureRules
         }
 
         CreatureStateMachine.TrySetState(hooks, creature, CreatureStateMachine.Idle);
-        if (PrisonRules.IsImprisoned(creature))
+        if (PrisonRules.IsImprisoned(creature) && KeeperOf(creature) != creature.OwnerPlayerId)
         {
             return;
         }

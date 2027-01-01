@@ -188,7 +188,7 @@ public static class DropLandingRules
     {
         foreach (int tile in room.TileIndices)
         {
-            if (TortureRules.FreeDeviceAt(world, database, room.OwnerPlayerId, tile, creatureId) is not null)
+            if (TortureRules.FreeDeviceAt(world, database, tile, creatureId) is not null)
             {
                 return true;
             }
@@ -280,7 +280,7 @@ public static class DropLandingRules
             // remembered. Built as read (suspected DK2 defect, unfiled: the polarity of 0x004E8F86).
             if (type == RoomTypeId.TortureChamber)
             {
-                if (TortureRules.FreeDeviceAt(world, context.Database, room.OwnerPlayerId, here, creature.Id) is not null)
+                if (TortureRules.FreeDeviceAt(world, context.Database, here, creature.Id) is not null)
                 {
                     DropOnADevice(context, system, creature, definition, here);
                     return;

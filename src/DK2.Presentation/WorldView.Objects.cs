@@ -43,8 +43,7 @@ public sealed partial class WorldView
         }
 
         int tile = creature.Tile.Y * world.Width + creature.Tile.X;
-        ObjectState? device = TortureRules.FreeDeviceAt(world, _database,
-            TortureRules.KeeperOf(creature), tile, creature.Id);
+        ObjectState? device = TortureRules.FreeDeviceAt(world, _database, tile, creature.Id);
         return device?.ObjectTypeId == TortureRules.WheelObjectId ? Placed(world, device, creature.Tile) : null;
     }
 

@@ -14,10 +14,7 @@ namespace DK2.Simulation.Systems;
 /// its target tile and turns to face it (0x004B2AE0), then 1, 129 and action 63; 129 holds while
 /// the whip plays, then 1, 128. The whip hurts nothing: it spawns the melee-hit effect <c>0xED</c>
 /// at the victim (owner confirmed she turns toward it).
-/// <para>Ours, stated: she walks onto the victim's tile rather than 0.6 of a tile off;
-/// the action callback runs before the state and animation advances after it. The room capacity
-/// test (<c>0x004E53B0</c>) is <c>RoomCapacityRules.HasRoom</c> (ADR-0205). DK2's needs routine can
-/// pull her out of 127–129; ours, like every job's, does not.</para></remarks>
+/// <para>Ours, stated: the action callback runs before the state and animation advances after it.</para></remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/state-category-hooks.md")]
 public static class TorturerStep
 {
@@ -47,9 +44,9 @@ public static class TorturerStep
         };
     }
 
-    /// <summary>The keeper's victim nearest the start of the creature list in this chamber
-    /// that no torturer of the keeper's is whipping, if any.</summary>
-    public static CreatureState? UnattendedVictim(WorldState world, GameDatabase database, CreatureState torturer)
+    /// <summary>The next victim 127 offers her: the chamber's holders, newest claim first (list <c>+0xA</c>, <c>0x00483BDB</c>),
+    /// passing over one a torturer of her keeper's is whipping. <paramref name="beforeClaim"/> is the last one refused.</summary>
+    public static CreatureState? UnattendedVictim(WorldState world, GameDatabase database, CreatureState torturer, long beforeClaim = long.MaxValue)
     {
         RoomInstance? room = ChamberUnder(world, database, torturer);
         if (room is null)
@@ -57,46 +54,56 @@ public static class TorturerStep
             return null;
         }
 
-        foreach (CreatureState victim in world.Creatures)
+        CreatureState? next = null;
+        foreach (CreatureState holder in world.Creatures)
         {
-            if (victim.Id == torturer.Id || !TortureRules.IsBeingTortured(victim) || HandRules.IsHeld(victim))
+            if (holder.HeldPlace.In(room) && holder.HeldPlaceSerial < beforeClaim
+                && (next is null || holder.HeldPlaceSerial > next.HeldPlaceSerial)
+                && !IsWhipped(world, torturer.OwnerPlayerId, TileOf(world, holder)))
             {
-                continue;
-            }
-
-            int at = TileOf(world, victim);
-            if (!EatingRules.Contains(room, at) || TortureRules.KeeperOf(victim) != torturer.OwnerPlayerId)
-            {
-                continue;
-            }
-
-            if (!IsWhipped(world, torturer.OwnerPlayerId, at))
-            {
-                return victim;
+                next = holder;
             }
         }
 
-        return null;
+        return next;
     }
 
+    /// <summary>127 (<c>0x00483B90</c>): a walk to the first victim the route takes, resuming 128; else, with room for two more
+    /// in the chamber, one to a free device, resuming 130; else idle.</summary>
     private static bool Choose(SimulationContext context, string system, CreatureState creature)
     {
         WorldState world = context.World;
         GameDatabase database = context.Database;
-
-        CreatureState? victim = UnattendedVictim(world, database, creature);
-        if (victim is not null && context.Navigation.TryRoute(creature, victim.Tile, Navigation.MoveOptions.TortureApproach))
+        if (ChamberUnder(world, database, creature) is not { } chamber)
         {
+            return false;
+        }
+
+        long claim = long.MaxValue;
+        while (UnattendedVictim(world, database, creature, claim) is { } victim)
+        {
+            claim = victim.HeldPlaceSerial;
             creature.TortureTargetTile = TileOf(world, victim);
-            CreatureStateMachine.BeginTravel(context.Hooks, creature, StateShadow.TravelToPoint, TortureRules.TorturerFacingState);
-            context.Emit(system, "torturer_to_victim",
-                $"creature={creature.Id} victim={victim.Id} at=({victim.Tile.X},{victim.Tile.Y})");
-            return true;
+            (int x, int y) = BesideVictim(context, chamber, creature.TortureTargetTile);
+            if (context.Navigation.TryRouteToStance(creature, x, y, Navigation.MoveOptions.TortureApproach))
+            {
+                CreatureStateMachine.BeginTravel(context.Hooks, creature, StateShadow.TravelToPoint, TortureRules.TorturerFacingState);
+                context.Emit(system, "torturer_to_victim",
+                    $"creature={creature.Id} victim={victim.Id} at=({victim.Tile.X},{victim.Tile.Y})");
+                return true;
+            }
+        }
+
+        // 0x00483DD4: twice the places she would take.
+        if (!RoomCapacityRules.HasRoom(world, database, chamber, units: 2 * RoomCapacityRules.Units))
+        {
+            return false;
         }
 
         ObjectState? device = FreeDevice(world, database, creature);
         if (device is not null
-            && context.Navigation.TryRoute(creature, TilePosOf(world, device.TileIndex), Navigation.MoveOptions.Loose))
+            && context.Navigation.TryRoute(creature, TilePosOf(world, device.TileIndex),
+                Navigation.MoveOptions.SnapToSpot | Navigation.MoveOptions.TightArrival))
         {
             CreatureStateMachine.BeginTravel(context.Hooks, creature, StateShadow.TravelToPoint, TortureRules.StrappingState);
             creature.TortureVoluntary = true; // 0x00483E65, once the walk has started
@@ -106,6 +113,30 @@ public static class TorturerStep
         }
 
         return false;
+    }
+
+    /// <summary>Where she stands to whip (<c>0x00483CBD</c>-<c>0x00483D95</c>): round a victim on the floor 2457/4096 of a tile
+    /// from its tile's centre at a random angle, one draw; by a wall a quarter tile in from it.</summary>
+    private static (int X, int Y) BesideVictim(SimulationContext context, RoomInstance chamber, int victimTile)
+    {
+        const int reach = 2457;
+        WorldState world = context.World;
+        int x = CreatureState.CentreOf(victimTile % world.Width), y = CreatureState.CentreOf(victimTile / world.Width);
+        if (AutoFurnitureRules.IsFloorSlot(world, chamber, victimTile))
+        {
+            int angle = context.Rng.NextInt(0x800);
+            return (x + ((TrapRules.Cosine(angle) * reach) >> 16), y + ((TrapRules.Sine(angle) * reach) >> 16));
+        }
+
+        // The side away from the wall; without one, 0x00454230 leaves -1 and it is east.
+        const int quarter = Fp32.One / 4;
+        return ((AutoFurnitureRules.WallSide(world, context.Database, chamber, victimTile) + 2) & 3) switch
+        {
+            0 => (x, y - quarter),
+            1 => (x + quarter, y),
+            2 => (x, y + quarter),
+            _ => (x - quarter, y),
+        };
     }
 
     private static bool Face(SimulationContext context, string system, CreatureState creature)
@@ -175,7 +206,7 @@ public static class TorturerStep
                 continue;
             }
 
-            if (TortureRules.FreeDeviceAt(world, database, creature.OwnerPlayerId, thing.TileIndex, creature.Id) is null)
+            if (TortureRules.FreeDeviceAt(world, database, thing.TileIndex, creature.Id) is null)
             {
                 continue;
             }

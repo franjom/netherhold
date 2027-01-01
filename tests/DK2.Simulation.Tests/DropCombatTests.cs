@@ -165,7 +165,7 @@ public class DropCombatTests
         StatePlacement.Place(creature, DropLandingRules.LandingState);
         if (terrain == Dk2TerrainFixture.TortureChamberTerrain)
         {
-            Assert.NotNull(TortureRules.FreeDeviceAt(world, db, Keeper, world.TileIndex(Landing), creature.Id));
+            Assert.NotNull(TortureRules.FreeDeviceAt(world, db, world.TileIndex(Landing), creature.Id));
         }
 
         new GameSimulation(db, world, 7, [new AutoFurnitureSystem()]).Tick();

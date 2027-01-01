@@ -399,7 +399,7 @@ public class TortureTests
         CreatureDef definition = db.CreatureById(Dk2TerrainFixture.MistressCreatureId);
         CreatureState mistress = world.SpawnCreature(db, definition.CreatureId, Keeper, Wheel);
         Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(world, db), mistress));
-        Assert.False(PrisonRules.HasKeeperBinding(mistress));
+        Assert.Equal(Keeper, mistress.PrisonOwnerPlayerId);   // 0x004842C3, own creatures too
         mistress.HungerNeed = EatingRules.HungerFill(db, definition, mistress.Level);
         mistress.WageOwed = 100;
         mistress.Anger.Lair = mood switch
@@ -937,7 +937,7 @@ public class TortureTests
     }
 
     [Fact]
-    public void AVictimWhoseOwnKeeperTakesTheChamberStaysOnTheWheelUnbound()
+    public void AVictimWhoseOwnKeeperTakesTheChamberStaysOnTheWheelBoundToIt()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -949,7 +949,7 @@ public class TortureTests
         sim.Run(6);
 
         Assert.Equal(TortureRules.TorturedState, captive.Dk2StateId);
-        Assert.False(PrisonRules.HasKeeperBinding(captive));
+        Assert.Equal(Rival, captive.PrisonOwnerPlayerId);   // 136 and 130 write the room's owner (Q990)
         Assert.Equal(Rival, captive.OwnerPlayerId);
     }
 
@@ -1102,7 +1102,7 @@ public class TortureTests
         Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), first, Keeper, Wheel));
 
         Assert.False(TortureTestSetup.Strap(new StateHookContext(world, db), second, Keeper, Wheel));
-        Assert.Null(TortureRules.FreeDeviceAt(world, db, Keeper, Index(world, Wheel), second.Id));
+        Assert.Null(TortureRules.FreeDeviceAt(world, db, Index(world, Wheel), second.Id));
     }
 
     /// <summary>0x004F2180 (0x004F2220) takes a device off the choice only for another creature in 131
@@ -1121,7 +1121,7 @@ public class TortureTests
         occupant.Dk2StateId = otherState;
         CreatureState captive = Captive(db, world);
 
-        ObjectState? device = TortureRules.FreeDeviceAt(world, db, Keeper, Index(world, Wheel), captive.Id);
+        ObjectState? device = TortureRules.FreeDeviceAt(world, db, Index(world, Wheel), captive.Id);
 
         Assert.Equal(free, device is not null);
     }
@@ -1237,7 +1237,7 @@ public class TortureTests
         Carry(sim, goblin, Wheel);
         Assert.True(TortureRules.IsBeingTortured(goblin));
         Assert.Equal(TortureRules.TorturedState, goblin.Dk2StateId);
-        Assert.False(PrisonRules.IsImprisoned(goblin));
+        Assert.Equal(Keeper, goblin.PrisonOwnerPlayerId);
         Assert.Contains(sink.Events, e => e.Kind == "own_strapped");
         Assert.DoesNotContain(sink.Events, e => e.Kind == "state_refused");
 

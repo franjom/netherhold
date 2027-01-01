@@ -252,7 +252,7 @@ public partial class TorturerTests
         // Her own strapping in 130 fires Tortured like any other (0x004842BE).
         Assert.Equal(1, world.Triggers.Read(EventCounterTree.CountFlag));
         Assert.Equal(Wheel, mistress.Tile);
-        Assert.False(PrisonRules.IsImprisoned(mistress));
+        Assert.Equal(Keeper, mistress.PrisonOwnerPlayerId);
 
         sim.Run(400 * SimulationTiming.TicksPerSecond / SimulationTiming.OriginalTicksPerGameSecond);
 
@@ -320,6 +320,11 @@ public partial class TorturerTests
         for (int i = 0; i < 20 * SimulationTiming.TicksPerSecond
                         && !sink.Events.Any(e => e.Kind == "job_lost" && e.Detail.Contains($"creature={second.Id} ")); i++)
         {
+            if (whipper.Dk2StateId == TortureRules.TorturerFacingState)
+            {
+                StatePlacement.Place(whipper, TortureRules.TorturerWhippingState);   // 128 leaves the victim free for a turn
+            }
+
             sim.Tick();
         }
 
