@@ -1005,12 +1005,19 @@ public static class WorldResync
             }
         }
 
-        if (changed > 0)
+        // Each room tile's own id, as captured. The order of the free ids is not in a capture: a load's stands in.
+        var used = new HashSet<ushort>();
+        for (int i = 0; i < world.TileCount; i++)
         {
-            RoomLists.Initialize(world, database);   // the capture holds no room ids: as if the map were loaded
-            world.LevelStartWorkshops.Clear();
+            ref TileState tile = ref world.TileAtIndex(i);
+            int tag = state.Tiles[(3 * i) + 2] & NativeThingTag.MaximumValue;
+            tile.RoomTag = database.RoomByTerrain(tile.TerrainId) is not null && RoomTagPool.IsRoom((ushort)tag)
+                ? new NativeThingTag((ushort)tag)
+                : NativeThingTag.None;
+            used.Add(tile.RoomTag.Value);
         }
 
+        world.RoomTags.Refill(used);
         return changed;
     }
 

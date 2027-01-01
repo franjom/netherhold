@@ -167,6 +167,8 @@ public static class DecisionCheck
             tile.TagOrder = 0;
             tile.GoldHeld = 0;
         }
+
+        RoomLists.Initialize(world, database);   // the line holds no room ids
         LoadFloorGold(database, world, tiles);
 
         // What each Treasury and Heart tile stores (DK2's type-3 object on it), so the store

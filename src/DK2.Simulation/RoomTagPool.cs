@@ -95,7 +95,7 @@ public sealed class RoomTagPool
         }
     }
 
-    private static bool IsRoom(ushort tag)
+    internal static bool IsRoom(ushort tag)
     {
         return tag is >= FirstTag and < FirstTag + Capacity;
     }

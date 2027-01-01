@@ -261,6 +261,27 @@ public sealed class RoomTagTests
         AssertNoIdIsLost(world);
     }
 
+    /// <summary>A freed Treasury is emptied and the room that took it in banks its gold again
+    /// (<c>0x004D9670</c>, <c>0x004F3B60</c>), so the gold is the room's newest.</summary>
+    [Fact]
+    public void ATreasuryThatStoodApartBanksItsGoldAgainWhenAPieceTakesItIn()
+    {
+        WorldState world = World();
+        Build(world, 4, 3);
+        Build(world, 4, 4);
+        Build(world, 3, 4);
+        Build(world, 5, 4, Rival);
+        Attack(world, 5, 4, Keeper);
+        world.Tile(5, 4).GoldHeld = 100;
+        world.Tile(5, 4).StoreGoldLinkOrder = 1_000_000;
+
+        Sell(world, 3, 4);
+
+        Assert.Equal(3, Room(world, 4, 3).TileCount);
+        Assert.Equal(100, Room(world, 4, 3).TileIndices.Sum(i => world.TileAtIndex(i).GoldHeld));
+        Assert.DoesNotContain(Room(world, 4, 3).TileIndices, i => world.TileAtIndex(i).StoreGoldLinkOrder == 1_000_000);
+    }
+
     [Fact]
     public void ACopiedWorldGivesTheSameNextId()
     {

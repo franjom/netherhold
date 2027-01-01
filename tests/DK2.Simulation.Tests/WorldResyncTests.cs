@@ -354,6 +354,31 @@ public class WorldResyncTests
         return new ResyncState(10, world.Width, world.Height, [new ResyncPlayer(Keeper, 1234, 56)], TilesOf(world), null, creatures, objects, seed);
     }
 
+    /// <summary>A capture's third value a tile is its room's id (tile word <c>+2</c>): two touching rooms
+    /// stay two, and the ids in use are no longer free.</summary>
+    [Fact]
+    public void ARoomTakesTheIdTheCaptureGivesIt()
+    {
+        GameSimulation sim = Start(1);
+        WorldState world = sim.World;
+        int[] tiles = TilesOf(world);
+        int west = (5 * world.Width) + 5;
+        for (int k = 0; k < 2; k++)
+        {
+            tiles[3 * (west + k)] = Dk2TerrainFixture.TreasuryTerrain;
+            tiles[(3 * (west + k)) + 1] = Keeper;
+            tiles[(3 * (west + k)) + 2] = 1010 + k;
+        }
+
+        var state = new ResyncState(10, world.Width, world.Height, [new ResyncPlayer(Keeper, 1234, 56)], tiles, null, [], null, 4242);
+        WorldResync.Apply(sim, state, _ => null, ResyncParts.Tiles);
+
+        Assert.Equal(1010, RoomIndex.RoomAt(world, sim.Database, west)!.Tag.Value);
+        Assert.Equal(1011, RoomIndex.RoomAt(world, sim.Database, west + 1)!.Tag.Value);
+        Assert.False(world.RoomTags.Free.Contains((ushort)1010));
+        Assert.Equal(RoomTagPool.Capacity - 2, world.RoomTags.Free.Length);
+    }
+
     /// <summary>
     /// <b>A skipped part stays ours; the rest is DK2's.</b> The same capture as above, applied
     /// without the tiles, the pose and the mana: the tile, the Imp's point and the mana are ours,

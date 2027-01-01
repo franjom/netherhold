@@ -470,6 +470,7 @@ public static class SlabChain
 
         var pieceOf = new Dictionary<int, Piece>(order.Length);
         var pieces = new List<Piece>();
+        var emptied = new HashSet<int>(old);
         foreach (int tile in order)
         {
             Piece? joined = null;
@@ -511,6 +512,7 @@ public static class SlabChain
                     if (other.StoodApart)
                     {
                         Free(world, database, room, other.Tiles, owner, context);
+                        emptied.UnionWith(other.Tiles);
                     }
 
                     foreach (int moved in other.Tiles)
@@ -564,12 +566,12 @@ public static class SlabChain
             HatcheryRules.RemoveAutoPlacedCoops(world, [.. old, tileIndex]);
         }
 
-        // The old room's store was emptied with it (0x004D9670); each piece banks what lies on it (0x004ED76C).
+        // A freed room's store was emptied with it (0x004D9670); each piece banks what lies on it (0x004ED76C).
         foreach (Piece piece in pieces)
         {
             RoomHealthRules.SetPiece(world, database, room, piece.Tiles, percent);
-            List<int> emptied = piece.Tiles.FindAll(old.Contains);
-            Grow(world, database, piece.Tiles, piece.Tag, piece.Fields with { Door = door }, emptied, stream, context);
+            Grow(world, database, piece.Tiles, piece.Tag, piece.Fields with { Door = door }, piece.Tiles.FindAll(emptied.Contains),
+                stream, context);
             world.TileAtIndex(piece.Tiles.Min()).PrisonDoorAnimationTick = animationTick;
             if (room.TypeId == RoomTypeId.Prison)
             {
