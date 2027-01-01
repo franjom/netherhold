@@ -407,8 +407,8 @@ public class CreatureStatusEffectTests
         Assert.Equal(500, frozen.Health);
     }
 
-    /// <summary>State 218's handler (<c>0x00481950</c>) sets state 1 late in the update and ends the turn: the fight
-    /// scan of that turn still finds it frozen, and idle's own work waits for the next.</summary>
+    /// <summary>State 218's handler (<c>0x00481950</c>) sets state 1 and ends the turn, so idle's own work
+    /// waits for the next. The fight scan is not held back by it: that one asks the freeze count (<c>0x0045A6D0</c>).</summary>
     [Fact]
     public void AThawedCreatureStandsIdleForTheTurnItThaws()
     {

@@ -136,7 +136,8 @@ public sealed class CampaignPlayerRoomLayoutTests
         RoomLayout[] unreachable = [.. layout.Rooms.Where(room => !room.ConnectedToHeart)];
         _output.WriteLine($"Rooms without an owned walkable path from the Heart: {string.Join(", ", unreachable.Select(room => room.Room))}");
         // The number hangs on one gold tunnel: where it breaks into the open ground to the north, Imps claim some 50 tiles
-        // more. Seeds 1 to 3 gave 113, 63 and 148 before the longer stand of a dropped creature (Q1550), 163, 73, 108 after.
+        // more. This is seed 1: 113 until two creatures dropped at tick 3193 stood 54 turns and not 50 (Q1550), 163 since,
+        // with the same rooms. Seeds 2 and 3, which no test runs, went from 63 to 73 and from 148 to 108.
         Assert.InRange(layout.OutsideFloor, 0, 170);
         Assert.Empty(detached);
         Assert.Empty(unreachable);
