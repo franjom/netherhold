@@ -3,8 +3,7 @@ systems: [creatures]
 ---
 # Payday
 
-**Status:** binary reading and partial implementation; current clock eligibility
-limits are in [004BE1A0](functions/004BE1A0.md). The initial build is ADR-0078,
+**Status:** read and built, its states and turn order since version 687. The initial build is ADR-0078,
 and the anger charge is ADR-0079.
 
 **Implementation:** `PaydayRules`, `Systems.PaydaySystem`,
@@ -23,8 +22,8 @@ walk it to the money.
 Every `PayDayFrequencySeconds` a keeper's payday falls due. Each eligible creature in its
 ownership chain is **credited** a wage — its `Pay`, scaled by its level — and then sent to
 **walk to a treasury and take the gold off the floor itself**. A creature that
-cannot find one, or arrives to find the tile empty, gives up after two attempts
-and stays owed. Wages **accumulate**, so a creature that misses a payday is owed
+finds no gold to walk to asks again every fourth turn; one that twice arrives to find the
+room empty gives up until the next payday. Either stays owed. Wages **accumulate**, so a creature that misses a payday is owed
 two.
 
 The failure mode has a consumer: `AngerNoPay`, charged on the outstanding debt
@@ -54,11 +53,13 @@ Nothing happens unless the next-payday stamp at `player+0xB53` is non-zero and
    ticksPerSecond`.
 5. `player+0xB4F` is set to `now`, recording when this payday began.
 
-`PaydaySystem` does not apply the native payroll predicate at this caller;
-[Q1271](functions/004BE1A0.md) records the current eligibility gap.
+The predicate leaves out a dying creature, and a captive, a creature on a torture device or a pit
+fighter only while it holds a place in another keeper's room: a keeper's own captives and its own
+Pit's fighters are credited. `PaydayRules.CountsOnPayroll` (Q1271). Neither a busy creature nor one
+just dropped is passed by: the clock asks the decision itself (`0x004BE22C`, Q1477).
 
 The world frame calls the clock once per player before the creature sweep, so a creature credited
-there sets off in its own update the same turn; ours is `PaydaySystem.BeginTurn` (ADR-0554,
+there searches, draws and sets off in its own update the same turn, newest first (Q1476); ours is `PaydaySystem.BeginTurn` (ADR-0554,
 [creature-update-order.md](creature-update-order.md)).
 
 **`creature[0x3e2]` is DK2's `GetPaid`**, as its own creature dump prints it (the
@@ -161,7 +162,8 @@ the stamp. Every gate:
 | `stateCategory != 0x14` | not already in a payday state — states 187-189 are category 20 |
 | `state != 0xc1` | one specific state is excluded |
 
-→ `SetState(0xbb)` = **187**.
+→ `SetState(0xbb)` = **187**, which takes the creature off its job before anything is searched
+(Q1478). The state mask still refuses it to a creature that fights, sleeps, eats, leaves or is held.
 
 ### 4.2 State 187 `FUN_00472390` — find the money
 
@@ -184,13 +186,18 @@ links, wrapping, for the first tile with no object of kind 2 on it or one whose 
 | no treasury or heart with gold at all | `0x37` |
 | there is one, but no route or no pile found | `0x2b` |
 
+Both return 0, which is idle, and **neither raises `+0x474`**: its only raise is 189's empty take
+(`0x004727CA`). So while no own Treasury or unruined Heart holds gold it can reach, an owed creature
+is pulled off its work every fourth turn and does next to none, and the next payday does not end it;
+reachable gold, gold dropped on it or its leaving does (Q912). Built as DK2 does it, filed as DK2-270.
+
 ### 4.3 State 188 `FUN_00472690` — arriving
 
 Re-checks that the tile under the creature is a room of type 1 or 5 owned by its
 keeper (`FUN_004539b0`, as §4.4) and bails if not — so a treasury sold out from
 under a creature during the walk aborts the trip. On arrival: `SetState(0xbd)` = **189**, but only when the region test
 `0x004B2AE0` returns a zero word; otherwise 188 returns 1 and
-waits. That test is the turn toward a point, so 188 waits while it turns (read 2026-09-25, `tunnelling.md` §3). The point is **not** the tile centre: `0x4726F0..0x472707` shifts the creature's 12.12 position left 12 and adds `0x800` without first shifting it right 12, where Imp state 28 (`0x466A58`) writes `SAR 12; SHL 12; +0x800`. The creature therefore turns toward a bearing that depends on its absolute map position, not on the gold (re-read 2026-11-25, STRONGLY INFERRED, a suspected original defect; `openkeeper-pr-audit-1366-1400.md`). Ours: `PaydaySystem.Arrived` does the room re-check (a failure returns to idle) and the wait, toward `PaydayRules.ArrivalFacingPoint`, which is DK2's mis-scaled point built as it is (ADR-0783).
+waits. That test is the turn toward a point, so 188 waits while it turns (read 2026-09-25, `tunnelling.md` §3). The point is **not** the tile centre: `0x4726F0..0x472707` shifts the creature's 12.12 position left 12 and adds `0x800` without first shifting it right 12, where Imp state 28 (`0x466A58`) writes `SAR 12; SHL 12; +0x800`. The creature therefore turns toward a bearing that depends on its absolute map position, not on the gold (re-read 2026-11-25, STRONGLY INFERRED, a suspected original defect; `openkeeper-pr-audit-1366-1400.md`). Ours: `PaydaySystem.TurnAtTheGold` does the room re-check (a failure returns to idle) and the wait, toward `PaydayRules.ArrivalFacingPoint`, which is DK2's mis-scaled point built as it is (ADR-0783). 188 starts the turn after the walk ends, and 189 the turn after 188 sets it (`0x0047272F`, Q887).
 
 ### 4.4 State 189 `FUN_00472740` — take it
 
@@ -258,7 +265,7 @@ places a bed (`lair-acquisition.md` §9.1). **Built** (ADR-0179).
 | `GetPaid` (`+0x3E2`) as a consumed one-shot | **read** |
 | Walk to the nearest treasury/heart **that has gold** | **read** |
 | Take gold from the room underfoot, starting at the creature's tile | **read** (corrected, Q435), and it confirms ADR-0015 |
-| Two failed attempts per payday, then stop | **read** |
+| Two empty takes per payday, then stop; a search without gold is not counted | **READ AND BUILT** (Q912) |
 | Two distinct "cannot pay" messages | **read** |
 | `AngerNoPay` firing on an unpaid creature | **READ AND BUILT** the same day (ADR-0079) — see §6 |
 | `PayDayCutOffTimeSeconds`: a creature built within it of payday gets `GetPaid` (§2.1) | **READ AND BUILT** (ADR-0295) |

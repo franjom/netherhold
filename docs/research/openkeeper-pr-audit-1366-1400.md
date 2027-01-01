@@ -45,7 +45,7 @@ nothing is CONFIRMED: a claim read from the instructions is STRONGLY INFERRED.
    absolute map position, waits while the angle left is non-zero (at most 3 ticks at a Warlock's
    341 a tick), and only then enters 189. It also re-checks that the tile is the keeper's room type
    1 or 5. The PR and our `payday.md` section 4.3, `tunnelling.md` and the 0x00472690 record all
-   said "turns to the tile centre"; the docs and the record are corrected. `PaydaySystem.Arrived` now
+   said "turns to the tile centre"; the docs and the record are corrected. `PaydaySystem.TurnAtTheGold` now
    does both, with the point in `PaydayRules.ArrivalFacingPoint`. The 8-spot table at `0x698C20` was read byte for byte and `PaydaySystem.PileOffsets`
    matches it.
 3. **Terrain health reaches a dying creature in ours

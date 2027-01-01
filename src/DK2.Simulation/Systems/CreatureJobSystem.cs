@@ -399,7 +399,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;
         }
 
-        // The unhappy chooser 0x004782C0 is the dispatcher's prelude (TryDispatchMoodPrelude): its
+        // The unhappy chooser 0x004782C0 runs before the state handlers (TryChooseByMood): its
         // five-second gate first, then the lair attempt (0x00478346-0x00478382). 89's ungated
         // attempt above has already been made this tick, so none is repeated here.
 
