@@ -6,7 +6,7 @@ namespace DK2.Simulation;
 
 /// <summary>The place a creature holds in a room: DK2's room id at creature <c>+0x3B9</c>, written
 /// by the claim <c>0x004E5A70</c> and cleared by the release <c>0x004E5E00</c> (ADR-0309).</summary>
-/// <remarks>Ours has no room ids (<see cref="RoomInstance"/> is derived), so a place names the
+/// <remarks>Ours does not keep the room's id (<see cref="RoomInstance.Tag"/>) on the creature: a place names the
 /// tile the creature stood on when it claimed, and belongs to whichever room holds that tile.
 /// <see cref="Units"/> is what the claim added to the room's <c>UsedCapacity</c>: the
 /// definition's <c>+0x672</c>, or 0 for a Combat Pit fighter, which links in without it.</remarks>
