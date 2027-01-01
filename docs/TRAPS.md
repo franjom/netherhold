@@ -1,4 +1,5 @@
 # Traps
+- Concord replies inherit the original message context; omit redundant `task_id`, since substituting a root parent for its child can cause an unauthorized reply.
 - `GameSimulation` without explicit systems has an empty pipeline; fixtures must name their systems and establish that the command was processed before interpreting counter/timing failures (`GameSimulation.cs:86`).
 - A red Qwen baseline automatically sends generic repair feedback; the worker must wait for an explicit supervisor test freeze before changing production.
 - Generated remake fixtures cannot use `os.replace` across drives (WinError17); copy/write bytes, verify SHA-256, then retire only the owned temporary output.
