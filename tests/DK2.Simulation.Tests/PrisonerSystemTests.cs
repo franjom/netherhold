@@ -110,7 +110,29 @@ public sealed class PrisonerSystemTests
         Simulation(db, world).Sim.Run(40);
 
         Assert.True(PrisonRules.HasKeeperBinding(captive));
+        Assert.Equal(new TilePos(3, 3), captive.Tile);   // from the rim the draw finds rim, which 115 does not walk to
         Assert.Contains(captive.Dk2StateId, new[] { PrisonRules.DecidingState, PrisonRules.InTheCellState });
+    }
+
+    [Fact]
+    public void AnAdmissionOnTheFloorOfAnotherRoomIsNobodysCaptive()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        for (int y = 3; y <= 5; y++)
+        {
+            for (int x = 9; x <= 11; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Treasury), Keeper);
+            }
+        }
+
+        CreatureState captive = Captive(db, world, new TilePos(10, 4), PrisonRules.AdmittedState);
+
+        Simulation(db, world).Sim.Tick();
+
+        Assert.Equal(CreatureStateMachine.Idle, captive.Dk2StateId);
+        Assert.False(PrisonRules.HasKeeperBinding(captive));
     }
 
     [Fact]
@@ -136,7 +158,7 @@ public sealed class PrisonerSystemTests
         Bird(db, world, CreatureState.CentreOf(6), CreatureState.CentreOf(5));
         (GameSimulation sim, ListEventSink sink) = Simulation(db, world);
 
-        while (captive.Dk2StateId == PrisonRules.InTheCellState)
+        for (int turn = 0; turn < 2000 && captive.Dk2StateId == PrisonRules.InTheCellState; turn++)
         {
             Assert.DoesNotContain(sink.Events, e => e.Kind.StartsWith("prisoner_food", StringComparison.Ordinal));
             sim.Tick();
@@ -190,6 +212,52 @@ public sealed class PrisonerSystemTests
 
         Assert.Contains(sink.Events, e => e.Kind == "prisoner_food_chosen" && e.Detail.Contains($"object={near.Id} "));
         Assert.False(far.ChickenScared);
+    }
+
+    /// <summary>The search is strict, so of two tiles as near the first along the slab chain keeps it; on one tile the
+    /// list is newest first.</summary>
+    [Fact]
+    public void OfEquallyNearFoodTheFirstTileInTheChainAndThereTheLatestArrivalIsChosen()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Hungry(db, world, Middle, PrisonRules.SeekingFoodState);
+        RoomInstance prison = RoomIndex.RoomAt(world, db, world.TileIndex(Middle))!;
+        int[] sides = [world.TileIndex(new TilePos(4, 4)), world.TileIndex(new TilePos(6, 4))];
+        int first = -1;
+        foreach (int tile in SlabChain.Order(world, prison))
+        {
+            if (sides.Contains(tile))
+            {
+                first = tile;
+                break;
+            }
+        }
+
+        foreach (int x in new[] { 4, 6, 4, 6 })
+        {
+            Bird(db, world, CreatureState.CentreOf(x), CreatureState.CentreOf(4));
+        }
+
+        ObjectState latest = world.Objects.Last(o => o.TileIndex == first);
+
+        Assert.Same(latest, EatingRules.NearestFoodIn(world, db, prison, CreatureState.CentreOf(5), CreatureState.CentreOf(4)));
+        Assert.Same(latest, EatingRules.NearestFoodIn(world, db, prison, latest.PosX, latest.PosY));
+    }
+
+    [Fact]
+    public void OneEighteenEatsTheLatestArrivalOnItsTile()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Hungry(db, world, Middle, PrisonRules.EatingState);
+        ObjectState older = Bird(db, world, CreatureState.CentreOf(5), CreatureState.CentreOf(4));
+        ObjectState newer = Bird(db, world, CreatureState.CentreOf(5), CreatureState.CentreOf(4));
+
+        Simulation(db, world).Sim.Tick();
+
+        Assert.NotNull(world.ObjectById(older.Id));
+        Assert.Null(world.ObjectById(newer.Id));
     }
 
     [Fact]

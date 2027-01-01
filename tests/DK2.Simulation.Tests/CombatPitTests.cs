@@ -401,6 +401,43 @@ public sealed class CombatPitTests
         Assert.Equal((CombatPitRules.WaitingState, CombatPitRules.WaitingState), (arriver.Dk2StateId, after.Dk2StateId));
     }
 
+    /// <summary>A fighter that holds no place in the room is thrown out by the sale's own pass over the tiles
+    /// (0x004D7E00), and its update later that turn is 141's first.</summary>
+    [Fact]
+    public void ASaleThrowsOutAFighterWithNoPlaceInThePit_AndItsOwnUpdateThatTurnCounts()
+    {
+        (GameDatabase db, WorldState world) = World();
+        GameSimulation sim = Simulation(db, world, new ListEventSink());
+        CreatureState fighter = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        fighter.CombatPitFighter = true;
+        Assert.False(fighter.HeldPlace.IsHeld);
+
+        sim.Tick(InputFrame.Of(new SellRoomCommand(Keeper, [new TilePos(8, 6)])));
+        Assert.Equal(CombatPitRules.ThrownOutState, fighter.Dk2StateId);
+
+        sim.Tick();
+        Assert.Equal(CombatPitRules.PlacingState, fighter.Dk2StateId);
+    }
+
+    /// <summary>138 sets 139 in the fighter's own update, so 139's first turn is the next one, and that is the turn
+    /// a fighter at the cap begins its action.</summary>
+    [Fact]
+    public void AFighterAtTheCapBeginsItsActionInTheTurnAfterItIsPlaced()
+    {
+        (GameDatabase db, WorldState world) = World();
+        CreatureState fighter = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        fighter.Level = 8;
+        StatePlacement.Place(fighter, CombatPitRules.PlacingState);
+        fighter.PitStateEnteredTick = -1;
+        var sim = new GameSimulation(db, world, 42, [new CombatPitSystem()]);
+
+        sim.Tick();
+        Assert.Equal((CombatPitRules.WaitingState, CombatPitActionId.None), (fighter.Dk2StateId, fighter.CombatPitAction));
+
+        sim.Tick();
+        Assert.Equal(CombatPitActionId.AtLevelCap, fighter.CombatPitAction);
+    }
+
     [Fact]
     public void AWaitingFightersStepStaysOnTheFloor_AndItsAngerRisesEveryTurn()
     {

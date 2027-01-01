@@ -280,7 +280,9 @@ public static class EatingRules
 
                 long dx = (long)fromX - thing.PosX, dy = (long)fromY - thing.PosY;
                 uint distance = unchecked((uint)((dx * dx) >> 12) + (uint)((dy * dy) >> 12));
-                if (distance < bestDistance)
+                // A tile's list is newest first, so of two at one point on one tile the later arrival comes first.
+                if (distance < bestDistance || (best is not null && distance == bestDistance
+                    && best.TileIndex == tile && thing.TileLink.Order > best.TileLink.Order))
                 {
                     (best, bestDistance) = (thing, distance);
                 }

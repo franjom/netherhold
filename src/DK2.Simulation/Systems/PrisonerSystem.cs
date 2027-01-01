@@ -143,7 +143,7 @@ public sealed class PrisonerSystem : ICreatureUpdateStep
     {
         GameDatabase database = context.Database;
         CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
-        if (CreatureHealthRules.CanGetHungry(definition) && EatingRules.IsHungry(database, definition, creature)
+        if (EatingRules.IsHungry(database, definition, creature)
             && context.Tick.Value >= creature.LastFoodAttemptTick + EatingRules.RetryTicks)
         {
             creature.LastFoodAttemptTick = context.Tick.Value;

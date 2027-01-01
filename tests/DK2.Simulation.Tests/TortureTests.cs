@@ -1282,6 +1282,22 @@ public class TortureTests
         Assert.False(TortureRules.IsBeingTortured(goblin));
     }
 
+    /// <summary>Bound to its own keeper it is still no captive, so getting off ends the job it had there.</summary>
+    [Fact]
+    public void AnOwnGoblinTakenOffTheWheelHasNoJobLeft()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, ChamberFloor);
+        Carry(Simulation(db, world), goblin, Wheel);
+        Assert.Equal(Keeper, goblin.PrisonOwnerPlayerId);
+        (goblin.CurrentJob, goblin.JobTileIndex) = (JobType.Torture, world.TileIndex(Wheel));
+
+        TortureRules.Unstrap(new StateHookContext(world, db), goblin);
+
+        Assert.Equal((JobType.None, -1), (goblin.CurrentJob, goblin.JobTileIndex));
+    }
+
     [Fact]
     public void AnOwnGoblinWhoseWheelIsGoneGetsOffIdle()
     {
