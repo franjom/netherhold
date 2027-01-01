@@ -15,7 +15,7 @@ reads recorded in `gold-on-the-floor.md`.
 **Implementation** (`DK2.Simulation`). `RoomRules`, `RoomInstance`, `RoomIndex`,
 `GoldStore`, `FloorGold`, `BridgeRules`, `Commands/RoomCommands`
 (`BuildRoomCommand`, `SellRoomCommand`), `Systems/RoomBuildSystem`,
-`Systems/RoomSellSystem`, `Systems/BridgeBurnSystem`.
+`Systems/RoomSellSystem`, `Systems/BridgeBurnStep`.
 
 **Tests.** `RoomTests`, `RoomInstanceTests`, `RoomSellTests`, `RoomConversionTests`,
 `FloorGoldTests`, `GoldCarryingTests`, `ImpFetchesGoldTests`, `BridgeTests`
@@ -366,14 +366,14 @@ tile that is not already yours. A claimed burning bridge keeps burning.
 
 ### A wooden bridge over lava burns
 
-**CONFIRMED** (owner, 2026-09-03; Q67, ADR-0032). `WoodBridgeLifeOnLavaSeconds` is
-**30**, and the detail that made it implementable is that **the clock starts when
-the bridge is built** — not on the first footstep, and not as damage to the tile's
-health. The variable's name fits all three readings equally well; only an
-observation picks one. Implemented as a countdown of its own
-(`TileState.BurnTicksRemaining`, `BridgeBurnSystem`) rather than as health decay,
-because health is already what a rival attacking the bridge reduces, and a wooden
-bridge over **water** has identical health and never burns.
+That it burns from the day it is built, and not from the first footstep or as damage
+to its health, is **CONFIRMED** (owner, 2026-09-03; Q67, ADR-0032). How it burns is
+STRONGLY INFERRED from `0x004D5FA0` ([record](functions/004D5FA0.md), Q2623), built at
+version 701: every five seconds, phased by the room's id, each tile over lava goes one
+stage up (`TileState.BurnStage`, `BridgeBurnStep`), and after the eighth the tile is sold
+without pay, 35 to 40 seconds after it was built. The sale rebuilds the room, which sets
+its other tiles back to stage 0 (DK2-009, kept), so a bridge goes one tile at a time. No
+reader of `WoodBridgeLifeOnLavaSeconds` (30) was found. Over **water** it never burns. From stage 4 DK2 shows burnt planks; ours not yet (Q2106).
 
 **Which bridge burns is read from the room type**, and it is the only rule in the
 bridge code that names one. DK2's own variable names it — `WoodBridge…` — and the
@@ -399,5 +399,5 @@ bridge a real trap.
 
 **What happens to gold on the tile is UNKNOWN** (Q67): everything on a burning
 bridge falls into the lava, so the question is whether the gold falls with it or a
-pile survives on whatever the tile becomes. `BridgeBurnSystem` zeroes the tile's
+pile survives on whatever the tile becomes. The burnt tile's sale (`RoomSellSystem.Unmake`) zeroes the tile's
 gold and reports `gold_lost`.

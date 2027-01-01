@@ -193,8 +193,8 @@ handler returns 1 (the table's handlers read here), so a room's border and healt
 - **Bridge.** `0x004D5FA0` (type 8) has two passes: every `5 x TicksPerSecond` turns, phased by the room's id, a walk
   advances burning tiles (state `0x10` sets `room+0x49`), and while `room+0x49` is 1 a sale pass runs every turn,
   selling up to eight state-`0x12` tiles through `Player_SellRoomTile` (`0x004C5DB0`), which reaches the room rebuild's
-  draws and appears to refund the sale value. `BridgeBurnSystem` is our stand-in, a per-tile countdown run in the
-  work phase before the walk (Q67), with no refund; it is not a step.
+  draws and pays nothing (flag 0 at `0x004D6187`). `BridgeBurnStep` is ours, a step of the same walk since version 701
+  (Q2623); it runs after the room's flame and health steps, because its sale ends the room.
 
 The Combat Pit room step is built; its timers, effects and message are in
 [combat-pit.md section 9](combat-pit.md#9-what-is-built-adr-0213-hashsave-523). The Prison's

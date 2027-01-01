@@ -137,8 +137,8 @@ see [the starter record](functions/004567D0.md) and
 
 **149.** As 147, and every `v19 × 4` turns while the action runs, if `+0xB1`
 is a live Roulette Table, `random(2)` picks one of the Roulette Wheels (object 30) on its tile to
-spin (`0x0049EF60(0x12)`) with sound `0xD5`. The missing wheel start also affects simulation RNG;
-see [149, Q1234](functions/00456980.md) for the reviewed producer/consumer boundary.
+spin (`0x0049EF60(0x12)`) with sound `0xD5`. Built at version 701 ([149, Q1234](functions/00456980.md)): the
+wheels are placed with their table (`0x004EE366`), and the wheel's first update takes a second draw.
 Without a wheel, 149 still asks `0xD5` every `v19 × 8` turns ([sound-effects.md section 12](sound-effects.md#12-rooms-creature-states)).
 
 ## 6. A bare tile: 150 and 151 — STRONGLY INFERRED
@@ -181,8 +181,8 @@ and clock advancement later in that update; this is separate from action 64's re
 handover. The poor-gambler hook releases its Casino place through state 1 without cancelling
 an active 65–68, which still advances on that exit update.
 149 draws its roulette branch before the eight-second fallback sound, preserving the
-allocated-object/kind/type-87 test without adding an InHand guard. The missing wheel start
-and its simulation RNG consequence remain open ([149, Q1234](functions/00456980.md),
+allocated-object/kind/type-87 test without adding an InHand guard. The wheel start
+and its draw are built ([149, Q1234](functions/00456980.md),
 [category hook](functions/0047AD70.md)).
 
 The late chooser retains the signed body-velocity shift and existing ordinary-art
@@ -310,12 +310,11 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
 - Treasury gold is `TileState.GoldHeld` (ADR-0015): "a tile holding object 3" is a tile with gold.
 - The unpaid winner's slap and counter `+0x3F6` are built (ADR-0608, hash/save 350);
   [scope and validation limits](casino-winner-slap.md#implementation-boundary).
-- Other implementation gaps: the table's four-second sound, the music and its null-handle kick (ours takes
-  music as started), the torches and effects, and the wheel's appearance. State 156's turn and
+- Other implementation gaps: the music and its null-handle kick (ours takes
+  music as started), and the torches and effects. The wheels' look is not compared with a capture. State 156's turn and
   heading change are built; see [004574A0](functions/004574A0.md). Sound coverage is in
   [sound-effects.md section 12](sound-effects.md#12-rooms-creature-states).
-  Wheel processing also has the simulation gap [Q1234](functions/00456980.md); drawing the gambler's
-  `random(2)` alone does not close it. The held-room/current-tile setting discrepancy and
+  The held-room/current-tile setting discrepancy and
   unproved reach invariant are [Q1237](functions/004567D0.md). The same question
   covers held-room furniture definitions versus current-room lookups in
   [00456160](functions/00456160.md) and [00456500](functions/00456500.md);

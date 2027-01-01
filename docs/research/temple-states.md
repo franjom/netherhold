@@ -151,9 +151,8 @@ releases each place as it goes, which is what empties the list.
   finder settles the room and then draws once; a candidate that fails to route costs a draw.
 - 103's refused walk does not try another Temple (`0x004F1A20`): ours goes idle and the job
   chooser picks again. A walk to its own position is not refused in practice.
-- 103's stand point a quarter tile out is reached only from another tile: ours ends a walk to a
-  point on the creature's own tile at once, so a worshipper staying on its tile prays at its
-  centre.
+- 103's stand point a quarter tile out: a worshipper that stays on its tile walks back to it
+  before each prayer (`0x00472C98`), in ours too since version 701 (Q1482).
 - Not modelled, all presentation: the effect, `+0xF6`. The sounds are built ([sound-effects.md section 12](sound-effects.md#12-rooms-creature-states)).
 
 ## 9. Where a walk to a room ends `0x004E4C10` — STRONGLY INFERRED

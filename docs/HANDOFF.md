@@ -78,7 +78,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   the [accepted handback](../build/verification/slice-07/HANDBACK.md). The separate returned-u03
   redo awaits handback/acceptance (2026-12-22): see the [redo handback](../build/verification/slice-07-u03-redo/HANDBACK.md)
   and verification plan. No executable fix or native runtime scene accompanies the redo;
-  Casino wheel RNG (Q1234) and zero-windup timing (Q1235) remain open.
+  zero-windup timing (Q1235) remains open.
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation

@@ -94,9 +94,8 @@ counts and the gaps are in [flame-catalogue.md](flame-catalogue.md). Flame sourc
   The sale reaches `0x004ED440`, whose rebuild adds the remaining tiles again (`0x004EDA91`, `0x004ED320`), and
   `0x00450770` clears the stage of each tile it is given (`0x004507B5`-`0x004507B9`). The rebuild is `0x004ED7B0`.
   All five are recorded; the sale routine between the tick and the rebuild is taken from its record. Adding a tile does not restart the others.
-- **Our remake:** already without the bug. Each tile has its own countdown
-  (`src/DK2.Simulation/Systems/BridgeBurnSystem.cs:42-47`), set only when built
-  (`src/DK2.Simulation/RoomRules.cs:310`). So it differs from DK2.
+- **Our remake:** same as DK2 since version 701. `src/DK2.Simulation/Systems/BridgeBurnStep.cs` counts the stages and
+  `src/DK2.Simulation/SlabChain.cs` sets the other tiles back.
 
 ## FL-006 Hero party completes at the creature limit
 

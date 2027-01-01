@@ -374,7 +374,7 @@ happiness cost, and *"If other creatures are witness … you may provoke a mutin
 ### Wooden and Stone Bridge (p.23–24)
 
 - Both cross water and lava; the wooden one burns —
-  `WoodBridgeLifeOnLavaSeconds` = **30**, which is `BridgeBurnSystem` and Q67.
+  `WoodBridgeLifeOnLavaSeconds` = **30**, but the code burns it in eight steps of five seconds (Q67, Q2623).
 - *"the only way … that you can take over unconnected shores of the Underworld"*.
 
 ---

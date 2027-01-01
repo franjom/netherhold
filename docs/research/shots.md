@@ -364,7 +364,7 @@ the turn it is made (STRONGLY INFERRED 2026-10-26: every shot is linked kind 1 t
 [004B7830](functions/004B7830.md); a shot created after list 1 has been walked first updates the next turn), as ours
 does for a creature-fired shot; ours walks `world.Shots` newest first too (ADR-0367). Every shot creator ours builds
 was checked on 2026-10-27 (ADR-0551). Same turn: a creature's spell and free-aim shots (`CombatSystem`) and
-its training spell (`TrainingActionSystem`), all before `ShotSystem`.
+its training spell (`TrainingStep.PollAction`), all before `ShotSystem`.
 Next turn: our trap firing (`TrapSystem`, and a boulder strike setting one off), after it, which matches DK2's
 `Trap_Update` `0x004A8C54` and `Trap_TriggerPropagate` `0x004A90A2`/`0x004A9210` (list 3) and the boulder strike
 `0x004A0B58` (object list 2); and a chained or death shot, made while `ShotSystem` walks its snapshot. DK2 also has a same-turn creature-disarm path ours does not build

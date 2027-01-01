@@ -430,7 +430,7 @@ Unaffected: whether a room's *effect* needs more than capacity is not tested her
 - **The near-miss worth keeping.** The first attempt compared each level's *remaining* water and lava counts against its bridges and appeared to refute the reading, Furnace having bridges of both markers and apparently no water at all — because **a fully bridged pond leaves no water to count**, the bridge tiles *are* the pond. Asking what each tile **borders** is what made the partition visible.
 
 ## ADR-0032 — A wooden bridge over lava burns, and the clock starts when it is built
-**Date:** 2026-09-03 · **Status:** accepted · answers the tile half of Q67 · **Systems:** rooms
+**Date:** 2026-09-03 · **Status:** accepted, **amended 2027-01-01 (version 701): it burns in DK2's eight five-second stages (`0x004D5FA0`, Q2623), not by a countdown of 30 s, and each loss puts the rest out** · answers the tile half of Q67 · **Systems:** rooms
 
 **Context.** `WoodBridgeLifeOnLavaSeconds` is 30 in the balance table, a variable that names its own mechanic and that nothing read until ADR-0031 established which bridges are over lava. The **shape** was still missing — the name fits the clock running from the build, from the first footstep, or as damage to the tile's health — and the owner settled it (2026-09-03): **the clock starts when the bridge is built.**
 **Decision.** A countdown of its own — `TileState.BurnTicksRemaining`, set by `RoomRules.Place`, spent by `BridgeBurnSystem`, cleared by every path that takes the tile away.

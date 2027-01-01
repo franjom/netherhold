@@ -71,11 +71,11 @@ before that emission. The common action-table/count timing is described in
 [creature-action-table.md](creature-action-table.md).
 
 `0x004B7830` updates creature class 0 before shot class 1 and object class 2.
-The default host therefore polls training actions in `TrainingActionSystem`
-before `ShotSystem` and `ObjectMovementSystem`: an emitted shot takes its
+`CreatureUpdateSystem` therefore polls training actions with the creature's other actions, before its combat,
+needs and job (`0x00489A68`), and so before `ShotSystem` and `ObjectMovementSystem`: an emitted shot takes its
 first step and a struck dummy initializes its reaction on that same turn, in the object pass in thing order (ADR-0795).
-The isolated job-system host retains a guarded poll fallback; completed
-handler work never runs twice.
+A creature update without those steps polls after its last step, and the isolated job-system host polls by
+itself; completed handler work never runs twice. Nothing but a walk or a new action takes a blow back (Q1528, Q1529).
 
 ## 4. Implementation boundary — STRONGLY INFERRED
 
