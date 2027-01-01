@@ -794,6 +794,7 @@ public class ImpTests
     [InlineData(42, false)]
     [InlineData(23, true)]
     [InlineData(24, true)]
+    [InlineData(38, true)]
     [InlineData(51, true)]
     [InlineData(52, true)]
     public void LeavingTheWorkGivesUpThePlaceAtTheWall(int state, bool keeps)
