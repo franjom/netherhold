@@ -227,6 +227,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 ClaimActionRules.Poll(context, creature);
                 IdleActionRules.Poll(context, creature);
                 CombatPitSystem.PollAction(context, creature);
+                TunnelRules.PollAction(context, creature);
                 ImpTaskSystem.PollTeleportAction(context, creature);
             }
             if (!heldStateUpdated && creature.LinkWorld is not null)

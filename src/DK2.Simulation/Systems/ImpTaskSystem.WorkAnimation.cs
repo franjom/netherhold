@@ -57,7 +57,7 @@ public sealed partial class ImpTaskSystem
             return WorkCadence.ActionEnded(creature.TargetWork, context.Tick.Value, creature.StateEnteredTick);
         }
 
-        if (creature.ActionArtSlot == 0)
+        if (creature.ActionArtSlot != WorkArtSlot)
         {
             return true;
         }

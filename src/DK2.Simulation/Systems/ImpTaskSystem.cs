@@ -544,11 +544,6 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
         }
 
         ref TileState tile = ref context.World.TileAtIndex(creature.TargetTileIndex);
-        if (tile.OwnerPlayerId == creature.OwnerPlayerId)
-        {
-            return false;   // another Imp claimed it: the task is gone, and 20 goes to 10 at once (0x00465F6B)
-        }
-
         TileWorkSystem.ClearTileUnder(context, creature);
         if (!TileWorkRules.Applies(context.Database, tile, TileWorkKind.Claim, creature.OwnerPlayerId))
         {

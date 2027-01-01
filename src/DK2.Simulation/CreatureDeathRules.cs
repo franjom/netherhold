@@ -318,6 +318,7 @@ public static class CreatureDeathRules
         creature.TargetTileIndex = -1;
         creature.TargetWork = default;
         creature.TimerTicks = 0;
+        creature.Tunnel.Digging = false;   // the creature is destroyed, and its action with it
         creature.StopMoving();
     }
 

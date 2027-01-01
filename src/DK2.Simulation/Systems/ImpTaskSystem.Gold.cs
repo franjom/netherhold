@@ -141,9 +141,11 @@ public sealed partial class ImpTaskSystem
             (long px, long py) = PileCentre(world, pile);
             if (FetchHolder(world, creature, tileIndex) is { } holder)
             {
-                if (!PointReachable(context, creature, (int)px, (int)py) || !TaskStealing.CanLoseItsTask(holder)
+                // DK2 asks for the route first (0x0046B7ED); it only answers, so ours asks the cheap tests before it.
+                if (!TaskStealing.CanLoseItsTask(holder)
                     || TaskStealing.DistanceSquared(creature.PosX, creature.PosY, px, py)
-                        >= TaskStealing.DistanceSquared(holder.PosX, holder.PosY, px, py))
+                        >= TaskStealing.DistanceSquared(holder.PosX, holder.PosY, px, py)
+                    || !PointReachable(context, creature, (int)px, (int)py))
                 {
                     continue;
                 }

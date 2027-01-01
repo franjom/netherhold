@@ -49,9 +49,10 @@ public sealed class AttackedFloorExitTests
         Assert.True(traps[1].Health > 0 && doors[1].Health > 0);
     }
 
-    /// <summary>The task ends with the claim, and 20 then goes to 10 before it reaches the clearing (<c>0x00465F6B</c>).</summary>
+    /// <summary>State 20 asks for its task and for enemy floor, not who owns it now (<c>0x00465F5C</c>-<c>0x00465FCD</c>):
+    /// floor that became the keeper's some other way, which leaves the task alone, is cleared as well.</summary>
     [Fact]
-    public void NothingIsClearedWhenAnotherImpHasClaimedTheFloor()
+    public void FloorThatBecameTheKeepersUnderTheImpIsClearedToo()
     {
         (GameSimulation sim, CreatureState imp) = Start();
         sim.Tick();
@@ -59,7 +60,7 @@ public sealed class AttackedFloorExitTests
 
         RunWhile(sim, () => imp.Dk2StateId == ImpStates.For(TileWorkKind.AttackTile).Work);
 
-        Assert.Equal(Dk2TerrainFixture.ReinforcedWall, sim.World.Tile(Wall).TerrainId);
+        Assert.Equal(Dk2TerrainFixture.Rock, sim.World.Tile(Wall).TerrainId);
     }
 
     private static TrapThing Trap(TilePos at, byte owner)

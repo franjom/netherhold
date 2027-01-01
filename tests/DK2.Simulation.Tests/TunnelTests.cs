@@ -212,6 +212,49 @@ public class TunnelTests
         Assert.True(world.Tile(4, 6).Health < health);
     }
 
+    /// <summary>A digger killed outright is destroyed in DK2, its action with it; another action takes the swing's place.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASwingDoesNotOutliveItsDiggerOrTheNextAction(bool dies)
+    {
+        (GameDatabase db, WorldState world) = Walled(WithDwarfDigArt());
+        world.Tile(4, 6).Health = 1_000_000;
+        CreatureState digger = Hero(db, world, Worker, new TilePos(3, 6));
+        (GameSimulation sim, _) = Simulation(db, world);
+        Assert.True(RunUntil(sim, () => digger.Tunnel.Digging, 60));
+
+        if (dies)
+        {
+            CreatureDeathRules.BecomeCorpse(world, db, digger);
+        }
+        else
+        {
+            StatePlacement.Place(digger, ImpStates.Wandering);
+            ActionAnimationClock.Begin(digger, db.CreatureById(digger.CreatureTypeId), 5, sim.Rng);
+        }
+
+        Assert.Empty(StrikesOn(sim, world, new TilePos(4, 6), 1, 3));
+    }
+
+    /// <summary>Whose swing ended is known for the rest of that turn only, so a loaded game, which knows nothing of
+    /// it, goes on the same.</summary>
+    [Fact]
+    public void TheEndedSwingIsForgottenWithItsTurn()
+    {
+        (GameDatabase db, WorldState world) = Walled(WithDwarfDigArt());
+        world.Tile(4, 6).Health = 1_000_000;
+        Hero(db, world, Worker, new TilePos(3, 6));
+        int ended = 0;
+        var sim = new GameSimulation(db, world, 7, [new Probe(context => Assert.Null(Ended(context))),
+            new HeroSystem(), new CreatureMovementSystem(), new TileWorkSystem(),
+            new Probe(context => ended += Ended(context) is null ? 0 : 1)]);
+
+        sim.Run(60);
+
+        Assert.True(ended > 1);
+    }
+
     /// <summary>The stand point is the state word +0xA7: first the digger's own position, then the centre it picks.</summary>
     [Fact]
     public void TheStandPointIsKeptInTheStateWord()
@@ -290,6 +333,35 @@ public class TunnelTests
     private static int StateOf(CreatureState c)
     {
         return c.Dk2StateId is StateShadowTravel.ToPoint or StateShadowTravel.ToRoom ? c.UtilityNewState : c.Dk2StateId;
+    }
+
+    private static object? Ended(SimulationContext context)
+    {
+        return typeof(SimulationContext).GetField("TunnelSwingEnded",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(context);
+    }
+
+    private sealed class Probe : ISimulationSystem
+    {
+        private readonly Action<SimulationContext> _act;
+
+        public Probe(Action<SimulationContext> act)
+        {
+            _act = act;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "Probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _act(context);
+        }
     }
 
     private static class StateShadowTravel

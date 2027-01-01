@@ -308,6 +308,7 @@ public sealed class GameSimulation
         _context.HealthZeroedThisTick.Clear();
         _context.ReinforcementActionsPolledThisTick.Clear();
         _context.ClaimActionsPolledThisTick.Clear();
+        _context.TunnelSwingEnded = null;
         _context.ClaimActionsAdvancedThisTick.Clear();
         _context.IdleActionsPolledThisTick.Clear();
         _context.TortureCategoryUpdatedThisTick.Clear();

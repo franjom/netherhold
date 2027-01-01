@@ -55,6 +55,7 @@ public static class ActionAnimationClock
         ReinforcementActionRules.Cancel(creature);
         ClaimActionRules.Cancel(creature);
         creature.ClaimAction = default;
+        creature.Tunnel.Digging = false;
         creature.LateChooserOwnsArt = false;
         ActionAnimationFlags flags = creature.ActionAnimationFlags;
         bool finished = (flags & (ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped)) != 0
