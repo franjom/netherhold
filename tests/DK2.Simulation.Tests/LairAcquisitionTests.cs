@@ -1037,6 +1037,8 @@ public class LairAcquisitionTests
     [Theory]
     [InlineData(0, 0, 1)]
     [InlineData(512, 0, -1)]
+    [InlineData(256, -1, 0)]   // the two that tell -410 from 410
+    [InlineData(768, 1, 0)]
     public void AWakingCreatureStandsAtItsBedsPoint(int heading, int dx, int dy)
     {
         GameDatabase db = Db;
