@@ -29,6 +29,11 @@
 - Compiler preflight merged `fd85b00de` atop682 after b47 APPROVE `49a24daa`; owned cleanup is complete. Canonical verification: `%TEMP%\qwen-compiler-preflight-proof\merge-cleanup-receipt.json`.
 - Tool contract: [compiler preflight](../../tools/qwen/README.md#compiler-preflight). Source-review evidence and 88 passing adapter tests (62.061s): `%TEMP%\qwen-compiler-preflight-proof\source-review-receipt.json`; that folder also owns `counterfactual-receipt.json` (three red/restored probes) and `live-compiler-receipt.json` (compiler exits 1 then 0, no test commands). Tooling changes no gameplay hash or accepted count.
 
+## 093: shot area order rejection
+- Tests-only rejection, no production/docs change or accepted correction. Compiler1 failed on missing imports;2 passed at test SHA `1f6e5511ccf7c94f2b525a128d2b83c1c481579d5dfdbfc18f4192a257bc81b4`. The independent reviewer found a pre-update assertion expecting distance1 for a creature at distance0. No attributable original baseline ran; the single blocked SDK cycle executed0behavior commands. Both compiler attempts are consumed; no repair, third build or retry under another ordinal.
+- Coordinator `3cb36c55` assigned Q1836 and Q1835 to the fixer and agreed future semantic fixture review precedes compiler1 ([contract](../../tools/qwen/README.md#compiler-preflight)). Q094/Q1912 then Q095/Q1483 are assigned next, not launched; version690 remains room-identity work, and the later batch number waits for accepted cores.
+- Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-093-q1836-f5a41fd7ad0f`; `supervisor-audit/rejection-binding.json` owns the outcome binding. SDK `run/changes.diff` preserves the unique uncommitted draft (SHA `2dc76c7f038410b4f9ac0baade64785413fbea272c39474864cda04a5a37baba`). Cleanup inventory:8,297paths/88,312,563bytes,379ignored files,8admin paths;0native/links. The two untracked files are the rejected regression and blocked summary; cleanup approval remains pending.
+
 ## Batch689: 091 bodiless victim and 092 door recovery
 - Qwen091/Q1654 and Qwen092/Q1815 SDK/core reviews accepted. Source cores `9c48a4b1e839bbffc111a7ddb74b32e51ad7c09d` and `30eb1fb0b73bddee8fb9264bfcab5b2e95c2df9f` were rebased once onto688 `b272ba0e8`; both patches and all five source/test hashes stayed identical. Shared source/protocol checkpoint `baa6d477d9c1d14985ffc3944b2428c7feb1a30a`, tree `9c20e86ef386d086b0202f1a589f75ffe68ab658`; hash/save689 pin and pre-bump replay checks are in [the ledger](../research/hash-versions.md#versions).
 - 091 original baseline151pass/2intended mode reds; fixed153Simulation/2factory/4style/3license passed. 092 original15pass/1timeline red (395vs397); fixed16Simulation/2factory/4style/3license passed. Independent reviews approved the bounded cores. After rebase, fresh688 checks154Simulation/3Behavior passed; shared689 checks181Simulation/snapshot/pin,3factory/journal,4style/3license passed. Scope and remaining gaps: [death walk](../research/functions/00487C00.md), [death bookkeeping](../research/functions/00487C70.md), [door update](../research/functions/004A55F0.md).
@@ -488,9 +493,9 @@
 |090|--|Q1809 slap work-bonus countdown|rejected tests-only; fixer C completed separately in688; cleanup complete; [state](#090-slap-countdown-rejection); prior Q455 remains unselected|
 |091|689|Q1654 bodiless-victim bookkeeping|merged after exact-head APPROVE; checkout cleanup approval pending; [batch](#batch689-091-bodiless-victim-and-092-door-recovery); prior Q1308 unselected|
 |092|689|Q1815 door recovery turn|merged after exact-head APPROVE; worker/branch cleanup complete; [batch](#batch689-091-bodiless-victim-and-092-door-recovery); prior Q1307 unselected|
-|093|slice-24|Q1917; [004D7100](../research/functions/004D7100.md)|candidate|
-|094|slice-25|Q2003; [004FDC50](../research/functions/004FDC50.md)|candidate|
-|095|slice-24|Q1679; [004647D0](../research/functions/004647D0.md)|candidate|
+|093|--|Q1836 shot area order; [004AB180](../research/functions/004AB180.md)|rejected tests-only; Q1836/Q1835 to fixer; [state](#093-shot-area-order-rejection); Q1917 unselected|
+|094|pending|Q1912 Call to Arms cancellation; [0049C6A0](../research/functions/0049C6A0.md)|assigned, not launched; prior Q2003 unselected|
+|095|pending|Q1483 Temple tile occupation|assigned second core after094; prior Q1679 unselected|
 |096|slice-22|Q1534; [00512D20](../research/functions/00512D20.md)|candidate|
 |097|slice-22|Q1911; [00481610](../research/functions/00481610.md)|candidate|
 |098|slice-25|Q1769; [004FF260](../research/functions/004FF260.md)|candidate|
