@@ -528,6 +528,35 @@ public sealed class CallToArmsTests
         Assert.True(late.HeedingCallToArms);
     }
 
+    /// <summary>The cancel is refused while the flag is held and until it lands (held mark <c>+0x146</c> bit 0x10: set
+    /// <c>0x004C0D11</c>, tested <c>0x0049C6F5</c>, cleared <c>0x0049EFB7</c>); the call goes on from where it is put down.</summary>
+    [Fact]
+    public void AHeldFlagCannotBeCancelledUntilItLands()
+    {
+        (GameDatabase? db, WorldState? world) = Setup();
+        var to = new TilePos(14, 13);
+        GameSimulation sim = Sim(db, world, new HandSystem(), new ObjectMovementSystem());
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        int id = world.Player(Keeper).CallToArms.ObjectId;
+        ObjectState flag = world.ObjectById(id)!;
+        sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, id)));
+        sim.Tick(InputFrame.Of(new RemoveCallToArmsCommand(Keeper)));
+        Assert.True(flag.InHand);
+        Assert.False(flag.ProcessEnding);
+        Assert.Equal(ObjectLandingRules.HeldState, flag.ProcessState);
+
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, to)));
+        Assert.Equal(ObjectLandingRules.FallingState, flag.ProcessState);
+        sim.Tick(InputFrame.Of(new RemoveCallToArmsCommand(Keeper)));
+        Assert.False(flag.ProcessEnding);
+
+        sim.Run(10);
+        Assert.Equal(CallToArmsRules.Recalling, flag.ProcessState);
+        Assert.True(world.Player(Keeper).CallToArms.On);
+        sim.Tick(InputFrame.Of(new RemoveCallToArmsCommand(Keeper)));
+        Assert.True(flag.ProcessEnding);
+    }
+
     /// <summary>A flag put down in an ally's Temple: the pool takes it and answers the Temple's keeper (<c>0x0049F600</c>, no owner
     /// asked); on the rim, and on the other rooms with an object state, it calls on.</summary>
     [Theory]
