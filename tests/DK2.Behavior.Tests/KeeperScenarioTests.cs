@@ -219,8 +219,9 @@ public class Level17KeeperScenarioTests
         ScenarioResult run = ScenarioCorpus.Run(scenario, _output);
 
         // The retreat's own commands, not a scripted move: lifted on the turn after its first, which its pay try spent
-        // (0x00477F87) before the wound could send it to bed, and again once asleep, each pick-up followed at once by a drop
-        // on one of player 5's Lair tiles (ADR-0284, the scenario's comment for the turn).
+        // (0x00477F87) before the wound could send it to bed, each pick-up followed at once by a drop on one of player 5's
+        // Lair tiles (ADR-0284, the scenario's comment for the turn). It makes its bed there, turns to it in state 82 and has
+        // healed over the retreat's tenth of its health before it sleeps, so nothing lifts it again.
         Assert.Empty(run.ExpectationFailures);
         var moves = run.KeeperCommandLog.Where(e => e.Command is TakeCreatureCommand or DropCommand).ToList();
         Assert.NotEmpty(moves);
@@ -228,8 +229,9 @@ public class Level17KeeperScenarioTests
         Assert.All(moves.Chunk(2), pair => Assert.True(pair[0].Command is TakeCreatureCommand && pair[1].Command is DropCommand
             && pair[0].InputTick == pair[1].InputTick));
         Assert.Equal(1, moves[0].InputTick);
-        Assert.Contains(run.Events, e => e.Kind == "fell_asleep" && e.Detail.Contains("Black Knight", StringComparison.Ordinal)
-            && moves.Any(move => move.InputTick == e.Tick.Value + 1));
+        Assert.Equal(2, moves.Count);
+        Assert.Contains(run.Events, e => e.Kind == "fell_asleep" && e.Detail.StartsWith(
+            $"creature={((TakeCreatureCommand)moves[0].Command).CreatureId} ", StringComparison.Ordinal));
         LevelMap map = GameDatabaseLoader.LoadCampaignMap(install, "level17")!;
         byte lair = database.RoomById((byte)RoomTypeId.Lair).TerrainId;
         foreach (DropCommand put in moves.Select(e => e.Command).OfType<DropCommand>())

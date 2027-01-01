@@ -4141,12 +4141,12 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 
 **Decision.**
 1. **`SeekingLair`, `GoingToSleep` and `Sleeping` retire together.** The lair attempt walks in 7 resuming in 80; 80 re-walks in 6 resuming in 80; a wounded creature's 80 moves to 81; the Sleep job walks in 7 resuming in 81; 81 walks in 6 resuming in 82; 82 moves to 83. Healthy after placement, a blocked walk and ordinary waking go to 1 and release; the Mistress bed exits through 84 (ADR-0586).
-2. **Our one walk to a bed is DK2's two.** The switch from 7 to 81's walk in 6 happens on the first tile of the bed's room, because our route goes straight to the bed.
+2. **Our one walk to a bed is DK2's two.** The switch from 7 to 81's walk in 6 happens on the first tile of the bed's room, because our route goes straight to the bed. *Ended by version 696: both walks are built, the first to a random tile of the bed's room (Q1470).*
 3. **The shared moves live in `StateShadow`**, used by the eating, job and lair systems: `Move`, `MoveOrViaIdle` (82's retry through idle), `Arrive` and `ToIdle`.
-4. Later slices build 79 (ADR-0450) and 84 (ADR-0586). State 82 retains its tile-level arrival approximation (ADR-0460).
+4. Later slices build 79 (ADR-0450) and 84 (ADR-0586). State 82 retains its tile-level arrival approximation (ADR-0460). *Ended by version 696: 82 turns to the bed and measures the distance (Q1471).*
 
 **Consequences.**
-- As with eating, 80 and 82 are entered and left inside one tick, so the traces pin them through the saved caller and the resume slot, not by being seen. With 80's candidate walk resuming in 81, with the Sleep job walking in 6, or with the wounded 80 not moving to 81, a trace test fails. Dropping `Sleeping` from the retired set fails the cross-shim test.
+- (Until version 696, which gives 81, 82 and 83 a turn each, Q1468.) As with eating, 80 and 82 are entered and left inside one tick, so the traces pin them through the saved caller and the resume slot, not by being seen. With 80's candidate walk resuming in 81, with the Sleep job walking in 6, or with the wounded 80 not moving to 81, a trace test fails. Dropping `Sleeping` from the retired set fails the cross-shim test.
 - `CoolsAngerInLair` still reads the activity. Moving it onto state categories 6, 9 and 10 needs one fact first: whose category a travel state's hook runs, the saved caller's or the resume's.
 - `HashVersion` and `FormatVersion` **83**, pin `0xDFC977B66E524362`.
 
@@ -10662,8 +10662,8 @@ an existing departure route only when its travel resumes in state 195;
 an unrelated wander route must not bypass portal selection. Evidence:
 research/creature-leaving.md §1.
 
-**Consequences.** The changes apply across maps. State 82 retains its tile-level
-arrival approximation. ADR-0586 supplies the Mistress bed exit.
+**Consequences.** The changes apply across maps. State 82 retained its tile-level
+arrival approximation until version 696 (Q1471). ADR-0586 supplies the Mistress bed exit.
 
 ## ADR-0459 — A tunneller's walks keep their destination within its own tile
 **Date:** 2026-10-13 · **Status:** accepted · advances ADR-0222, ADR-0430 · Research: `docs/research/tunnelling.md` §5, hero-party-walk.md §1
@@ -13443,7 +13443,7 @@ state 1, with the unhappy table in place of the prelude. Re-read 2026-10-29: 89 
 chooser whatever the mood, and it tests none; a failed pass charges `def+0x6C7`.
 
 **Decision.** `CreatureJobSystem.DispatchIdle` (the former fleeing-only path) is state 1 for every
-creature except a Horny that is not fleeing: the prelude, the Fleeing clear, the fight return, then
+creature (until version 696 not for a Horny that is not fleeing): the prelude, the Fleeing clear, the fight return, then
 5 for a neutral creature, 238 for a Horny, else 89. 89's turn runs the prelude again and then its body.
 `CreatureAngerSystem` is the prelude's angry pass and runs first in a creature's update; it marks the
 creature, and the prelude then skips the angry pass: a choice made there ends the turn, none goes on to
@@ -13453,8 +13453,8 @@ its result unread (`0x00459D34`), and ends the turn.
 **Consequences.** A creature that turns idle takes its job, lair walk or fallback one turn later, and
 a job's walk is saved with 89 as its caller. An unhappy creature whose prelude takes nothing is
 charged no-work anger by 89, as a content one always was. A zero-rate creature dropped on a Workshop
-cycles 63, 1, 89 (Q672). Not built: Horny's 238 handler (a Horny not fleeing still chooses in 1),
-and 89's casino countdown and `ReturnToJobId` (idle-fallback.md §5). The prelude reports no
+cycles 63, 1, 89 (Q672). Horny's 238 was left out here (a Horny not fleeing chose in 1) and is
+built since version 696 (Q204). Not built: 89's casino countdown and `ReturnToJobId` (idle-fallback.md §5). The prelude reports no
 refusals, so an unhappy creature's refused job leaves no `job_refused` line. Also not built: state 1's
 `+0x3E6` bit 15 arm and its zeroing of the current job `+0x64` and `+0x3CB` (KB `004773D0`).
 Level 11A's Drako run diverges after the joiners' lair walks: its second Call to Arms lands at

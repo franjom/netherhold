@@ -225,45 +225,14 @@ public static class LairRules
         return new TilePos((room.MinX + room.MaxX) / 2, (room.MinY + room.MaxY) / 2);
     }
 
-    /// <summary>Squared distance, in position units, from where this creature stands
-    /// to the centre of the room's first slab — the point DK2's lair finder ranks by
-    /// (004E0470, 0x004E04F7-0x004E0528). Squared so it stays an integer; only the ordering
-    /// is used.</summary>
+    /// <summary>The distance DK2's lair finder ranks by, from the creature to the centre of the room's first slab: the
+    /// two squares each cut by 12 bits and added (<c>0x0043C260</c>, asked at <c>0x004E0528</c>).</summary>
     public static long DistanceToFirstSlabSquared(WorldState world, RoomInstance room, CreatureState creature)
     {
         TilePos first = world.TilePosition(SlabChain.FirstSlab(world, room));
         long dx = creature.PosX - CreatureState.CentreOf(first.X);
         long dy = creature.PosY - CreatureState.CentreOf(first.Y);
-        return (dx * dx) + (dy * dy);
-    }
-
-    /// <summary>Centre-nearest tile used by the lair finder's approximate reach test.
-    /// Final departure uses <see cref="RoomWalkRules.ArrivalTile"/>, the random room
-    /// point from <c>0x004E4C10</c>; see lair-departure.md for the remaining finder limits.</summary>
-    public static int ArrivalTile(WorldState world, RoomInstance room)
-    {
-        TilePos centre = CentreTile(room);
-        int centreIndex = (centre.Y * world.Width) + centre.X;
-        if (room.TileIndices.Contains(centreIndex))
-        {
-            return centreIndex;
-        }
-
-        int best = room.TileIndices[0];
-        long bestDistance = long.MaxValue;
-        foreach (int index in room.TileIndices)
-        {
-            long dx = (index % world.Width) - centre.X;
-            long dy = (index / world.Width) - centre.Y;
-            long distance = (dx * dx) + (dy * dy);
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                best = index;
-            }
-        }
-
-        return best;
+        return (dx * dx >> 12) + (dy * dy >> 12);
     }
 
     /// <summary>The eight neighbours a creature tries after the tile underfoot, in

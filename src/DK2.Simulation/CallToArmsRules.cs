@@ -170,7 +170,7 @@ public static class CallToArmsRules
         Recruit(context, system, flag.OwnerPlayerId, tile);
     }
 
-    /// <summary>The recruiting walk over the owner's list: no worker, no Reaper on its timer,
+    /// <summary>The recruiting walk over the owner's list: no worker, no Reaper whose state word holds anything,
     /// nobody joining, fighting, reporting danger or held captive, nobody already heeding; a
     /// route to the flag and the transition to 190 set the bit.</summary>
     private static void Recruit(SimulationContext context, string system, PlayerId playerId, TilePos tile)
@@ -181,6 +181,11 @@ public static class CallToArmsRules
         {
             CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
             if (((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker) || creature.HeedingCallToArms)
+            {
+                continue;
+            }
+
+            if ((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny && creature.StateWord != 0)   // 0x004BDE93
             {
                 continue;
             }
@@ -329,10 +334,10 @@ public static class CallToArmsRules
     }
 
     /// <summary>The cancel that removes the flag (game action 0x81 through <c>0x005142E0</c>): refused while
-    /// activating, releasing, fading or already marked ending — falling state 1 is an existing remake guard,
-    /// not a native refusal — and for another keeper's or non-flag object; an accepted cancel sets the ending
-    /// mark and state 15, without a real slap's side effects (0x0049C6A0, Q1912). True when the flag was sent
-    /// releasing.</summary>
+    /// activating, releasing, fading, already marked ending or held: the mark the lift sets (0x0049C6F5) stays
+    /// until the landing, so a flag put down is refused while it falls too. Refused as well for another
+    /// keeper's or non-flag object; an accepted cancel sets the ending mark and state 15, without a real
+    /// slap's side effects (0x0049C6A0, Q1912). True when the flag was sent releasing.</summary>
     public static bool Remove(SimulationContext context, string system, PlayerId playerId)
     {
         WorldState world = context.World;
@@ -348,7 +353,8 @@ public static class CallToArmsRules
             return false;
         }
 
-        bool accepted = flag.ProcessState is not (Releasing or Activating or Faded or Fading or 1) && !flag.ProcessEnding;
+        bool accepted = flag.ProcessState is not (Releasing or Activating or Faded or Fading or ObjectLandingRules.FallingState)
+            && !flag.InHand && !flag.ProcessEnding;
         if (accepted)
         {
             // The cancel only releases (0x0049C6A0): the ending mark and state 15, with none of a real

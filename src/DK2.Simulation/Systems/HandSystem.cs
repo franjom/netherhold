@@ -961,17 +961,14 @@ public sealed class HandSystem : ISimulationSystem
             PrisonRules.Release(context.Hooks, creature);
         }
 
-        // A one-shot ticket: the next look spends it around the landing tile, and the
-        // 12.5% bonus turns on only if that look finds something (ADR-0069). The timer
-        // goes to zero because a dropped worker skips the chooser's cap. The kind just
-        // done is zeroed, the aimed kind kept: state 11 writes +0x98 only (0x00463DD2).
+        // 76 sets 11 (0x0046F157); 11's own handler, the next turn, gives the one-shot ticket for a look around
+        // the landing tile and sets 10 (0x00463DB0), which chooses the turn after (ADR-0069).
         bool worker = ((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker);
-        creature.JustDropped = worker;
-        creature.LastTaskKind = ImpTaskKind.None;
         if (worker)
         {
             creature.TimerTicks = 0;
             creature.WorkerIdle = false;
+            StateShadow.Move(context, SystemName, creature, ImpStates.AfterDrop);
         }
 
         context.Emit(SystemName, "dropped",

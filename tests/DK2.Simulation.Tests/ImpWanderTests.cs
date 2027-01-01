@@ -125,7 +125,7 @@ public class ImpWanderTests
     }
 
     [Fact]
-    public void HandPreservesIdleOnPickupAndClearsItOnTheCompressedWorkerDrop()
+    public void HandPreservesIdleOnPickupAndTheWorkerDropClearsIt()
     {
         (GameDatabase? db, WorldState? world) = AllClaimed();
         CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(7, 6));
@@ -139,7 +139,7 @@ public class ImpWanderTests
         sim.Tick();
         Assert.False(imp.InHand);
         Assert.False(imp.WorkerIdle);
-        Assert.True(imp.JustDropped);
+        Assert.Equal(ImpStates.AfterDrop, imp.Dk2StateId);
     }
 
     [Fact]

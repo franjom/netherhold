@@ -108,7 +108,7 @@ public sealed class LairDepartureTests
         public void Execute(SimulationContext context)
         {
             context.Navigation.Refresh();
-            Succeeded = new LairSeeker(new GridPathfinder()).TrySetOutForALair(
+            Succeeded = LairSeeker.TrySetOutForALair(
                 context, Name, _creature, context.Database.CreatureById(_creature.CreatureTypeId));
         }
     }

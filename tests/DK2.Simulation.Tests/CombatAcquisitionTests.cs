@@ -72,6 +72,97 @@ public class CombatAcquisitionTests
         Assert.Equal(rival.Id, demon.FightTargetId);
     }
 
+    private static GameDatabase WithIdler(bool reaper)
+    {
+        var art = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        art[20] = art[31] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 30, FramesPerSecond = 30 };
+        CreatureDef goblin = Dk2TerrainFixture.Goblin();
+        return Dk2TerrainFixture.Database(goblin with
+        {
+            Name = "Idler", CreatureId = 54, Flags = goblin.Flags | (reaper ? CreatureFlags.IsHorny : 0), ArtSlots = art,
+        });
+    }
+
+    /// <summary>A keeper's Horned Reaper goes from 1 to 238 (<c>0x00477626</c>) and idles in 238 to 240, which leave its
+    /// state word alone; the idle body that stamps it (<c>0x004776C0</c>) is not on its way. So it always fights.</summary>
+    [Fact]
+    public void AKeepersIdleReaperKeepsItsStateWordEmptyAndFights()
+    {
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            (GameDatabase db, WorldState world) = OpenWorld(WithIdler(true));
+            CreatureState reaper = world.SpawnArrived(db, 54, Keeper, new TilePos(2, 2));
+            world.SpawnArrived(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(8, 8)).FrozenTicks = 10000;
+            var sim = new GameSimulation(db, world, seed, Dk2TerrainFixture.DefaultSystems());
+            for (int i = 0; i < 400 && !CombatRules.InCombat(reaper); i++)
+            {
+                sim.Run(1);
+                Assert.Equal(0, reaper.StateWord);
+                Assert.DoesNotContain(reaper.Dk2StateId, new[] { 3, 5, 87, 89 });
+            }
+
+            Assert.True(CombatRules.InCombat(reaper));
+        }
+    }
+
+    /// <summary>And from 1, where a fight leaves it, it goes to 238, never to the job chooser.</summary>
+    [Theory]
+    [InlineData(true, 238)]
+    [InlineData(false, 89)]
+    public void FromIdleAKeepersReaperGoesToItsOwnIdleState(bool isReaper, int state)
+    {
+        (GameDatabase db, WorldState world) = OpenWorld(WithIdler(isReaper));
+        CreatureState idler = world.SpawnArrived(db, 54, Keeper, new TilePos(5, 5));
+        new GameSimulation(db, world, 1, [new CreatureJobSystem()]).Run(1);
+        Assert.Equal(state, idler.Dk2StateId);
+    }
+
+    /// <summary>A neutral Horned Reaper idles in 5 like any neutral (<c>0x004775D3</c>, before the Reaper's own arm): its
+    /// wander stamps its state word (<c>0x0047782F</c>), and while it is set DK2's gate refuses it (<c>0x0045A887</c>),
+    /// forced or not. Another kind passes all along. No shipped map places a Reaper.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyANeutralReaperIsRefusedAFightWhileItWanders(bool isReaper)
+    {
+        (GameDatabase db, WorldState world) = OpenWorld(WithIdler(isReaper));
+        CreatureState idler = world.SpawnArrived(db, 54, PlayerIds.Neutral, new TilePos(5, 5));
+        var sim = new GameSimulation(db, world, 1, Dk2TerrainFixture.DefaultSystems());
+        int stamped = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            sim.Run(1);
+            stamped += idler.StateWord != 0 ? 1 : 0;
+            bool may = !isReaper || idler.StateWord == 0;
+            Assert.Equal(may, CombatRules.MayLookForAFight(world, db, idler, force: false));
+            Assert.Equal(may, CombatRules.MayLookForAFight(world, db, idler, force: true));
+        }
+
+        Assert.True(stamped > 10);
+    }
+
+    /// <summary>An idle action in 5 clears the word (<c>0x00477720</c>, <c>0x004777A6</c>), and the gate opens again.</summary>
+    [Fact]
+    public void AnIdleActionOpensTheGateToANeutralReaperAgain()
+    {
+        int opened = 0;
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            (GameDatabase db, WorldState world) = OpenWorld(WithIdler(true));
+            CreatureState idler = world.SpawnArrived(db, 54, PlayerIds.Neutral, new TilePos(5, 5));
+            StatePlacement.Place(idler, 5);
+            idler.StateWord = 133;
+            Assert.False(CombatRules.MayLookForAFight(world, db, idler, force: false));
+            new GameSimulation(db, world, seed, [new CreatureJobSystem()]).Run(1);
+            bool began = idler.IdleAction != IdleActionId.None;
+            Assert.Equal(began, idler.StateWord == 0);
+            Assert.Equal(began, CombatRules.MayLookForAFight(world, db, idler, force: false));
+            opened += began ? 1 : 0;
+        }
+
+        Assert.InRange(opened, 1, 11);
+    }
+
     [Fact]
     public void AlliesAndOwnCreaturesAreNotEnemies()
     {
@@ -347,9 +438,9 @@ public class CombatAcquisitionTests
     }
 
     /// <summary>The fixture map with its rock dug out into one open floor, five players.</summary>
-    private static (GameDatabase, WorldState) OpenWorld()
+    private static (GameDatabase, WorldState) OpenWorld(GameDatabase? database = null)
     {
-        GameDatabase db = Dk2TerrainFixture.Database();
+        GameDatabase db = database ?? Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(
             db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
         for (int y = 1; y < world.Height - 1; y++)

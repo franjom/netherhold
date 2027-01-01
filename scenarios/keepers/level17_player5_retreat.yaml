@@ -9,8 +9,9 @@
 # stunned, and the game turn is not yet past 300, so the dropped-counter guard is inactive: the
 # retreat (0x004FF260) selects it, finds the keeper's Heart room, the hand predicate admits it,
 # and the keeper lifts it through the pick-up a human uses and puts it down at the Lair's centre,
-# one allowance spent. Dropped that hurt it lands stunned; once it gets up it is lifted again
-# each time, as the binary predicts for the first 300 turns (ADR-0284).
+# one allowance spent. Dropped that hurt it lands stunned. In this run it is lifted once: it makes its
+# bed in the Lair it was put in, heals there, and has passed the retreat's tenth before it has turned to
+# the bed and sleeps (states 81 and 82).
 #
 # Player 5 rather than Harkan: Harkan owns a Training Room, and its training moves (step 9, no
 # health gate) lift the same knight there while the retreat still passes over it on its way to

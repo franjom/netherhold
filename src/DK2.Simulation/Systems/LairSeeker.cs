@@ -4,7 +4,6 @@
 
 using DK2.Core;
 using DK2.Data.Model;
-using DK2.Pathfinding;
 
 namespace DK2.Simulation.Systems;
 
@@ -15,18 +14,8 @@ namespace DK2.Simulation.Systems;
 /// before jobs without a retry gate. The implemented eligibility subset is below.
 /// Failures are reported under the calling system's name.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/lair-acquisition.md")]
-public sealed class LairSeeker
+public static class LairSeeker
 {
-    private readonly IPathfinder _pathfinder;
-    private readonly List<TilePos> _route = [];
-    private readonly List<TilePos> _fallbackRoute = [];
-    private readonly List<(long Distance, int FirstTile, RoomInstance Room)> _candidates = [];
-
-    public LairSeeker(IPathfinder pathfinder)
-    {
-        _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
-    }
-
     /// <summary>The implemented eligibility subset of <c>FUN_0046f390</c> (Q104, Q150).</summary>
     /// <remarks>Checks sleeping capability, the prisoner and dying test of <c>0x00491880</c>,
     /// the busy gate and bed ownership.
@@ -66,7 +55,7 @@ public sealed class LairSeeker
     /// then <see cref="TrySetOutForALair"/>. A creature that fails the preconditions
     /// fails silently — it is not a lair failure because it
     /// was never a lair question.</summary>
-    public bool TryGoForALair(
+    public static bool TryGoForALair(
         SimulationContext context, string systemName,
         CreatureState creature, CreatureDef definition)
     {
@@ -79,103 +68,64 @@ public sealed class LairSeeker
     }
 
     /// <summary>The attempt: choose a room and set off for it, or report why not.</summary>
-    /// <remarks>DK2 walks the owner's room list, keeping two minima measured to each
-    /// lair's centred first slab (004E0470, Q1824): the nearest reachable one with a free
-    /// slot, and the nearest such that also holds no bed of the other alignment (Q151),
-    /// which wins when it exists. Ours sorts free-slot lairs by that same first-slab
-    /// distance, full precision, ties to the lowest tile index; it tests room type, owner,
-    /// reach, a free slot, distance and bed alignment — nothing about size or function.
-    /// Reach is an approximation (Q1825): a route over this creature's own
-    /// <see cref="WorldPathGrid"/>, without the door rules of DK2's own route (0x00471740);
-    /// a lair behind water is reachable for a goblin and not for a vampire. Tie and
-    /// precision order differ from the original's (Q1828). A failure posts the original's
-    /// message, 41, 42 or 43, by its own gates (<see cref="RoomNeedRules.NoLairFor"/>).</remarks>
-    public bool TrySetOutForALair(
+    /// <remarks>The finder <c>0x004E0470</c> walks the owner's room list, newest first, and keeps two minima of the
+    /// distance to each Lair's centred first slab: the nearest with a free slot that the creature's own route with its
+    /// door rules reaches (<c>0x004E04D9</c>, options 0x80), and the nearest such that also holds no bed of the other
+    /// alignment (Q151), which wins when it exists. An equal distance keeps the newer Lair. A failure posts message
+    /// 41, 42 or 43 by its own gates (<see cref="RoomNeedRules.NoLairFor"/>).</remarks>
+    public static bool TrySetOutForALair(
         SimulationContext context, string systemName,
         CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;
         GameDatabase database = context.Database;
 
-        _candidates.Clear();
-        int lairs = 0;
-        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        int lairs = 0, withSlot = 0, reachable = 0;
+        long nearest = long.MaxValue, nearestPreferred = long.MaxValue;
+        RoomInstance? chosen = null, fallback = null;
+        foreach (RoomInstance room in RoomLists.Of(world, database, creature.OwnerPlayerId))
         {
-            if (room.OwnerPlayerId != creature.OwnerPlayerId)
-            {
-                continue;
-            }
-
             if (!LairRules.IsLairRoom(database, room))
             {
                 continue;
             }
 
             lairs++;
-
             if (!LairRules.HasFreeSlot(world, database, room))
             {
                 continue;
             }
 
-            _candidates.Add((
-                LairRules.DistanceToFirstSlabSquared(world, room, creature), room.TileIndices[0], room));
-        }
-
-        _candidates.Sort(static (a, b) =>
-            a.Distance != b.Distance
-                ? a.Distance.CompareTo(b.Distance)
-                : a.FirstTile.CompareTo(b.FirstTile));
-
-        WorldPathGrid? grid = null;
-        RoomInstance? chosen = null;
-        RoomInstance? fallback = null;
-        bool preferred = false;
-        int reachable = 0;
-
-        foreach ((_, _, RoomInstance room) in _candidates)
-        {
-            grid ??= new WorldPathGrid(database, world, definition);
-            int arrival = LairRules.ArrivalTile(world, room);
-            var at = new TilePos(arrival % world.Width, arrival / world.Width);
-            if (!_pathfinder.TryFindPath(grid, creature.Tile, at, _route))
+            withSlot++;
+            if (!RoomNeedRules.CanReachRoom(context, creature, definition, room, Navigation.MoveOptions.Loose))
             {
                 continue;
             }
 
             reachable++;
-
-            if (!LairRules.HoldsBedOfOtherAlignment(world, database, room, definition))
+            long distance = LairRules.DistanceToFirstSlabSquared(world, room, creature);
+            if (distance < nearest)
             {
-                chosen = room;
-                preferred = true;
-                break;
+                (nearest, fallback) = (distance, room);
             }
 
-            if (fallback is null)
+            if (distance < nearestPreferred && !LairRules.HoldsBedOfOtherAlignment(world, database, room, definition))
             {
-                fallback = room;
-                _fallbackRoute.Clear();
-                _fallbackRoute.AddRange(_route);
+                (nearestPreferred, chosen) = (distance, room);
             }
         }
 
-        if (chosen is null && fallback is not null)
-        {
-            chosen = fallback;
-            _route.Clear();
-            _route.AddRange(_fallbackRoute);
-        }
-
+        bool preferred = chosen is not null;
+        chosen ??= fallback;
         if (chosen is null)
         {
             string reason = lairs == 0 ? "no_lair"
-                : _candidates.Count == 0 ? "lair_full"
+                : withSlot == 0 ? "lair_full"
                 : "lair_unreachable";
             context.Emit(systemName, "lair_attempt_failed",
                 $"creature={creature.Id} type={definition.Name} " +
                 $"player={creature.OwnerPlayerId} at=({creature.Tile.X},{creature.Tile.Y}) " +
-                $"reason={reason} lairs={lairs} with_slot={_candidates.Count} reachable={reachable}");
+                $"reason={reason} lairs={lairs} with_slot={withSlot} reachable={reachable}");
             RoomNeedRules.NoLairFor(context, creature, definition);
             return false;
         }
@@ -215,8 +165,8 @@ public sealed class LairSeeker
             $"player={creature.OwnerPlayerId} at=({creature.Tile.X},{creature.Tile.Y}) " +
             $"room_centre=({centre.X},{centre.Y}) tiles={chosen.TileCount} " +
             $"free={LairRules.Capacity(chosen) - LairRules.Occupied(world, database, chosen)} " +
-            $"to=({target % world.Width},{target / world.Width}) steps={_route.Count} " +
-            $"{(preferred ? "preferred" : "fallback")} candidates={_candidates.Count}");
+            $"to=({target % world.Width},{target / world.Width}) steps={creature.Body.PathTotalCount} " +
+            $"{(preferred ? "preferred" : "fallback")} candidates={withSlot}");
         return accepted;
     }
 }

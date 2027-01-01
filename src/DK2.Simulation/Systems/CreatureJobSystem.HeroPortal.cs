@@ -53,7 +53,7 @@ public sealed partial class CreatureJobSystem
                 }
                 return;
             case PortalRules.HeroPortalLairState:
-                if (!_seeker.TryGoForALair(context, SystemName, creature, definition))
+                if (!LairSeeker.TryGoForALair(context, SystemName, creature, definition))
                 {
                     StateShadow.ToIdle(context, SystemName, creature);
                 }

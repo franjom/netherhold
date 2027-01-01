@@ -89,7 +89,7 @@ public sealed class LairResumeGateTests
         public void Execute(SimulationContext context)
         {
             context.Navigation.Refresh();
-            Succeeded = new LairSeeker(new GridPathfinder()).TryGoForALair(context, Name,
+            Succeeded = LairSeeker.TryGoForALair(context, Name,
                 _creature, context.Database.CreatureById(_creature.CreatureTypeId));
         }
     }

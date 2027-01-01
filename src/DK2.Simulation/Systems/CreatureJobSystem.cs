@@ -26,7 +26,6 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     private const string SystemName = "CreatureJob";
 
     private readonly IPathfinder _pathfinder;
-    private readonly LairSeeker _seeker;
     private readonly CreatureAngerSystem _moodJobs;
     private readonly CreatureNeedsSystem _choosers;
     private readonly List<(JobType Job, int Low, int High)> _ranges = [];
@@ -36,7 +35,6 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     public CreatureJobSystem(IPathfinder pathfinder)
     {
         _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
-        _seeker = new LairSeeker(_pathfinder);
         _moodJobs = new CreatureAngerSystem(_pathfinder);
         _choosers = new CreatureNeedsSystem(jobs: this);
     }
@@ -216,7 +214,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             ThingSoundRules.Request(context, SystemName, SoundSourceId.Of(new CreatureId(creature.Id)), definition.SoundCategory,
                 ThingSoundEvent.JoinedDungeon, atTheHole, viewerOnlyFor: creature.OwnerPlayerId);
             StateShadow.ToIdle(context, SystemName, creature);
-            _seeker.TryGoForALair(context, SystemName, creature, definition);
+            LairSeeker.TryGoForALair(context, SystemName, creature, definition);
             return;
         }
 
@@ -295,26 +293,11 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     private void Choose(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        // State 1 (0x004773D0) requests 89 and returns; 89's body runs on a later turn (ADR-0574).
-        // The non-fleeing Horny role diversion remains outside this chooser's implemented scope.
-        if (creature.Dk2StateId == CreatureStateMachine.Idle
-            && (creature.Fleeing || !((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny)))
+        // State 1 (0x004773D0) asks for the kind's own idle state and returns; that one's body runs on a later turn
+        // (ADR-0574): 89, 5 for a neutral, 238 for a Horned Reaper.
+        if (creature.Dk2StateId == CreatureStateMachine.Idle)
         {
             DispatchIdle(context, creature, definition);
-            return;
-        }
-        // State 1's first arm, before it sends the creature to 89: back to a fight it withdrew from.
-        if (creature.Dk2StateId == CreatureStateMachine.Idle && Combat.FightReturnRules.TryReturn(context, creature))
-        {
-            return;
-        }
-
-        // State 1's neutral arm (0x004775BE-0x004775DA): every neutral creature, fleeing or not,
-        // takes +0x7E = now + 12 and state 5 (ADR-0400).
-        if (creature.Dk2StateId == CreatureStateMachine.Idle && creature.OwnerPlayerId == PlayerIds.Neutral)
-        {
-            creature.StateDeadlineTick = context.Tick.Value + NothingToDoTicks;
-            CreatureStateMachine.TrySetState(context.Hooks, creature, NeutralIdleState, context.Tick.Value);
             return;
         }
 
@@ -342,7 +325,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         // the two systems used to roll a job here first and carry its lair grievance into
         // leaving (Level 3's Goblins, ADR-0328).
         if (!LairRules.HasBed(context.World, context.Database, creature)
-            && _seeker.TryGoForALair(context, SystemName, creature, definition))
+            && LairSeeker.TryGoForALair(context, SystemName, creature, definition))
         {
             return;
         }

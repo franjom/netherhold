@@ -16,17 +16,10 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
 {
     private const string SystemName = "CreatureSleep";
 
-    private readonly IPathfinder _pathfinder;
-    private readonly LairSeeker _seeker;
-    private readonly List<TilePos> _route = [];
     private readonly CreatureNeedsSystem _tiredness;
 
-    public CreatureSleepSystem() : this(new GridPathfinder()) { }
-
-    public CreatureSleepSystem(IPathfinder pathfinder)
+    public CreatureSleepSystem()
     {
-        _pathfinder = pathfinder ?? throw new ArgumentNullException(nameof(pathfinder));
-        _seeker = new LairSeeker(_pathfinder);
         _tiredness = new CreatureNeedsSystem(sleep: this);
     }
 
@@ -76,19 +69,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
                 break;
 
             case CreatureActivity.GoingToSleep:
-                if (creature.Dk2StateId == LairRules.GoingToBedState)
-                {
-                    // 81 as 79 set it: its walk, or idle with no way (0x0046F8EC).
-                    if (!GoToBed(context, creature, definition))
-                    {
-                        StateShadow.ToIdle(context, SystemName, creature);
-                    }
-                }
-                else
-                {
-                    Arriving(context, creature, definition);
-                }
-
+                GoingToSleep(context, creature, definition);
                 break;
 
             case CreatureActivity.SeekingLair:
@@ -118,18 +99,12 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
     {
         if (!LairRules.HasBed(context.World, context.Database, creature))
         {
-            _seeker.TryGoForALair(context, SystemName, creature, definition);
+            LairSeeker.TryGoForALair(context, SystemName, creature, definition);
             return false;
         }
 
-        if (!NeedRules.IsTired(definition, creature) || !GoToBed(context, creature, definition))
-        {
-            return false;
-        }
-
-        // GoToBed has walked 81's part too, so 81's handler is spent for this turn.
-        context.DispatchEndedThisTick.Add(creature);
-        return true;
+        // A need served runs the handler of the state it set in the same turn (0x0047714A, 0x004772AA).
+        return NeedRules.IsTired(definition, creature) && GoToBed(context, creature, definition);
     }
 
     /// <summary>State 79 (<c>0x0046F4F0</c>) selects a bed in the room where the creature was dropped or
@@ -236,13 +211,13 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
                     $"creature={creature.Id} type={definition.Name} " +
                     $"player={creature.OwnerPlayerId} at=({at.X},{at.Y}) " +
                     $"taken=({at.X},{at.Y}) to=({to.X},{to.Y}) " +
-                    $"how={how.ToString().ToLowerInvariant()} steps={_route.Count}");
+                    $"how={how.ToString().ToLowerInvariant()} steps={creature.Body.PathTotalCount}");
                 return;
             }
         }
 
         // This room has nothing for it. Another lair, if there is one.
-        if (_seeker.TrySetOutForALair(context, SystemName, creature, definition))
+        if (LairSeeker.TrySetOutForALair(context, SystemName, creature, definition))
         {
             return;
         }
@@ -251,7 +226,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
     }
 
     /// <summary>The bed goes down on the tile the creature is standing on, at the tile
-    /// centre; what happens next is decided by health alone — it sleeps at once only
+    /// centre; what happens next is decided by health alone — it goes to bed (81) only
     /// if hurt past <c>CreatureSleepsWhenBelowPercentHealth</c>, otherwise the state
     /// ends and it is idle until tiredness brings it back.</summary>
     /// <remarks>State 79 normally releases the old bed before walking to this tile.
@@ -286,7 +261,6 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
         if (CreatureHealthRules.ShouldSleepFromWounds(database, definition, creature))
         {
             StateShadow.Move(context, SystemName, creature, LairRules.GoingToBedState);
-            FallAsleep(context, creature, definition);
             return;
         }
 
@@ -303,32 +277,27 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
 
     // ---- sleeping in a bed it has ------------------------------------------
 
-    /// <summary>The bed route of Job_Sleep (<c>0x0046F440</c>): the room helper with resume 81. Shared
-    /// by the needs routine's tired attempt and the chooser's Sleep job
-    /// (<see cref="CreatureJobSystem"/>), which in DK2 is the same call; both have tested the sleep latch.
-    /// False when there is no bed or no route, where the handler returns 0. With no route to the bed's room the
-    /// keeper hears that the Lair cannot be reached (<c>0x0046F4D9</c>); ours routes to the bed itself, so a bed cut
-    /// off in a Lair that can be reached fails without a word.</summary>
+    /// <summary>Job_Sleep's room walk (<c>0x0046F440</c>): the room helper <c>0x00471A70</c> with resume 81 and options
+    /// 0xE0. Shared by the needs routine's tired attempt and the chooser's Sleep job
+    /// (<see cref="CreatureJobSystem"/>), which in DK2 is the same call; both have tested the sleep latch. In the bed's
+    /// room it only sets 1, then 81; elsewhere it walks in 7 to a random tile of the room (one draw). False without a
+    /// bed, where the handler returns 0, and when the helper fails, which the keeper hears (<c>0x0046F4D9</c>).</summary>
     internal static bool GoToBed(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;
         int index = LairRules.BedTileIndex(world, context.Database, creature);
-        if (index < 0)
+        if (index < 0 || RoomIndex.RoomAt(world, context.Database, index) is not { } lair)
         {
             return false;
         }
 
-        var bed = new TilePos(index % world.Width, index / world.Width);
-
-        if (!context.Navigation.TryRoute(creature, bed, Navigation.MoveOptions.ExactSpot))
+        int here = world.Contains(creature.Tile) ? world.TileIndex(creature.Tile) : -1;
+        bool inside = here >= 0 && lair.Contains(here);
+        if (!inside && (RoomWalkRules.ArrivalTile(context, lair) is not int point
+            || !context.Navigation.TryRoute(creature, world.TilePosition(point), Navigation.MoveOptions.Spot)))
         {
-            if (!InBedsRoom(context, creature) && RoomIndex.RoomAt(world, context.Database, index) is { } lair
-                && !RoomNeedRules.CanReachRoom(context, creature, definition, lair, Navigation.MoveOptions.ExactSpot))
-            {
-                RoomNeedRules.Post(context, creature.OwnerPlayerId, PlayerMessageKind.RoomUnreachable, RoomTypeId.Lair);
-            }
-
+            RoomNeedRules.Post(context, creature.OwnerPlayerId, PlayerMessageKind.RoomUnreachable, RoomTypeId.Lair);
             return false;
         }
 
@@ -337,13 +306,10 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             NeedRules.EndJob(creature);
         }
 
-        // The Sleep job calls the room helper with 81 (0x0046F4B0), from whatever state the
-        // need interrupted; already in the bed's room is 1, 81, and 81's own walk to the bed.
-        if (InBedsRoom(context, creature))
+        if (inside)
         {
             StateShadow.Move(context, SystemName, creature, CreatureStateMachine.Idle);
             StateShadow.Move(context, SystemName, creature, LairRules.GoingToBedState);
-            WalkToTheBed(context, creature);
         }
         else
         {
@@ -351,55 +317,101 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
                 creature, StateShadow.TravelToRoom, LairRules.GoingToBedState);
         }
 
+        TilePos bed = world.TilePosition(index);
         context.Emit(SystemName, "going_to_sleep",
             $"creature={creature.Id} type={definition.Name} " +
             $"player={creature.OwnerPlayerId} to=({bed.X},{bed.Y}) " +
-            $"steps={creature.Body.PathTotalCount} health={creature.Health}/{definition.Hp}");
+            $"steps={(inside ? 0 : creature.Body.PathTotalCount)} health={creature.Health}/{definition.Hp}");
         return true;
     }
 
-    /// <summary>Falls asleep once it is standing on its own bed.</summary>
-    private static void Arriving(
-        SimulationContext context, CreatureState creature, CreatureDef definition)
+    /// <summary>One handler a turn on the way to bed: the two walks' arrivals, 81 and 82.</summary>
+    private static void GoingToSleep(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        WorldState world = context.World;
-        TilePos at = creature.Tile;
-        int here = (at.Y * world.Width) + at.X;
-
-        // Our one walk is DK2's two: state 7 to the room, then 81 walks to the bed in 6.
-        // The hand-over happens on the first tile of the bed's room.
-        if (creature.Dk2StateId == StateShadow.TravelToRoom && InBedsRoom(context, creature))
+        if (StateShadow.IsTravelling(creature))
         {
-            StateShadow.Arrive(context, SystemName, creature);
-            WalkToTheBed(context, creature);
-        }
-
-        if (here != LairRules.BedTileIndex(world, context.Database, creature))
-        {
-            // Still walking. If the path has run out without arriving — the
-            // route was blocked mid-walk — fall back to standing up, so a
-            // creature cannot be stuck in GoingToSleep forever.
-            if (creature.HasRoute)
+            if (Steering.FollowPathRules.Progress(creature.Body) != Steering.Fixed16.One)
             {
                 return;
             }
 
-            Wake(context, creature);
+            creature.StopMoving();
+            // 7 ends in idle when the walk did not end in the room it was sent to (0x00471460).
+            if (creature.Dk2StateId == StateShadow.TravelToRoom && !InBedsRoom(context, creature))
+            {
+                StateShadow.ToIdle(context, SystemName, creature);
+                return;
+            }
+
+            StateShadow.Arrive(context, SystemName, creature);
+        }
+        else if (LairRules.BedOf(context.World, context.Database, creature) is not { } bed)
+        {
+            StateShadow.ToIdle(context, SystemName, creature);
+        }
+        else if (creature.Dk2StateId == LairRules.GoingToBedState)
+        {
+            WalkToTheBed(context, creature, bed);
+        }
+        else
+        {
+            LieDown(context, creature, definition, bed);
+        }
+    }
+
+    /// <summary>State 81 (<c>0x0046F810</c>): a route of its own to the bed's point, in 6 with resume 82 and options
+    /// 0xE8; idle with no way or with the bed in its owner's hand.</summary>
+    private static void WalkToTheBed(SimulationContext context, CreatureState creature, ObjectState bed)
+    {
+        if (BedIsInOwnersHand(context.World, bed))
+        {
+            StateShadow.ToIdle(context, SystemName, creature);
             return;
         }
 
-        FallAsleep(context, creature, definition);
-    }
-
-    /// <summary>State 81 walks to the bed in state 6, resuming in 82 (0x0046F8EC).</summary>
-    private static void WalkToTheBed(SimulationContext context, CreatureState creature)
-    {
-        if (creature.Dk2StateId != LairRules.GoingToBedState)
+        CreatureStateMachine.EndAction(creature);
+        (int x, int y) = BedsideOf(context.World, bed);
+        if (!context.Navigation.TryRouteToStance(creature, x, y, Navigation.MoveOptions.ExactSpot))
         {
+            StateShadow.ToIdle(context, SystemName, creature);
             return;
         }
 
         CreatureStateMachine.BeginTravel(context.Hooks, creature, StateShadow.TravelToPoint, LairRules.LyingDownState);
+    }
+
+    /// <summary>State 82 (<c>0x0046F910</c>): turns toward the bed at the creature's rate, then, within a tile of it, takes its
+    /// heading and, but for the Mistress's, its point, and sleeps in 83; farther off it goes back to 81.</summary>
+    private static void LieDown(
+        SimulationContext context, CreatureState creature, CreatureDef definition, ObjectState bed)
+    {
+        (int x, int y) = PointOf(context.World, bed);
+        if (CasinoStep.TurnTo(context, creature, x, y) != 0)
+        {
+            return;
+        }
+
+        long dx = (long)x - creature.PosX, dy = (long)y - creature.PosY;
+        if ((dx * dx >> 12) + (dy * dy >> 12) >= Fp32.One)
+        {
+            StateShadow.MoveOrViaIdle(context, SystemName, creature, LairRules.GoingToBedState);
+            return;
+        }
+
+        if (bed.ObjectTypeId != LairRules.MistressBedObjectId)
+        {
+            PlaceOnBed(context.World, creature, bed);
+        }
+
+        creature.Heading = bed.Heading;
+        StateShadow.MoveOrViaIdle(context, SystemName, creature, LairRules.SleepingState);
+        creature.SleepTicks = 0;
+
+        TilePos at = creature.Tile;
+        context.Emit(SystemName, "fell_asleep",
+            $"creature={creature.Id} type={definition.Name} " +
+            $"player={creature.OwnerPlayerId} at=({at.X},{at.Y}) " +
+            $"health={creature.Health}/{definition.Hp}");
     }
 
     /// <summary>Whether the creature stands in the room its bed is in, the room helper's
@@ -424,37 +436,6 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
         return room is not null && EatingRules.Contains(room, bed);
     }
 
-    private static void FallAsleep(
-        SimulationContext context, CreatureState creature, CreatureDef definition)
-    {
-        // 81's walk arrives in 82, which lines the creature up and moves to 83 - or to 1
-        // and then 83 if that is refused. A bed placed underfoot walks nowhere, so 81's
-        // walk and its arrival fall in this tick, as eating's bird in reach does.
-        WalkToTheBed(context, creature);
-        StateShadow.Arrive(context, SystemName, creature);
-        if (creature.Dk2StateId == LairRules.LyingDownState)
-        {
-            if (LairRules.BedOf(context.World, context.Database, creature) is { } bed)
-            {
-                creature.Heading = bed.Heading;
-                if (bed.ObjectTypeId != LairRules.MistressBedObjectId)
-                {
-                    PlaceOnBed(context.World, creature, bed);
-                }
-            }
-            StateShadow.MoveOrViaIdle(context, SystemName, creature, LairRules.SleepingState);
-        }
-
-        creature.SleepTicks = 0;
-        creature.StopMoving();
-
-        TilePos at = creature.Tile;
-        context.Emit(SystemName, "fell_asleep",
-            $"creature={creature.Id} type={definition.Name} " +
-            $"player={creature.OwnerPlayerId} at=({at.X},{at.Y}) " +
-            $"health={creature.Health}/{definition.Hp}");
-    }
-
     private static void Sleep(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
@@ -476,9 +457,12 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             IdleActionRules.BeginSleep(context, creature);
         }
 
-        if (creature.SleepTicks == 0 && LairRules.BedOf(context.World, context.Database, creature) is { ObjectTypeId: LairRules.MistressBedObjectId } bed)
+        CreatureAngerRules.Forget(context.World, definition, creature, AngerBucket.Lair);   // 0x0046FB14
+        // The Mistress is moved onto her bed once its clip has begun (phase past 0x19 of 0x1000, which its first
+        // advance crosses), and on every later turn (0x0046FBC7-0x0046FBD3).
+        if (creature.SleepTicks > 0 && sleepingBed.ObjectTypeId == LairRules.MistressBedObjectId)
         {
-            PlaceOnBed(context.World, creature, bed);
+            PlaceOnBed(context.World, creature, sleepingBed);
         }
 
         if (creature.Dk2StateId == LairRules.SleepingState)
@@ -503,13 +487,14 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             $"player={creature.OwnerPlayerId} slept={creature.SleepTicks} " +
             $"health={creature.Health}/{definition.Hp}");
 
-        if (LairRules.BedOf(context.World, context.Database, creature) is { ObjectTypeId: LairRules.MistressBedObjectId })
+        if (sleepingBed.ObjectTypeId == LairRules.MistressBedObjectId)
         {
             StateShadow.Move(context, SystemName, creature, LairRules.MistressBedExitState);
         }
         else
         {
             CreatureStateMachine.EndAction(creature);
+            StandBesideBed(context.World, creature, sleepingBed);   // 0x0046FD59-0x0046FDD9
             Wake(context, creature);
         }
     }
@@ -582,23 +567,40 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
         }
 
         CreatureStateMachine.EndAction(creature);
-        PlaceOnBed(context.World, creature, bed);
-        creature.PosZ = bed.PosZ;
+        StandBesideBed(context.World, creature, bed);   // 0x0046FFF2-0x00470051
         creature.LastBedExitTick = context.Tick;
-        // The native offset is in12.12 units; ours uses16.16 positions.
-        int angle = (-410 * bed.Heading) & 0x7FF;
-        creature.PosX += (TrapRules.Sine(angle) >> 16) << 4;
-        creature.PosY += (TrapRules.Cosine(angle) >> 16) << 4;
         creature.SleepTicks = 0;
         StateShadow.Move(context, SystemName, creature, ImpStates.Wandering);
     }
 
+    /// <summary>The bed's own point, height included.</summary>
     private static void PlaceOnBed(WorldState world, CreatureState creature, ObjectState bed)
     {
+        (creature.PosX, creature.PosY) = PointOf(world, bed);
+        creature.PosZ = bed.PosZ;
+    }
+
+    /// <summary>Where a creature gets up: <see cref="BedsideOf"/>, at the bed's height.</summary>
+    private static void StandBesideBed(WorldState world, CreatureState creature, ObjectState bed)
+    {
+        (creature.PosX, creature.PosY) = BedsideOf(world, bed);
+        creature.PosZ = bed.PosZ;
+    }
+
+    private static (int X, int Y) PointOf(WorldState world, ObjectState bed)
+    {
         TilePos at = world.TilePosition(bed.TileIndex);
-        bool explicitPosition = bed.PosX != 0 || bed.PosY != 0;
-        creature.PosX = explicitPosition ? bed.PosX : CreatureState.CentreOf(at.X);
-        creature.PosY = explicitPosition ? bed.PosY : CreatureState.CentreOf(at.Y);
+        return bed.PosX != 0 || bed.PosY != 0
+            ? (bed.PosX, bed.PosY) : (CreatureState.CentreOf(at.X), CreatureState.CentreOf(at.Y));
+    }
+
+    /// <summary>The stand-off beside a bed, which DK2's shift leaves at -1, 0 or 1 of 4096 an axis: -410 multiplies the
+    /// angle, not the sine (<c>0x0046F8AC</c>-<c>0x0046F8C7</c>; DK2-130, built as it is).</summary>
+    private static (int X, int Y) BedsideOf(WorldState world, ObjectState bed)
+    {
+        (int x, int y) = PointOf(world, bed);
+        int angle = (-410 * bed.Heading) & 0x7FF;
+        return (x + (TrapRules.Sine(angle) >> 16), y + (TrapRules.Cosine(angle) >> 16));
     }
 
     /// <summary>83's own exit for an ordinary bed returns failure, which is idle.</summary>

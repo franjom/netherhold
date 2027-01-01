@@ -278,14 +278,15 @@ public static class CombatRules
     /// freeze timer runs, and one walking to its withdraw
     /// destination unless forced, and under its keeper's Call to Arms one farther than
     /// <c>CallToArmsFightDistanceTiles</c> from the flag unless forced (Q361), and a chicken
-    /// (<c>ChickenTimer</c> <c>+0x44B</c> running). Not modelled: hypnosis, the threat-response state
-    /// and Horny's non-arrival scratch guard.</summary>
+    /// (<c>ChickenTimer</c> <c>+0x44B</c> running). A Horned Reaper is refused, forced or not, while its state word
+    /// <c>+0x2F5</c> holds anything (<c>0x0045A887</c>). Not modelled: hypnosis and the threat-response state.</summary>
     public static bool MayLookForAFight(WorldState world, GameDatabase database, CreatureState creature, bool force)
     {
         return !PrisonRules.IsPrisonInmate(creature)
         && (creature.TortureVoluntary || !OnTortureDevice(creature))
         && (!((database.CreatureById(creature.CreatureTypeId).Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny)
-            || ((force || creature.ReaperCanAcquireFight) && creature.Activity != CreatureActivity.ReaperArriving))
+            || ((force || creature.ReaperCanAcquireFight) && creature.Activity != CreatureActivity.ReaperArriving
+                && creature.StateWord == 0))
         && (force || CallToArmsRules.WithinFightDistance(world, database, creature))
         && creature.Activity != CreatureActivity.Sleeping
         && ((creature.Activity != CreatureActivity.Leaving && !creature.LeavingDungeon) || force)   // 0x0045A77B

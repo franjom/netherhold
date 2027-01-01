@@ -65,7 +65,7 @@ public sealed partial class CreatureJobSystem
             return false;
         }
 
-        if (_seeker.TryGoForALair(context, SystemName, creature, definition))
+        if (LairSeeker.TryGoForALair(context, SystemName, creature, definition))
         {
             // The unhappy lair arm also writes the angry timestamp in the original.
             creature.LastAngryChoiceTick = stamp;
