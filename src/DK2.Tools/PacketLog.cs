@@ -405,11 +405,11 @@ public sealed class PacketLog
                 // Nothing to replay: 32 and 44 share a handler that only returns 1 (0x005172B0), and 100 writes the
                 // quick save (0x00513850). 45 steps the game speed (0x005127B0) and 46 sets it (0x00512800), which
                 // turn logic reads (the Casino's timer 0x004D62A2, the Lair finder 0x004E070A); ours is fixed at 4,
-                // so only a change that leaves it there is skipped. 46 stores nothing outside 4 to 15.
+                // so only a change that leaves it there is skipped. Neither stores a speed outside 4 to 15.
                 case 32:
                 case 44:
                 case 100:
-                case 45 when a.First == 0:
+                case 45 when unchecked(SimulationTiming.TicksPerSecond + a.First) is <= SimulationTiming.TicksPerSecond or > 15:
                 case 46 when a.First is <= SimulationTiming.TicksPerSecond or > 15:
                     break;
                 // Not replayed. 75 reveals the map on the issuing machine only, and 92 is the
@@ -440,7 +440,7 @@ public sealed class PacketLog
     }
 
     /// <summary>Why a replay stops at an action DK2 handles (docs/research/game-actions.md section 4.1), or
-    /// null for an id without a handler or one <see cref="At"/> takes.</summary>
+    /// null for an id without a handler or one <see cref="At"/> always takes. 45 and 46 stop only when they change the speed.</summary>
     public static string? WhyNotDecoded(uint action)
     {
         return action switch

@@ -168,7 +168,8 @@ from the entity map as `RoomTile`, a packed tile.
 
 - **Skipped:** 32, 36 and 44 (no-op), 75 (§3.1), 92 (window focus), 100 (quick save), and 134, which
   does change state but only after the level's result.
-- **45 and 46, game speed:** skipped when they leave the speed at 4, else they stop. DK2's turns read the speed
+- **45 and 46, game speed:** skipped when they leave the speed at 4, else they stop. Neither stores a speed
+  outside 4 to 15, so 45 stops at a step of 1 to 11 and 46 at a speed of 5 to 15. DK2's turns read the speed
   (the Casino's timer `0x004D62A2`, the Lair finder `0x004E070A`); ours is fixed at 4.
 - **54 in part:** an unflagged cast of Create Imp or of a spell `ExecutesAtPlace` names. A flagged cast stops, because
   `CastAtPlace` refuses one.

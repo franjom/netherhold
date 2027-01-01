@@ -552,12 +552,16 @@ public sealed class PacketLogTests
     }
 
     /// <summary>The no-op handler (32, 44), the quick save (100), and a game speed action that leaves the speed at 4:
-    /// 45 adds its dword, 46 stores one from 4 to 15 and ignores the rest.</summary>
+    /// 45 adds its dword, 46 sets it, and neither stores a speed outside 4 to 15.</summary>
     [Theory]
     [InlineData(32u, 5u)]
     [InlineData(44u, 5u)]
     [InlineData(100u, 5u)]
     [InlineData(45u, 0u)]
+    [InlineData(45u, 12u)]
+    [InlineData(45u, 0xFFFFFFFFu)]
+    [InlineData(45u, 0xFFFFFFFCu)]
+    [InlineData(45u, 0xFFFFFFFBu)]
     [InlineData(46u, 3u)]
     [InlineData(46u, 4u)]
     [InlineData(46u, 16u)]
@@ -569,7 +573,7 @@ public sealed class PacketLogTests
     /// <summary>DK2's turns read the game speed (0x004D62A2, 0x004E070A) and ours is fixed, so a change stops.</summary>
     [Theory]
     [InlineData(45u, 1u)]
-    [InlineData(45u, 0xFFFFFFFFu)]
+    [InlineData(45u, 11u)]
     [InlineData(46u, 5u)]
     [InlineData(46u, 15u)]
     public void AGameSpeedChangeStops(uint kind, uint first)
