@@ -245,13 +245,14 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
             }
         }
 
-        // After the poison's damage (0x0048E35F, 0x0048E43F).
+        PossessionAbilityRules.UpdateFear(context, creature);   // 0x0048E364
+
+        // After the poison's damage and the fear (0x0048E35F, 0x0048E38C, 0x0048E43F).
         if (creature.ChickenTicks > 0 && --creature.ChickenTicks == 0)
         {
             ChickenRules.TimerEnded(context, creature);
         }
 
-        PossessionAbilityRules.UpdateFear(context, creature);
         StatusEffectRules.UpdateBurning(context, creature, definition);
         // The low-health branch's stamp half, before the handler reads the recharges (0x004896C8).
         LowHealthSpeedRules.DelayRecharge(database, definition, creature, context.Tick.Value);

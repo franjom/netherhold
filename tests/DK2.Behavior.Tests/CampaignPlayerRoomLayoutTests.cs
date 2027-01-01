@@ -48,7 +48,7 @@ public sealed class CampaignPlayerRoomLayoutTests
             return (at.X >= MinX && at.X <= MaxX) || (at.Y >= MinY && at.Y <= MaxY);
         }
     }
-    private sealed record Layout(bool Won, int OutsideFloor, int BedDemand, IReadOnlyList<RoomLayout> Rooms)
+    private sealed record Layout(bool Won, int DugOutside, int BedDemand, IReadOnlyList<RoomLayout> Rooms)
     {
         public string Diagnostic { get; init; } = "";
         public RoomLayout? Heart { get; init; }
@@ -110,12 +110,12 @@ public sealed class CampaignPlayerRoomLayoutTests
     }
 
     [InstallFact]
-    public void Level1WinsWithWalledRoomsOnItsAuthoredHintsAndAtMostEightyOutsideFloorTiles()
+    public void Level1WinsWithWalledRoomsOnItsAuthoredHintsAndAtMostThirtyTilesDugOutsideThem()
     {
         Layout layout = Level1.Value;
         _output.WriteLine(layout.Diagnostic);
         Assert.True(layout.Won);
-        Assert.InRange(layout.OutsideFloor, 0, 80);
+        Assert.InRange(layout.DugOutside, 0, 30);
         Assert.All(layout.Rooms, room => Assert.True(room.Walled, $"{room.Room} at {room.MinX},{room.MinY} has an open wall ring at {string.Join(' ', room.Openings)}"));
         RoomLayout lair = Assert.Single(layout.Rooms, room => room.Room == RoomTypeId.Lair);
         Assert.Equal((8, 26, 10, 30), (lair.MinX, lair.MinY, lair.MaxX, lair.MaxY));
@@ -126,7 +126,7 @@ public sealed class CampaignPlayerRoomLayoutTests
     }
 
     [InstallFact]
-    public void Level2WinsWithWalledRoomsOneLairAndAtMostOneHundredSeventyOutsideFloorTiles()
+    public void Level2WinsWithWalledRoomsOneLairAndAtMostNinetyTilesDugOutsideThem()
     {
         Layout layout = Level2.Value;
         _output.WriteLine(layout.Diagnostic);
@@ -135,10 +135,9 @@ public sealed class CampaignPlayerRoomLayoutTests
         _output.WriteLine($"Rooms outside the Heart block: {string.Join(", ", detached.Select(room => room.Room))}");
         RoomLayout[] unreachable = [.. layout.Rooms.Where(room => !room.ConnectedToHeart)];
         _output.WriteLine($"Rooms without an owned walkable path from the Heart: {string.Join(", ", unreachable.Select(room => room.Room))}");
-        // The number hangs on one gold tunnel: where it breaks into the open ground to the north, Imps claim some 50 tiles
-        // more. This is seed 1: 113 until two creatures dropped at tick 3193 stood 54 turns and not 50 (Q1550), 163 since,
-        // with the same rooms. Seeds 2 and 3, which no test runs, went from 63 to 73 and from 148 to 108.
-        Assert.InRange(layout.OutsideFloor, 0, 170);
+        // Dug by the player, not the open ground Imps claim once a tunnel breaks into it: that part went from 38 to 82 here
+        // when two dropped creatures stood 4 turns longer (Q1550), the dug part from 75 to 81.
+        Assert.InRange(layout.DugOutside, 0, 90);
         Assert.Empty(detached);
         Assert.Empty(unreachable);
         Assert.All(layout.Rooms, room => Assert.True(room.Walled, $"{room.Room} at {room.MinX},{room.MinY} has an open wall ring at {string.Join(' ', room.Openings)}"));
@@ -154,6 +153,7 @@ public sealed class CampaignPlayerRoomLayoutTests
         Scenario scenario = ScenarioCorpus.Load(scenarioFile);
         Layout? layout = null;
         Layout? latest = null;
+        HashSet<int>? rock = null;   // what was solid after the first tick, before any tile could be dug out
         int bedDemand = 0;
         int? placed = null;
         int freeBeds = new DK2.AI.Players.PlayerStrategy().FreeBeds;
@@ -245,10 +245,11 @@ public sealed class CampaignPlayerRoomLayoutTests
                     else if (before && !solid) { ringChanges.Add($"opened tick {tick}: {at}, terrain {tile.TerrainId}, owner {tile.OwnerPlayerId}"); }
                     ringState[at] = solid;
                 }
-                if (tick % 1000 == 0) { latest = ReadLayout(simulation, bedDemand) with { Won = false }; }
+                rock ??= SolidTiles(simulation);
+                if (tick % 1000 == 0) { latest = ReadLayout(simulation, bedDemand, rock) with { Won = false }; }
                 if (layout is null && simulation.World.Player(Keeper).Status == PlayerStatus.Won)
                 {
-                    layout = ReadLayout(simulation, bedDemand);
+                    layout = ReadLayout(simulation, bedDemand, rock);
                 }
             },
         });
@@ -282,7 +283,15 @@ public sealed class CampaignPlayerRoomLayoutTests
             + siteEvents + "\n" + string.Join('\n', hints.Select(pair => $"hint {pair.Key}: {pair.Value}")) + "\n" + thoughts };
     }
 
-    private static Layout ReadLayout(GameSimulation simulation, int bedDemand)
+    private static HashSet<int> SolidTiles(GameSimulation simulation)
+    {
+        WorldState world = simulation.World;
+        return [.. Enumerable.Range(0, world.Width * world.Height).Where(index =>
+            (simulation.Database.TerrainById(world.TileAtIndex(index).TerrainId).Flags & TerrainFlags.Solid) != 0)];
+    }
+
+    /// <summary><paramref name="rock"/> keeps open ground of the map that Imps only claimed out of the dug count.</summary>
+    private static Layout ReadLayout(GameSimulation simulation, int bedDemand, HashSet<int> rock)
     {
         WorldState world = simulation.World;
         var rooms = new List<RoomLayout>();
@@ -331,18 +340,22 @@ public sealed class CampaignPlayerRoomLayoutTests
                             select new TilePos(x, y)],
             });
         }
-        int outside = 0;
+        int dug = 0;
+        int claimed = 0;
         for (int index = 0; index < world.Width * world.Height; index++)
         {
             if (!roomTiles.Contains(index) && world.TileAtIndex(index).OwnerPlayerId == Keeper.Value
-                && (simulation.Database.TerrainById(world.TileAtIndex(index).TerrainId).Flags & TerrainFlags.Solid) == 0) { outside++; }
+                && (simulation.Database.TerrainById(world.TileAtIndex(index).TerrainId).Flags & TerrainFlags.Solid) == 0)
+            {
+                _ = rock.Contains(index) ? dug++ : claimed++;
+            }
         }
         int people = world.Creatures.Count(creature => creature.OwnerPlayerId == Keeper.Value && creature.Health > 0
             && (simulation.Database.CreatureById(creature.CreatureTypeId).Flags & CreatureFlags.IsWorker) == 0);
-        return new Layout(true, outside, bedDemand, rooms)
+        return new Layout(true, dug, bedDemand, rooms)
         {
             Heart = heart,
-            Diagnostic = $"owned rooms: {string.Join(';', observed)}; outside floor {outside}; last Playing bed demand {bedDemand}; first Won non-workers {people}",
+            Diagnostic = $"owned rooms: {string.Join(';', observed)}; dug outside {dug}, open ground claimed {claimed}; last Playing bed demand {bedDemand}; first Won non-workers {people}",
         };
     }
 

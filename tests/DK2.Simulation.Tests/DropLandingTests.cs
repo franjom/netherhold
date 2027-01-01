@@ -113,6 +113,27 @@ public class DropLandingTests
         }
     }
 
+    /// <summary>An action that ends on turn 50 is the last (<c>0x00481D0D</c>, JBE); one that ends a turn earlier is
+    /// followed by another.</summary>
+    [Theory]
+    [InlineData(DropLandingRules.StandTicks - 1, true)]
+    [InlineData(DropLandingRules.StandTicks, false)]
+    public void NoFurtherActionBeginsInTheStandOnItsFiftiethTurn(int ends, bool another)
+    {
+        GameDatabase db = Dk2TerrainFixture.DatabaseWithIdleClip();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        CreatureState creature = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        StatePlacement.Place(creature, DropLandingRules.StandingState);
+        creature.StateDeadlineTick = 0;
+        creature.ActionUntilTick = ends;
+        var sim = new GameSimulation(db, world, 7, [new CreatureStatusSystem()]);
+
+        sim.Run(ends);   // turns 0 to ends - 1
+        Assert.Equal((DropLandingRules.StandingState, (long)ends), (creature.Dk2StateId, creature.ActionUntilTick));
+        sim.Tick();
+        Assert.Equal(another ? DropLandingRules.StandingState : CreatureStateMachine.Idle, creature.Dk2StateId);
+    }
+
     /// <summary>250's handler first runs on the turn after the state was set, as every handler does.</summary>
     [Fact]
     public void TheTurnThatSets250DoesNotRunItsHandler()
