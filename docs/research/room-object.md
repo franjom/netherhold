@@ -63,6 +63,13 @@ it holds, never its unit, writer or rule.
     Hatchery's `ChickensGenerated`, starts again from its constructor.
   - A merge (`Room_Absorb` `0x004ECB70`) writes no overlay field. The surviving
     room keeps its own overlay and the absorbed room's is dropped with it.
+- **Ids** (`+0x04`, binary, 2027-01-01). STRONGLY INFERRED:
+  - The manager holds 672 rooms, whose ids are 456 to 1127. The reset (`0x004EC360`) pushes them on the free
+    list in that order, so a level's first room is 1127, and a freed id (`0x004ECD00`) is the next one given.
+  - A join's absorbed room frees its id (`0x004ECCE2`). A sale frees the old room first (`0x004ED9FA`), so its
+    first piece takes the same id again.
+  - Only a saved game's load asks for a given id (`0x00452CDE`).
+  - Ours is the same pool, `RoomTagPool` (ADR-0855). Level 11A's Hearts get the captured ids (`combat-alarm.md` §7).
 
 ## Dumper fields
 

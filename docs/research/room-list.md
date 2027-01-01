@@ -122,8 +122,8 @@ capture plus its follow-up merge, initial merging, defeat and save/hash state.
 The original three ordering regressions failed before implementation.
 The native transfer itself preserves separate adjacent room records; conversion's
 caller immediately merges eligible neighbours (`004C5BE0`/`004EC900`).
-Our connected-component room model still cannot retain distinct adjacent rooms
-when a transfer has no such merge, including defeat. Other room-list consumers
+Since version 690 ours keeps such rooms apart too, by the id on their tiles
+(`TileState.RoomTag`, ADR-0855). Other room-list consumers
 are not migrated by this change. The completed hash305 comparison (`F:\DK2Evidence\studies\packet-replay-hash305--2026-10-25--001\payload\README.md`)
 records campaign outcomes; its hash303 baseline also predates hash304.
 

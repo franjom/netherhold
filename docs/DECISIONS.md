@@ -9420,7 +9420,7 @@ unchanged; Level 2 2/20 and 2/20 (seeds 3 and 13 before, 10 and 13 after); Level
 build the same Prisons at the same ticks, later rooms shift.
 
 ## ADR-0407 — A Dungeon Heart sends its owner's creatures to an intruder
-**Date:** 2026-10-09 · **Status:** accepted · Research: `combat-alarm.md` §7; Q563, Q574
+**Date:** 2026-10-09 · **Status:** accepted · amended by ADR-0855: each Heart uses its own room id · Research: `combat-alarm.md` §7; Q563, Q574
 
 **Context.** In DK2's Level 11A seeds whose wall at (64,38) falls before 100, Drako buys two or
 three imps and then spends 5,000 mana every 70 ticks or so; ours bought five and seldom cast.
@@ -11076,7 +11076,7 @@ remain unchanged; far clipping continues to follow actual zoom.
 The owner finds the camera too close on modern monitors. The code had used 1.3, Unity's saved value, not 1.2.
 
 ## ADR-0479 — Room ticks between the creatures and the players
-**Date:** 2026-10-14 · **Status:** accepted · Research: binary-census.md §2, §9
+**Date:** 2026-10-14 · **Status:** accepted · amended by ADR-0855: the phase is the room's id · Research: binary-census.md §2, §9
 
 **Context.** `World_UpdateTurn` runs the thing pass, then `0x004EC450`, which runs every
 room's `Room_Tick` (the type's handler at slot `+0x15`, then the health step), then the
@@ -15621,7 +15621,7 @@ unobservable, since the Stone Knight is never a keeper's. Figures that four divi
 
 ## ADR-0668: a captured Treasury re-banks its gold for the captor
 
-**Date:** 2026-11-05. **Status:** accepted. Answers Q746; hash/save 412. · **Systems:** rooms, imps-tile-work
+**Date:** 2026-11-05. **Status:** accepted; amended by ADR-0855: the gold is banked along the captured room's own tiles. Answers Q746; hash/save 412. · **Systems:** rooms, imps-tile-work
 
 **Context.** `Room_TransferOwnership` (`0x004E5650`) re-owns only the room's auto-placed objects (list
 `+0x0E`, `0x004E62D0`); stored objects (`+0x0C`) are not walked there. Then it calls the type's slot
@@ -15646,7 +15646,7 @@ with the captor's; DK2's captured room keeps its own chain. It shows only on ove
 
 ## ADR-0669: a Treasury banks the floor gold on its tiles whenever its tiles change
 
-**Date:** 2026-11-05. **Status:** accepted. Answers Q753; hash/save 413. · **Systems:** rooms, imps-tile-work
+**Date:** 2026-11-05. **Status:** accepted; amended by ADR-0855: a conversion's merge banks the merged room again. Answers Q753; hash/save 413. · **Systems:** rooms, imps-tile-work
 
 **Context.** `0x004F3B60`, the walk that banks every floor gold pile on a room's tiles (ADR-0668), is
 also the Treasury record's slot `+0x09` (`0x006A1ED1`), which `Room_OnTilesChanged` `0x004E4480` runs
@@ -20169,3 +20169,23 @@ about two turns. Read in the binary twice, not seen in a running DK2; filed as a
 
 **Consequences.** A declared difference, in `LairRules.DestroyBed`, tested by
 `LostBedTests.ACreatureLyingUnconsciousLosesTheBedAndLiesOn`. The other ways back into the fall stay open (Q1450).
+
+## ADR-0855 - a room has DK2's id, kept on its tiles
+**Date:** 2027-01-01 · **Status:** accepted · **Hash version:** 690 · Q1974, Q1342, Q1343, Q1344, Q1346, Q1383, Q1866, Q713 · **Systems:** rooms, simulation-core
+
+**Context.** Ours worked rooms out from the map: touching tiles of one room terrain and owner were one room. DK2 keeps a record
+for each room, with an id. The id staggers the Heart's call for defenders (`0x004D96DC`) and the anger of mixed company
+(`0x004E8C76`), and two touching rooms of one keeper stay two until something merges them.
+
+**Decision.** `TileState.RoomTag` holds the id of the tile's room, and `WorldState.RoomTags` the free ids in DK2's order, the last
+freed given first (`0x004EC490`, `0x004ECD00`). Both are saved and hashed. `RoomIndex` still finds rooms by a sweep, which now also
+stops at another id. Only `SlabChain` gives, moves and frees ids: on a tile add, a sale and an Imp's conversion (`0x004EC900`).
+`RoomLists.Initialize` replays the level load's inserts, so a level's rooms get DK2's ids and tile order. This amends ADR-0407,
+ADR-0479, ADR-0668 and ADR-0669.
+
+**Consequences.** A room taken by an attack, a trigger or a fallen Heart stays apart from its new owner's own beside it, with its own
+health. A world made by hand must call `RoomLists.Initialize` before its rooms are used. What a room's record holds besides the id
+still lies on its tiles.
+
+**Open.** A merged Graveyard's crypts (Q1343); the order in which the manager ticks rooms (Q733); how a saved game with two touching
+rooms should load (Q2620, suspected defect DK2-271): ours loads both whole.

@@ -150,9 +150,9 @@ it has laid (`computer-keeper-messages.md` §2).
 
 Ours keeps the count on the room's lowest tile (ADR-0335). Growth and construction
 merges carry the surviving room's count to the new lowest tile; see
-[004ECB70](functions/004ECB70.md). Removal and sale still retain surviving tile
-values instead of resetting every piece; Q1346 remains open
-([004ED440](functions/004ED440.md)).
+[004ECB70](functions/004ECB70.md). After a sale
+every piece starts at 0 (Q1346, version 690,
+[004ED440](functions/004ED440.md)).
 
 A room has two object lists. Coops are pushed onto `AutoPlacedObjectList`
 (`+0x0E`, `0x004E6220`), which the coop path above walks. The finder tests the

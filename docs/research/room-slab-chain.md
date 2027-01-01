@@ -192,7 +192,7 @@ also move when a later tile makes an earlier one interior.
 - for room terrain, the callback calls `buildRoom`.
 
 A pre-placed room's chain is therefore its tiles in **row-major insert order**, with §3's merges
-(a rectangle has none). Its Prison door is at the **west** end of the top interior row.
+(a rectangle has none; 48 of the 1,038 shipped rooms end in another order, Q1342). Its Prison door is at the **west** end of the top interior row.
 
 **A stream load**, `0x0044F4C0`:
 - it reads the width and height;
@@ -203,7 +203,8 @@ A pre-placed room's chain is therefore its tiles in **row-major insert order**, 
 **It is the save-game load — CONFIRMED (owner, 2026-09-26).** A Prison dragged so its door was
 in the east column was saved and reloaded, and its door moved to the west column. Every room's
 chain comes back row-major. Rooms keep their saved ids, and the forced join makes no merge, so
-each room's chain is its tiles in row-major order.
+each room's chain is its tiles in row-major order. Two touching rooms of one type and owner are the exception: the later
+one can be left unconstructed or short of tiles (suspected defect DK2-271, [004ED320](functions/004ED320.md), Q2620).
 
 ## 7. What else reads the chain
 
@@ -247,7 +248,10 @@ ADR-0240 records the chain order. §9 says what was built.
 
 - `TileState.SlabOrder` and `WorldState.NextSlabOrder` record each room tile's place in its
   chain. `SlabChain.Order(world, room)` returns the tiles by (`SlabOrder`, tile index).
-  - Tiles with order 0, the map's own, therefore come in row-major order, as §6 loads them.
+  - Tiles with order 0 come in row-major order. `RoomLists.Initialize` replays the level load's inserts and
+    numbers the tiles of a room whose merges leave another order (Q1342, version 690).
+- `TileState.RoomTag` is the room's id (ADR-0855). Touching rooms of one type and owner stay two until a tile add, a
+  sale's remainder or an Imp's conversion (`SlabChain.MergeNeighbours`, `0x004EC900`) joins them.
 - **The §3 insert:** `SlabChain.Added`, on the N, E, S, W table. It:
   1. takes the room of the first neighbour of the same terrain and owner;
   2. appends the new tile;
@@ -281,7 +285,7 @@ The room damage path `0x00497BF0` calls `0x004E5300`; when the room is taken,
 `0x004E5650` relinks the *room* in the new player's list, retags its owner, and
 walks the existing slab links to update tile ownership. It does not relink the
 slabs. Keeper defeat `0x004DAA10` uses that same `0x004E5650` for rooms passed
-to neutral. Ours keeps `SlabOrder` in both cases, as DK2 does.
+to neutral. Ours keeps `SlabOrder` and the room's id in both cases, as DK2 does, and merges nothing.
 
 `0x004ED320` refuses a new disconnected room when the keeper already has 96
 rooms (`0x60 − player+0x10F9`). This is an observable construction limit and

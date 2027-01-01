@@ -70,7 +70,7 @@ Growth and construction merges retain the first joined room's stamp while
 clearing the startup override; removal starts new piece clocks. An actual
 capture merge retains the captured room's stamp, clears the override and moves
 the stamp to the merged room's lowest tile. Standalone capture retains the
-startup interval. `ChickensGenerated` keeps its separate lifetime deviation
+startup interval. `ChickensGenerated` has its own lifetime
 ([hatchery.md section 3](hatchery.md#3-where-an-egg-appears)).
 
 STRONGLY INFERRED limits:
