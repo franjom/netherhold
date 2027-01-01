@@ -1247,6 +1247,28 @@ public class HandTests
         Assert.NotEqual(DropDeliveryRules.CelebratingState, goblin.Dk2StateId);
     }
 
+    /// <summary>211's start ends a running action before it draws its plays (<c>0x00481650</c>-<c>0x0048165C</c>): a
+    /// sulking creature stops sulking and cheers.</summary>
+    [Fact]
+    public void GoldDroppedOntoASulkingCreatureEndsItsSulkAndItCheers()
+    {
+        GameDatabase db = WithCelebrationArt(Db);
+        WorldState world = World(db);
+        Pave(world, 1, 1, 4, 4);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        StatePlacement.Place(goblin, SulkRules.SulkingState);
+        goblin.IdleAction = IdleActionId.Sulk;
+        goblin.ActionUntilTick = 4;
+        ObjectState pile = world.SpawnObject(db, FloorGold.FloorGoldObjectId, PlayerIds.Neutral, Index(world, new TilePos(3, 3)));
+        pile.GoldHeld = 200;
+
+        LiftAndDropOnto(new GameSimulation(db, world, seed: 42, [new HandSystem()]), pile, goblin, goblin.Id);
+
+        Assert.Equal(DropDeliveryRules.CelebratingState, goblin.Dk2StateId);
+        Assert.Equal(IdleActionId.None, goblin.IdleAction);
+        Assert.True(goblin.ActionUntilTick > 4);
+    }
+
     /// <summary>The fixture with a Goblin that has a clip in art slot 8, which 211's action plays.</summary>
     private static GameDatabase WithCelebrationArt(GameDatabase basis)
     {

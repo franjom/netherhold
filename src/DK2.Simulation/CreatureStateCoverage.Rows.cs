@@ -122,7 +122,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(106, typeof(TempleStep), nameof(TempleStep.SummonedState)));
         rows.Add(Built(107, typeof(TempleStep), nameof(TempleStep.ReturningState)));
         rows.Add(Built(108, typeof(JobRules), nameof(JobRules.StateFor)));
-        rows.Add(Unbuilt(109, "read in training.md; not built"));
+        rows.Add(Built(109, typeof(TrainingStep), nameof(TrainingStep.DisturbedState)));
         rows.Add(Built(110, typeof(TrainingRules), nameof(TrainingRules.CapRefusalState)));
         rows.Add(Built(111, typeof(TrainingStep), nameof(TrainingStep.AtMachineState)));
         rows.Add(Built(112, typeof(TrainingStep), nameof(TrainingStep.WorkingState)));
@@ -284,7 +284,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Unbuilt(268, "its handler 0x00458680 waits out an action, then idles; no SetState or walk pushes 0x10C (room-health.md §5); +0xDF stores and room tables unscanned"));
         rows.Add(Built(269, typeof(PartyArrivalRules), nameof(PartyArrivalRules.WaitingState)));
         rows.Add(Built(270, typeof(FinaleRules), nameof(FinaleRules.Celebrate))); // its handler 0x004B4C20 returns 1
-        rows.Add(Unbuilt(271, "Q410, Q412: two calls in its handler are unread (rebellion.md)"));
+        rows.Add(Built(271, typeof(RebellionRules), nameof(RebellionRules.WaitingState)));
         rows.Add(Built(272, typeof(FrontEndPreviewRules), nameof(FrontEndPreviewRules.PreviewState),
             "front-end-only preview, exercised by Presentation.FrontEndCreaturePreviewTests; no gameplay-world entry (004DFD10)"));
         rows.Add(Built(273, typeof(JackInTheBoxRules), nameof(JackInTheBoxRules.SpringState)));

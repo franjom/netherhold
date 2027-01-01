@@ -126,7 +126,7 @@ public sealed class CampaignPlayerRoomLayoutTests
     }
 
     [InstallFact]
-    public void Level2WinsWithWalledRoomsOneLairAndAtMostOneHundredThirtyOutsideFloorTiles()
+    public void Level2WinsWithWalledRoomsOneLairAndAtMostOneHundredSeventyOutsideFloorTiles()
     {
         Layout layout = Level2.Value;
         _output.WriteLine(layout.Diagnostic);
@@ -135,7 +135,9 @@ public sealed class CampaignPlayerRoomLayoutTests
         _output.WriteLine($"Rooms outside the Heart block: {string.Join(", ", detached.Select(room => room.Room))}");
         RoomLayout[] unreachable = [.. layout.Rooms.Where(room => !room.ConnectedToHeart)];
         _output.WriteLine($"Rooms without an owned walkable path from the Heart: {string.Join(", ", unreachable.Select(room => room.Room))}");
-        Assert.InRange(layout.OutsideFloor, 0, 130);
+        // The number hangs on one gold tunnel: where it breaks into the open ground to the north, Imps claim some 50 tiles
+        // more. Seeds 1 to 3 gave 113, 63 and 148 before the longer stand of a dropped creature (Q1550), 163, 73, 108 after.
+        Assert.InRange(layout.OutsideFloor, 0, 170);
         Assert.Empty(detached);
         Assert.Empty(unreachable);
         Assert.All(layout.Rooms, room => Assert.True(room.Walled, $"{room.Room} at {room.MinX},{room.MinY} has an open wall ring at {string.Join(' ', room.Openings)}"));

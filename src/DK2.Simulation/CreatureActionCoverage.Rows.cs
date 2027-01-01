@@ -60,11 +60,11 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(37, typeof(TortureActionRules), "Begin", "states 131, 136", "the sound gate is the Torture Details option, default 1; resource identity and draw invalidation remain adapter limits"));
         rows.Add(NeverBegun(38, $"no begin call passes 38; {Table}"));
         rows.Add(Built(39, typeof(CasinoStep), "AtTheAlcove", "state 146"));
-        rows.Add(Built(40, typeof(ResearchStep), "Watch", "the Library's intruder watch"));
+        rows.Add(Built(40, typeof(ResearchStep), "Watch", "the intruder watch of 59 and 109"));
         rows.Add(Built(41, typeof(PrisonRules), nameof(PrisonRules.FlourishTicks), "state 116"));
         rows.Add(NeverBegun(42, $"no begin call passes 42; {Table}"));
         rows.Add(Built(43, typeof(ImpTaskSystem), "Rest", "states 12, 5, 53, 63, 88, 176, 198, 250; job 16's start",
-            "state 198 (not read), 250 (built, begins none), 88 (unreachable) and job 16; the creature idle holds a guessed length"));
+            "state 198 (not read), 88 (unreachable) and job 16; the creature idle holds a guessed length"));
         rows.Add(Built(44, typeof(ImpTaskSystem), "Rest", "states 12, 5, 108, 139", "state 108"));
         rows.Add(Built(45, typeof(ReaperRules), "BeginChickenEncounter", "state 240"));
         rows.Add(Built(46, typeof(ReaperRules), "BeginAction", "states 231, 237, 242"));

@@ -18,10 +18,12 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/rebellion.md")]
 public static class RebellionRules
 {
-    /// <summary>Ticks a creature with no reachable Portal waits before defecting — DK2
-    /// sets its deadline to the game tick plus <b>30</b>, so 7.5 game seconds. Not a
-    /// multiple of the tick rate, which is why the countdown runs every tick rather than
-    /// with the rest of the anger ladder.</summary>
+    /// <summary>State 271 (<c>0x004750B0</c>): a rebel with no way out stands here, still RebelActive, until no action
+    /// runs and its deadline has passed.</summary>
+    public const int WaitingState = 271;
+
+    /// <summary>The deadline's distance (<c>0x0047527B</c>), 7.5 game seconds. The handler waits while the turn is
+    /// not greater than the deadline (JBE, <c>0x004750D1</c>), so the change is on the 31st turn at the earliest.</summary>
     public const int DefectDelayTicks = 30;
 
     /// <summary>Who a rebel defects to: the hero side, read from the global DK2 keeps the
@@ -35,11 +37,5 @@ public static class RebellionRules
         return !PrisonRules.IsImprisoned(creature)
         && !creature.CombatPitFighter
         && !HandRules.IsHeld(creature);
-    }
-
-    /// <summary>Is this creature waiting out the defection countdown?</summary>
-    public static bool IsDefecting(CreatureState creature)
-    {
-        return creature.RebelCountdownTicks > 0;
     }
 }

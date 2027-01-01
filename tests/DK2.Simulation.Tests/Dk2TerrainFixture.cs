@@ -157,6 +157,27 @@ internal static class Dk2TerrainFixture
         return Database(TileConstruction.Normal, extraCreatures);
     }
 
+    /// <summary><see cref="Database"/> with a clip in every creature's art slot 20, which action 43 plays: one
+    /// without it never stands in state 250 (<c>0x00481D1B</c>).</summary>
+    public static GameDatabase DatabaseWithIdleClip()
+    {
+        GameDatabase basis = Database();
+        return new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
+            basis.Creatures.Values.Select(c =>
+            {
+                var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+                for (int i = 0; i < c.ArtSlots.Count; i++)
+                {
+                    slots[i] = c.ArtSlots[i];
+                }
+
+                slots[20] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 70, FramesPerSecond = 20 };
+                return c with { ArtSlots = slots };
+            }),
+            basis.Variables, basis.KeeperSpells.Values, basis.Objects.Values, basis.Doors.Values, basis.Traps.Values,
+            basis.CreatureSpells.Values, basis.Shots.Values, basis.Effects.Values, basis.EffectElements.Values);
+    }
+
     /// <summary><see cref="Database"/> with the Prison's shipped construction, DoubleQuad, which walls
     /// the cell's floor off from every walk without option bit 2 (prison-gate.md). The plain fixture's
     /// Prison is Normal, so its cell has no wall.</summary>

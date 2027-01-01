@@ -31,9 +31,9 @@ public static class DropLandingRules
     public const int StunnedState = Combat.CombatStates.Stunned;
     public const int GettingUpState = Combat.CombatStates.GettingUp;
 
-    /// <summary>State 250 (<c>0x00481CF0</c>), "guarding": plays action 43 until 50 turns past the
-    /// state word <c>+0x7E</c>, then idle. The word is <c>creature+0x2CC</c>, which the room drop
-    /// stamps with now on its way in, so the stand is 50 turns from getting up.</summary>
+    /// <summary>State 250 (<c>0x00481CF0</c>), "guarding": plays action 43 again and again, and idles when one ends 50
+    /// turns or more past the state word <c>+0x7E</c>. The word is <c>creature+0x2CC</c>, which the room drop
+    /// stamps with now on its way in, so the stand is at least 50 turns from getting up.</summary>
     public const int StandingState = 250;
 
     /// <summary>250's length past <c>+0x7E</c>, in turns (<c>0x32</c>).</summary>
@@ -445,9 +445,12 @@ public static class DropLandingRules
         return refund;
     }
 
-    /// <summary>State 250: true while it stands (<c>now &lt; +0x7E + 50</c>).</summary>
+    /// <summary>State 250's handler: true while its action plays, or another begins (<c>now &lt; +0x7E + 50</c>). A
+    /// creature without art slot 20 begins none and does not stand at all (<c>0x00481D1B</c>).</summary>
     public static bool Stands(SimulationContext context, CreatureState creature)
     {
-        return context.Tick.Value < creature.StateDeadlineTick + StandTicks;
+        return CreatureCurrentAction.IsRunning(creature, context.Tick)
+            || (context.Tick.Value < creature.StateDeadlineTick + StandTicks
+                && IdleActionRules.TryBegin(context, creature, IdleActionId.First));
     }
 }

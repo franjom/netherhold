@@ -27,7 +27,7 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
         }
     }
 
-    /// <summary>The handlers of 218, 255, 256 and 257. They are state handlers, so in the creature's update
+    /// <summary>The handlers of 218, 250, 255, 256 and 257. They are state handlers, so in the creature's update
     /// they follow its fight scan (<c>0x00488930</c>): the turn 255 ends has no scan, and a scan that
     /// engages a creature in 257 comes before its get-up step.</summary>
     public ICreatureUpdateStep Recovery { get; } = new RecoveryStep();
@@ -88,6 +88,17 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
                     DropLandingRules.RunHeartDrop(context, SystemName, creature, definition);
                 }
 
+                return;
+            }
+            // 250, for an Imp as for any other (0x00481CF0 has no worker test).
+            if (creature.Dk2StateId == DropLandingRules.StandingState)
+            {
+                if (context.Tick.Value > creature.StateEnteredTick && !DropLandingRules.Stands(context, creature))
+                {
+                    StateShadow.ToIdle(context, SystemName, creature);
+                }
+
+                context.DispatchEndedThisTick.Add(creature);
                 return;
             }
             if (creature.Activity == CreatureActivity.Stunned && !TremorRules.IsRecovering(creature))

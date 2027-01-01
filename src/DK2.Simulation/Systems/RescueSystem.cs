@@ -68,9 +68,12 @@ public sealed class RescueSystem : ISimulationSystem
                 continue;
             }
 
-            // 0x004E8660's Library arm: anyone not researching disturbs it (ADR-0397).
-            if (RoomIndex.RoomAt(world, database, here) is { } room && room.Definition.TypeId == RoomTypeId.Library
-                && ResearchStep.ResolvedCategory(creature) != CreatureStateCategory.Research)
+            // 0x004E8660's Library and Training Room arms: anyone not at the room's own work disturbs it (ADR-0397, Q438).
+            if (RoomIndex.RoomAt(world, database, here) is { } room
+                && ((room.Definition.TypeId == RoomTypeId.Library
+                        && ResearchStep.ResolvedCategory(creature) != CreatureStateCategory.Research)
+                    || (room.Definition.TypeId == RoomTypeId.TrainingRoom
+                        && ResearchStep.ResolvedCategory(creature) != CreatureStateCategory.Training)))
             {
                 ResearchStep.Disturb(context, SystemName, room, creature);
             }

@@ -168,7 +168,8 @@ public class CreatureStatusEffectTests
     {
         // ADR-0208: 218 until the word runs out, then 1. 255, then 257, whose tail asks the room
         // underfoot (0x004E8DA0(0)): off a room a keeper's creature stands in 250 (ADR-0226).
-        (GameDatabase db, WorldState world) = OpenWorld();
+        GameDatabase db = Dk2TerrainFixture.DatabaseWithIdleClip();
+        WorldState world = OpenWorld(db);
         CreatureState frozen = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 8, 10);
         CreatureState stunned = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 8, 14);
         GameSimulation sim = Sim(db, world);
@@ -192,7 +193,8 @@ public class CreatureStatusEffectTests
     [Fact]
     public void StunImps_Q747Capture_AWorkerGettingUpOffARoomStandsIn250NotIdle()
     {
-        (GameDatabase db, WorldState world) = OpenWorld();
+        GameDatabase db = Dk2TerrainFixture.DatabaseWithIdleClip();
+        WorldState world = OpenWorld(db);
         CreatureState imp = Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Rival, 8, 14);
         ObjectState box = world.SpawnObject(db, Dk2TerrainFixture.StunImpsSpecialObjectId, PlayerIds.Neutral, (2 * world.Width) + 2);
         var sim = new GameSimulation(db, world, 1,

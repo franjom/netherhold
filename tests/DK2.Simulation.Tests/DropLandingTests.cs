@@ -19,12 +19,12 @@ public class DropLandingTests
 
     /// <summary>Off a room: stunned for the definition's <c>StunDuration</c> (Q201: drops flat,
     /// cannot fight, 2–3 s in the shipped data), up in 257 for the Goblin's eleven ticks (every
-    /// Level 1–3 capture), then 250 for fifty turns from getting up, then idle. The state word
+    /// Level 1–3 capture), then 250, playing action 43 until one ends fifty turns or more from getting up (<c>0x00481CF0</c>), then idle. The state word
     /// <c>+0x7E</c> is stamped by the drop (<c>0x004E8DA0</c>), so a stale deadline from long ago
     /// does not shorten the stand (ADR-0345; before it, three of Level 1 seed 13's six Goblins
     /// idled at once).</summary>
     [Fact]
-    public void AnOwnCreatureDroppedOnPlainFloor_IsStunned_GetsUpForElevenTicks_ThenStandsFiftyFromGettingUp_WhateverTheOldDeadline()
+    public void AnOwnCreatureDroppedOnPlainFloor_IsStunned_GetsUpForElevenTicks_ThenStandsFiftyAndToTheEndOfItsAction_WhateverTheOldDeadline()
     {
         (GameDatabase db, WorldState world) = World();
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
@@ -64,13 +64,71 @@ public class DropLandingTests
         Assert.Equal(stood - 1, stamped);
         Assert.Contains(sink.Events, e => e.Kind == "standing" && e.Detail.EndsWith($"until={stamped + DropLandingRules.StandTicks}"));
 
+        var begins = new List<long>();
+        int phase = int.MaxValue;
         while (goblin.Dk2StateId == DropLandingRules.StandingState && sim.World.CurrentTick.Value < stood + 80)
         {
             sim.Tick();
+            if (goblin.IdleAction == IdleActionId.First && goblin.ActionAnimationPhase < phase)
+            {
+                begins.Add(sim.World.CurrentTick.Value - 1);
+            }
+
+            phase = goblin.ActionAnimationPhase;
         }
 
-        Assert.Equal(stamped + DropLandingRules.StandTicks + 1, sim.World.CurrentTick.Value);
-        Assert.NotEqual(DropLandingRules.StandingState, goblin.Dk2StateId);
+        // The first action the turn after 257, then one on the turn each ends, until a turn 50 or more past the word.
+        int length = (int)(begins[1] - begins[0]);
+        Assert.Equal(stamped + 1, begins[0]);
+        Assert.All(begins.Zip(begins.Skip(1)), pair => Assert.Equal(length, pair.Second - pair.First));
+        long end = sim.World.CurrentTick.Value - 1;
+        Assert.Equal(begins[^1] + length, end);
+        Assert.True(begins[^1] < stamped + DropLandingRules.StandTicks && end > stamped + DropLandingRules.StandTicks, $"{stamped}: {string.Join(" ", begins)} end {end}");
+        Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
+    }
+
+    /// <summary>250's handler has no worker test, and a creature that lacks the action's clip idles on the handler's
+    /// first turn (<c>0x00481D1B</c>).</summary>
+    [Theory]
+    [InlineData(Dk2TerrainFixture.ImpCreatureId, true)]
+    [InlineData(GoblinId, true)]
+    [InlineData(GoblinId, false)]
+    public void AnyCreatureStandsIn250_ButOneWithoutTheClipIdlesAtOnce(byte type, bool clip)
+    {
+        GameDatabase db = clip ? Dk2TerrainFixture.DatabaseWithIdleClip() : Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        CreatureState creature = world.SpawnCreature(db, type, Keeper, Floor);
+        StatePlacement.Place(creature, DropLandingRules.StandingState);
+        creature.StateDeadlineTick = 0;
+        var sim = new GameSimulation(db, world, 7, Dk2TerrainFixture.DefaultSystems());
+
+        sim.Run(2);
+        Assert.Equal(clip, creature.Dk2StateId == DropLandingRules.StandingState);
+        if (clip)
+        {
+            sim.Run(DropLandingRules.StandTicks - 3);
+            Assert.Equal(DropLandingRules.StandingState, creature.Dk2StateId);
+            sim.Run(30);
+            Assert.NotEqual(DropLandingRules.StandingState, creature.Dk2StateId);
+        }
+    }
+
+    /// <summary>250's handler first runs on the turn after the state was set, as every handler does.</summary>
+    [Fact]
+    public void TheTurnThatSets250DoesNotRunItsHandler()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        CreatureState creature = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        var sim = new GameSimulation(db, world, 7, [new CreatureStatusSystem()]);
+        sim.Run(3);
+        long now = world.CurrentTick.Value;
+        Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, db), creature, DropLandingRules.StandingState, now));
+
+        sim.Tick();
+        Assert.Equal(DropLandingRules.StandingState, creature.Dk2StateId);
+        sim.Tick();
+        Assert.Equal(CreatureStateMachine.Idle, creature.Dk2StateId);
     }
 
     /// <summary>The get-up length is the Getup animation's frames at its rate in four-tick seconds,
@@ -429,6 +487,7 @@ public class DropLandingTests
     {
         var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
         slots[27] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 69, FramesPerSecond = 30 };
+        slots[20] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 70, FramesPerSecond = 20 };
         slots[39] = new CreatureAnimationTiming { ResourceType = 5 };
         GameDatabase basis = Dk2TerrainFixture.Database();
         var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,

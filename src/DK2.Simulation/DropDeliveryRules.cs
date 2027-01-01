@@ -160,6 +160,7 @@ public static class DropDeliveryRules
 
         if (AnimationTimingRules.ResolvesPresent(definition, CelebrationArtSlot))
         {
+            CreatureStateMachine.EndAction(creature);
             int plays = context.Rng.NextInt(3) + 2;
             creature.ActionUntilTick = now + AnimationTimingRules.CountedHoldTicks(definition, CelebrationArtSlot, plays);
             creature.StopMoving();

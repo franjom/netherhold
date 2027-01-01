@@ -44,14 +44,16 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         CreatureUpdateSystem.RunAlone(context, _charge, this);
     }
 
-    public void BeginTurn(SimulationContext context)
-    {
-        Defections(context);
-    }
-
-    /// <summary>The leaver's states 194 to 196.</summary>
+    /// <summary>The leaver's states 194 to 196, and a rebel's 271.</summary>
     public void Update(SimulationContext context, CreatureState state)
     {
+        if (state.Dk2StateId == RebellionRules.WaitingState)
+        {
+            WaitToDefect(context, state);
+            context.DispatchEndedThisTick.Add(state);
+            return;
+        }
+
         LeavingRules.Turn(context, state, SystemName);
     }
 
@@ -73,19 +75,14 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
     /// way out: <c>0x00475170</c> (rebellion.md §2).</summary>
     /// <remarks>Its three guards refuse silently, and the original returns success either
     /// way it goes — so the chooser never falls through past a rebellion, and a creature
-    /// that gets as far as the countdown has spent its selection. What it does <i>not</i>
-    /// reproduce: <c>RebelLeader</c>, which nothing reads, and creature action 43.
+    /// that gets as far as state 271 has spent its selection. What it does <i>not</i>
+    /// reproduce: <c>RebelLeader</c>, which nothing reads.
     /// <c>RebelActive</c> is set past the guards, as DK2 marks the creature before it looks
     /// for the exit; the door contact reads it.</remarks>
     private bool Rebel(
         SimulationContext context, CreatureDef creature, CreatureState state)
     {
         if (!RebellionRules.CanRebel(state))
-        {
-            return false;
-        }
-
-        if (RebellionRules.IsDefecting(state))
         {
             return false;
         }
@@ -111,8 +108,14 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
             return true;
         }
 
-        CreatureStateMachine.TrySetState(context.Hooks, state, CreatureStateMachine.Idle);
-        state.RebelCountdownTicks = RebellionRules.DefectDelayTicks;
+        // Refused, it starts neither the action nor the deadline, and the job is still taken (0x00475260).
+        if (!CreatureStateMachine.TrySetState(context.Hooks, state, RebellionRules.WaitingState, context.Tick.Value))
+        {
+            return true;
+        }
+
+        IdleActionRules.TryBegin(context, state, IdleActionId.First);   // action 43, one play (0x0047526E)
+        state.RebelDeadlineTick = context.Tick.Value + RebellionRules.DefectDelayTicks;
 
         context.Emit(SystemName, "creature_rebelling",
             $"creature={state.Id} type={creature.Name} " +
@@ -130,13 +133,7 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         }
         if (job == JobType.Rebel)
         {
-            bool accepted = Rebel(context, definition, creature);
-            if (accepted && creature.RebelCountdownTicks > 0)
-            {
-                context.TremorRebellionStartedThisTick.Add(creature);
-            }
-
-            return accepted;
+            return Rebel(context, definition, creature);
         }
         if (job != JobType.Leave)
         {
@@ -173,63 +170,44 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
             && _route.Count > 0;
     }
 
-    /// <summary>The countdown of DK2's state 271, run every tick (rebellion.md §3).</summary>
-    /// <remarks>At zero the creature changes owner to the hero side, is given
-    /// <see cref="JobType.KillPlayer"/> naming the keeper it left, and stops leaving. The
-    /// job is remembered and not performed: job 19 has no handler here, so the defector
+    /// <summary>State 271's handler <c>0x004750B0</c>: it waits while its action runs or the turn is not past the
+    /// deadline. Then the creature changes owner to the hero side, is given <see cref="JobType.KillPlayer"/> naming
+    /// the keeper it left, and stops leaving (rebellion.md §3).</summary>
+    /// <remarks>The job is remembered and not performed: job 19 has no handler here (Q1772), so the defector
     /// then fights as any hero creature does.</remarks>
-    private static void Defections(SimulationContext context)
+    private static void WaitToDefect(SimulationContext context, CreatureState state)
     {
-        for (int i = context.World.Creatures.Count - 1; i >= 0; i--)
+        if (CreatureCurrentAction.IsRunning(state, context.Tick) || context.Tick.Value <= state.RebelDeadlineTick)
         {
-            CreatureState state = context.World.Creatures[i];
-            if (context.TremorRebellionStartedThisTick.Contains(state))
-            {
-                continue;
-            }
-
-            if (state.RebelCountdownTicks <= 0)
-            {
-                continue;
-            }
-
-            if (CreatureDeathRules.IsDown(state))
-            {
-                state.RebelCountdownTicks = 0;
-                continue;
-            }
-
-            if (--state.RebelCountdownTicks > 0)
-            {
-                continue;
-            }
-
-            // DK2 reads the hero id from a global that always names a player. A world
-            // built without the hero side has nobody to defect to, so the creature
-            // stays where it is - angry, and free to roll again.
-            if (!context.World.HasPlayer(RebellionRules.DefectsTo))
-            {
-                context.Emit(SystemName, "creature_defect_blocked",
-                    $"creature={state.Id} player={state.OwnerPlayerId} " +
-                    $"reason=no_player_{RebellionRules.DefectsTo}");
-                continue;
-            }
-
-            byte was = state.OwnerPlayerId;
-            context.World.ChangeCreatureOwner(context.Database, state, RebellionRules.DefectsTo);
-            state.RebelAgainstPlayerId = was;
-            state.CurrentJob = JobType.KillPlayer;
-            CreatureStateMachine.TrySetState(context.Hooks, state, CreatureStateMachine.Idle);
-            state.RebelActive = true; // step 4 marks it again (rebellion.md §3)
-            Combat.CombatRules.RefreshAttackable(state);   // 0x0047511B
-            state.LeavingDungeon = false;   // 0x0047513A
-
-            CreatureDef creature = context.Database.CreatureById(state.CreatureTypeId);
-            context.Emit(SystemName, "creature_defected",
-                $"creature={state.Id} type={creature.Name} " +
-                $"player={was}->{state.OwnerPlayerId} " +
-                $"at=({state.Tile.X},{state.Tile.Y}) job=KillPlayer target={was}");
-            context.World.Messages.Post(context.World, was, PlayerMessageKind.CreatureRebelled, state.Id, 0);   // 0x00475156
+            return;
         }
+
+        // DK2 reads the hero id from a global that always names a player. A world
+        // built without the hero side has nobody to defect to, so the creature
+        // stays where it is - angry, and free to roll again.
+        if (!context.World.HasPlayer(RebellionRules.DefectsTo))
+        {
+            context.Emit(SystemName, "creature_defect_blocked",
+                $"creature={state.Id} player={state.OwnerPlayerId} " +
+                $"reason=no_player_{RebellionRules.DefectsTo}");
+            CreatureStateMachine.TrySetState(context.Hooks, state, CreatureStateMachine.Idle, context.Tick.Value);
+            return;
+        }
+
+        byte was = state.OwnerPlayerId;
+        context.World.ChangeCreatureOwner(context.Database, state, RebellionRules.DefectsTo);
+        state.RebelAgainstPlayerId = was;
+        CreatureStateMachine.TrySetState(context.Hooks, state, CreatureStateMachine.Idle, context.Tick.Value);
+        state.CurrentJob = JobType.KillPlayer;
+        state.RebelActive = true;   // written again; 271's category 7 has no hook that clears it (0x0047510F)
+        Combat.CombatRules.RefreshAttackable(state);   // 0x0047511B
+        state.LeavingDungeon = false;   // 0x0047513A
+
+        CreatureDef creature = context.Database.CreatureById(state.CreatureTypeId);
+        context.Emit(SystemName, "creature_defected",
+            $"creature={state.Id} type={creature.Name} " +
+            $"player={was}->{state.OwnerPlayerId} " +
+            $"at=({state.Tile.X},{state.Tile.Y}) job=KillPlayer target={was}");
+        context.World.Messages.Post(context.World, was, PlayerMessageKind.CreatureRebelled, state.Id, 0);   // 0x00475156
     }
 }

@@ -474,9 +474,9 @@ public static class ResearchStep
 
     // ----------------------------------------------------------------------------- 59
 
-    /// <summary>The disturbed Library, <c>0x004E88A0</c> (library-states.md §6): once a game second,
-    /// each place-holder no worker within three tiles of <paramref name="intruder"/> in 56 goes to 59
-    /// when its Treatment bucket is above a tenth of its unhappy bar; otherwise it is charged
+    /// <summary>The disturbed Library or Training Room, <c>0x004E88A0</c> (library-states.md §6): once a game second,
+    /// each place-holder no worker within three tiles of <paramref name="intruder"/> in 56 (112 in a Training Room)
+    /// goes to 59 (109) when its Treatment bucket is above a tenth of its unhappy bar; otherwise it is charged
     /// <c>AngerNoWork</c>.</summary>
     public static void Disturb(SimulationContext context, string system, RoomInstance room, CreatureState intruder)
     {
@@ -487,6 +487,8 @@ public static class ResearchStep
 
         WorldState world = context.World;
         GameDatabase database = context.Database;
+        bool training = room.Definition.TypeId == RoomTypeId.TrainingRoom;
+        int working = training ? TrainingStep.WorkingState : ReadingLongState;
         foreach (CreatureState c in world.Creatures)
         {
             if (!c.HeldPlace.In(room))
@@ -505,15 +507,15 @@ public static class ResearchStep
                 continue;
             }
 
-            if (c.Dk2StateId != ReadingLongState)
+            if (c.Dk2StateId != working)
             {
                 continue;
             }
 
             if (c.Anger[AngerBucket.Treatment] > CreatureAngerRules.UnhappyAt(definition) * 10 / 100)
             {
-                StateShadow.TryMove(context, system, c, DisturbedState);
-                context.Emit(system, "research_disturbed", $"creature={c.Id} intruder={intruder.Id}");
+                StateShadow.TryMove(context, system, c, training ? TrainingStep.DisturbedState : DisturbedState);
+                context.Emit(system, training ? "training_disturbed" : "research_disturbed", $"creature={c.Id} intruder={intruder.Id}");
             }
             else
             {
@@ -529,9 +531,7 @@ public static class ResearchStep
     {
         WorldState world = context.World;
         GameDatabase database = context.Database;
-        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
-        ChargeNoWork(world, definition, creature);
-        if (Watch(context, world, database, creature, definition, age))
+        if (WatchTheIntruder(context, creature, age))
         {
             return true;
         }
@@ -544,6 +544,14 @@ public static class ResearchStep
         }
 
         return true;
+    }
+
+    /// <summary><c>0x00478F00</c>, first in the handlers of 59 and 109: the charge, then whether the watch goes on.</summary>
+    internal static bool WatchTheIntruder(SimulationContext context, CreatureState creature, long age)
+    {
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
+        ChargeNoWork(context.World, definition, creature);
+        return Watch(context, context.World, context.Database, creature, definition, age);
     }
 
     /// <summary><c>0x00478F00</c> after its charge: whether the watch goes on.</summary>
@@ -565,6 +573,7 @@ public static class ResearchStep
             }
 
             creature.WatchedCreatureId = intruder.Id;
+            CreatureStateMachine.EndActionKeepingArt(creature);   // action 40 takes a running one's place (0x00478FDD)
             creature.ActionUntilTick = now + AnimationTimingRules.CountedHoldTicks(definition, 5, 0);
             return true;
         }

@@ -627,14 +627,14 @@ public class PaydayTests
         Assert.NotEqual(CreatureActivity.SeekingWages, skipping.Activity);
     }
 
-    /// <summary>What <c>0x00476D30</c> refuses the clock: a creature asleep keeps its bed, and a rebel counting down
-    /// (DK2's state 271) is not sent for wages. A creature at a job is taken off it.</summary>
+    /// <summary>What <c>0x00476D30</c> refuses the clock: a creature asleep keeps its bed, and a rebel in state 271
+    /// is not sent for wages. A creature at a job is taken off it.</summary>
     [Theory]
-    [InlineData(LairRules.SleepingState, false, false)]
-    [InlineData(CreatureStateMachine.Idle, true, false)]
-    [InlineData(108, false, true)]
-    [InlineData(CreatureStateMachine.Idle, false, true)]
-    public void ThePaydayClockSetsOffOnlyACreatureWhoseStateAdmitsIt(int state, bool rebel, bool goes)
+    [InlineData(LairRules.SleepingState, false)]
+    [InlineData(RebellionRules.WaitingState, false)]
+    [InlineData(108, true)]
+    [InlineData(CreatureStateMachine.Idle, true)]
+    public void ThePaydayClockSetsOffOnlyACreatureWhoseStateAdmitsIt(int state, bool goes)
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -643,7 +643,6 @@ public class PaydayTests
         goblin.NextPayTryTick = 1000;
         StatePlacement.Place(goblin, state);
         goblin.CurrentJob = state == 108 ? JobType.Train : JobType.None;
-        goblin.RebelCountdownTicks = rebel ? 30 : 0;
         world.Player(Keeper).NextPaydayTick = new GameTick(1);
 
         Simulation(db, world).Run(2);

@@ -51,6 +51,113 @@ public class TrainingCycleTests
         Assert.Empty(world.Shots);
     }
 
+    /// <summary>The Training Room arm of the room contact (<c>0x004E86A3</c>, <c>0x004E8964</c>): an intruder that steps in
+    /// on DK2's second disturbs a trainee in 112 within three tiles. Above a tenth of its unhappy bar in Treatment it goes to
+    /// 109, else it is charged AngerNoWork and trains on.</summary>
+    [Theory]
+    [InlineData(true, 3, 112, true)]
+    [InlineData(false, 3, 112, true)]
+    [InlineData(true, 6, 112, false)]
+    [InlineData(true, 3, 111, false)]
+    public void AnIntruderInTheTrainingRoomDisturbsATraineeAtItsMachine(bool worried, int x, int state, bool reached)
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup(state);
+        for (int y = 1; y <= 5; y++)
+        {
+            RoomRules.Place(db, ref world.Tile(6, y), db.Room(RoomTypeId.TrainingRoom), Keeper);
+        }
+
+        int bar = CreatureAngerRules.UnhappyAt(db.CreatureById(Vampire)) / 10;
+        trainee.Anger.Treatment = worried ? bar + 1 : bar;
+        var sim = new GameSimulation(db, world, 42, [new RescueSystem()]);
+        sim.Run(SimulationTiming.OriginalTicksPerGameSecond - 1);
+        world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(x, 3));
+
+        sim.Tick();
+
+        Assert.Equal(reached && worried ? TrainingStep.DisturbedState : state, trainee.Dk2StateId);
+        Assert.Equal(reached && !worried, trainee.Anger.Work > 0);
+    }
+
+    /// <summary>A creature at its own training (any state of that category) is no intruder (<c>0x004E86B2</c>).</summary>
+    [Theory]
+    [InlineData(TrainingStep.WorkingState, false)]
+    [InlineData(1, true)]
+    public void ATrainingCreatureDisturbsNoOther(int other, bool disturbs)
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup(TrainingStep.WorkingState);
+        trainee.Anger.Treatment = CreatureAngerRules.UnhappyAt(db.CreatureById(Vampire));
+        var sim = new GameSimulation(db, world, 42, [new RescueSystem()]);
+        sim.Run(SimulationTiming.OriginalTicksPerGameSecond - 1);
+        CreatureState second = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(2, 3));
+        StatePlacement.Place(second, other);
+
+        sim.Tick();
+
+        Assert.Equal(disturbs ? TrainingStep.DisturbedState : TrainingStep.WorkingState, trainee.Dk2StateId);
+    }
+
+    /// <summary>The watch over, an obstacle on the drawn tile sends it to 108 at once; a clear one is walked to (<c>0x00453600</c>).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheDisturbedTraineeWalksOnlyToAClearTile(bool obstacles)
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup(TrainingStep.DisturbedState);
+        foreach (ObjectState item in world.Objects.ToArray())
+        {
+            world.RemoveObject(item.Id);
+        }
+
+        byte obstacle = db.Objects.Values.First(o => o.Flags.HasFlag(ObjectFlags.Obstacle)).ObjectId;
+        for (int i = 0; obstacles && i < 25; i++)
+        {
+            world.SpawnObject(db, obstacle, Keeper, ((1 + (i / 5)) * world.Width) + 1 + (i % 5));
+        }
+
+        var sim = new GameSimulation(db, world, 42, [new CreatureJobSystem()]);
+        for (int i = 0; i < 4 && trainee.Dk2StateId == TrainingStep.DisturbedState; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(obstacles ? TrainingRules.WalkToMachineState : 6, trainee.Dk2StateId);
+    }
+
+    /// <summary>109 (<c>0x004859E0</c>): AngerNoWork every turn, the swing ended for the watch of the intruder, which it
+    /// hurries out; the intruder gone, a walk to a tile of the room and training again. No training cap stops it there.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADisturbedTraineeWatchesTheIntruderThenTrainsOn(bool capped)
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup(TrainingStep.DisturbedState);
+        ObjectState dummy = world.Objects.First(o => o.ObjectTypeId == 14);
+        StartPendingHit(trainee, dummy, spell: false);
+        CreatureState intruder = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, trainee.Tile);
+        intruder.PosY += 0x800;
+        trainee.Heading = 0x400;
+        if (capped)
+        {
+            trainee.Level = 10;
+        }
+
+        var sim = new GameSimulation(db, world, 42, [new TrainingActionSystem(), new CreatureJobSystem(), new CreatureMovementSystem()]);
+        sim.Run(2);
+        Assert.Equal(TrainingStep.DisturbedState, trainee.Dk2StateId);
+        Assert.Equal(intruder.Id, trainee.WatchedCreatureId);
+        Assert.Equal(0, trainee.TrainingActionId);
+        int charged = trainee.Anger.Work;
+        sim.Tick();
+        Assert.True(trainee.Anger.Work > charged && charged > 0);
+        Assert.True(intruder.SpeedEffectTicks > 0);
+
+        world.RemoveCreature(intruder.Id);
+        HashSet<int> seen = TestWorld.WatchCreatureStates(sim, trainee, 80);
+        Assert.Contains(TrainingRules.WalkToMachineState, seen);
+        Assert.Contains(capped ? TrainingRules.CapRefusalState : TrainingStep.WorkingState, seen);
+    }
+
     private static void StartPendingHit(CreatureState trainee, ObjectState target, bool spell)
     {
         trainee.TrainingActionId = spell ? (byte)31 : (byte)30;

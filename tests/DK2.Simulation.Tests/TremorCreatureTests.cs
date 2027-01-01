@@ -374,10 +374,8 @@ public sealed class TremorCreatureTests
         Assert.True(creature.Fleeing);
         if (job == JobType.Rebel)
         {
-            Assert.Equal(CreatureStateMachine.Idle, creature.Dk2StateId);
-            Assert.Equal(RebellionRules.DefectDelayTicks, creature.RebelCountdownTicks);
-            sim.Tick();
-            Assert.Equal(RebellionRules.DefectDelayTicks - 1, creature.RebelCountdownTicks);
+            Assert.Equal(RebellionRules.WaitingState, creature.Dk2StateId);
+            Assert.Equal(world.CurrentTick.Value - 1 + RebellionRules.DefectDelayTicks, creature.RebelDeadlineTick);
         }
     }
 
@@ -558,7 +556,7 @@ public sealed class TremorCreatureTests
         var draws = new Draws((100, 0));
         new GameSimulation(db, world, new SimRandom(draws), [new CreatureJobSystem(), new CreatureAngerSystem()]).Tick();
         Assert.True(creature.RebelActive);
-        Assert.Equal(RebellionRules.DefectDelayTicks, creature.RebelCountdownTicks);
+        Assert.Equal(world.CurrentTick.Value - 1 + RebellionRules.DefectDelayTicks, creature.RebelDeadlineTick);
         Assert.Equal(0, draws.Remaining);
     }
 

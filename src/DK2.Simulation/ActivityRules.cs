@@ -98,7 +98,7 @@ public static class ActivityRules
             Combat.ThreatFleeRules.FledState => CreatureActivity.RunningFromThreat,
             TunnelRules.TunnellingState or TunnelRules.WanderState => CreatureActivity.AtWork,
             TrainingRules.ReturningState => CreatureActivity.AtWork,
-            TrainingStep.AtMachineState or TrainingStep.WorkingState => CreatureActivity.AtWork,
+            TrainingStep.AtMachineState or TrainingStep.WorkingState or TrainingStep.DisturbedState => CreatureActivity.AtWork,
             PrisonRules.ReturningState => CreatureActivity.Imprisoned,
             TunnelRules.AdvancingState => CreatureActivity.GoingToJob,
             TunnelRules.HandBackState => CreatureActivity.Idle,
@@ -115,7 +115,7 @@ public static class ActivityRules
             >= ImpStates.CarryingCorpse and <= ImpStates.PuttingDownTheRefusedBody => CreatureActivity.CarryingBody,
             SlapRules.ReactionState or SlapRules.WorkshopState or SlapRules.PrisonState => CreatureActivity.Slapped,
             DropLandingRules.LandingState or DropLandingRules.StandingState or DropLandingRules.HeartDropState
-                or ImpCreationRules.FallingState => CreatureActivity.Idle,
+                or ImpCreationRules.FallingState or RebellionRules.WaitingState => CreatureActivity.Idle,
             HandRules.PreparationState => CreatureActivity.BeingLifted,
             HandRules.HeldState => CreatureActivity.HeldInHand,
             PortalRules.JoiningState or PortalRules.HeroPortalRisingState or PortalRules.HeroPortalExitingState

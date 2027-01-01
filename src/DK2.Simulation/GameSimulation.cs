@@ -323,7 +323,6 @@ public sealed class GameSimulation
         _context.DyingStatesUpdatedThisTick.Clear();
         _context.CorpseSinkTurnThisTick.Clear();
         _context.WorkerPreludeClaimedThisTick.Clear();
-        _context.TremorRebellionStartedThisTick.Clear();
 
         // The computer keepers asked their routes at the end of DK2's last turn, before anything of this one.
         foreach (Commands.MoveLocateCacheCommand asked in _context.Commands<Commands.MoveLocateCacheCommand>())

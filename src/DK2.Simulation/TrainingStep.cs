@@ -16,6 +16,8 @@ public enum TrainingActionKind : byte { None = 0, Melee = 30, Spell = 31 }
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/training-actions.md")]
 public static class TrainingStep
 {
+    /// <summary>A trainee an intruder disturbed (<c>0x004859E0</c>, Q438).</summary>
+    public const int DisturbedState = 109;
     public const int AtMachineState = 111;
     public const int WorkingState = 112;
     private const byte Dummy = 14;
@@ -39,6 +41,12 @@ public static class TrainingStep
             return true;
         }
 
+        // 109 has no cap test.
+        if (trainee.Dk2StateId == DisturbedState)
+        {
+            return Disturbed(context, system, trainee, age);
+        }
+
         if (!TrainingRules.BelowCap(context.Database, trainee))
         {
             return false;
@@ -51,6 +59,31 @@ public static class TrainingStep
             WorkingState => Work(context, system, trainee, age),
             _ => true,
         };
+    }
+
+    /// <summary>109: the watch <c>0x00478F00</c>; that over, a random tile of the held room (<c>0x004E4D90(pt, 1, 0)</c>):
+    /// 108 at once when an obstacle stands on it (<c>0x00453600</c>), else a walk there resuming 108.</summary>
+    private static bool Disturbed(SimulationContext context, string system, CreatureState trainee, long age)
+    {
+        if (ResearchStep.WatchTheIntruder(context, trainee, age) || !trainee.HeldPlace.IsHeld
+            || RoomIndex.RoomAt(context.World, context.Database, trainee.HeldPlace.TileIndex) is not { } room)
+        {
+            return true;
+        }
+
+        int[] chain = SlabChain.Order(context.World, room);
+        int index = chain[context.Rng.NextInt(chain.Length)];
+        TilePos tile = context.World.TilePosition(index);
+        if (CasinoStep.HasObstacle(context.World, context.Database, index))
+        {
+            StateShadow.TryMove(context, system, trainee, TrainingRules.WalkToMachineState);
+        }
+        else if (context.Navigation.TryRouteTo(trainee, CreatureState.CentreOf(tile.X), CreatureState.CentreOf(tile.Y), MoveOptions.Plain))
+        {
+            CreatureStateMachine.BeginTravel(context.Hooks, trainee, StateShadow.TravelToPoint, TrainingRules.WalkToMachineState);
+        }
+
+        return true;
     }
 
     private static bool Choose(SimulationContext context, CreatureState trainee)

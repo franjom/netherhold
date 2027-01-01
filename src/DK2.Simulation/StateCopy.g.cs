@@ -146,7 +146,7 @@ namespace DK2.Simulation
             LateChooserOwnsArt = other.LateChooserOwnsArt;
             ContactTileIndex = other.ContactTileIndex;
             RescueTurnsLeft = other.RescueTurnsLeft;
-            RebelCountdownTicks = other.RebelCountdownTicks;
+            RebelDeadlineTick = other.RebelDeadlineTick;
             RebelAgainstPlayerId = other.RebelAgainstPlayerId;
             RebelActive = other.RebelActive;
             CameThroughPortal = other.CameThroughPortal;

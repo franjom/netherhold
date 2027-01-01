@@ -96,13 +96,13 @@ public class RebellionTests
         Assert.Single(events.Events, e => e.Kind == "creature_left");
         Assert.DoesNotContain(events.Events, e => e.Kind == "creature_rebelling");
         Assert.DoesNotContain(events.Events, e => e.Kind == "creature_defected");
-        Assert.Equal(0, vampire.RebelCountdownTicks);
+        Assert.Equal(0, vampire.RebelDeadlineTick);
     }
 
     [Fact]
-    public void ARebelTakenFromItsJobIsIdleInStateOne()
+    public void ARebelTakenFromItsJobStandsInTwoSeventyOne()
     {
-        // The countdown starts from idle; a creature at work leaves its job's state for 1.
+        // 0x0047525B: a rebel with no way out leaves its job's state for 271, still marked a rebel.
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState vampire = AngryVampire(db, world, new TilePos(2, 2));
@@ -112,9 +112,10 @@ public class RebellionTests
 
         Simulation(db, world).Tick();
 
-        Assert.Equal(RebellionRules.DefectDelayTicks, vampire.RebelCountdownTicks);
+        Assert.Equal(RebellionRules.DefectDelayTicks, vampire.RebelDeadlineTick);
         Assert.Equal(CreatureActivity.Idle, vampire.Activity);
-        Assert.Equal(CreatureStateMachine.Idle, vampire.Dk2StateId);
+        Assert.Equal(RebellionRules.WaitingState, vampire.Dk2StateId);
+        Assert.True(vampire.RebelActive);
     }
 
     [Fact]
@@ -132,16 +133,66 @@ public class RebellionTests
 
         // The first roll lands on the first turn and loads the countdown.
         sim.Tick();
-        Assert.Equal(RebellionRules.DefectDelayTicks, vampire.RebelCountdownTicks);
-        Assert.Equal(Keeper, vampire.OwnerPlayerId);
+        Assert.Equal(RebellionRules.DefectDelayTicks, vampire.RebelDeadlineTick);
+        for (int i = 0; i < RebellionRules.DefectDelayTicks; i++)
+        {
+            sim.Tick();
+            Assert.Equal((Keeper, RebellionRules.WaitingState, true), (vampire.OwnerPlayerId, vampire.Dk2StateId, vampire.RebelActive));
+        }
 
-        sim.Run(RebellionRules.DefectDelayTicks - 1);
-        Assert.Equal(Keeper, vampire.OwnerPlayerId);
-        Assert.Equal(1, vampire.RebelCountdownTicks);
-
-        sim.Run(1);
+        sim.Tick();
         Assert.Equal(RebellionRules.DefectsTo, vampire.OwnerPlayerId);
-        Assert.Equal(0, vampire.RebelCountdownTicks);
+        Assert.Equal(CreatureStateMachine.Idle, vampire.Dk2StateId);
+        Assert.True(vampire.RebelActive);
+    }
+
+    /// <summary>The handler waits while an action runs (<c>0x004750BD</c>); the one it starts with is action 43.</summary>
+    [Fact]
+    public void ARunningActionHoldsTheChangeOfSides()
+    {
+        GameDatabase db = Dk2TerrainFixture.DatabaseWithIdleClip();
+        WorldState world = World(db);
+        CreatureState vampire = AngryVampire(db, world, new TilePos(2, 2));
+        GameSimulation sim = Simulation(db, world);
+
+        sim.Tick();
+        Assert.Equal(IdleActionId.First, vampire.IdleAction);
+        sim.Run(20);
+        Assert.Equal(IdleActionId.None, vampire.IdleAction);   // one play, 3.5 s
+
+        vampire.ActionUntilTick = 40;
+        sim.Run(18);
+        Assert.Equal((Keeper, RebellionRules.WaitingState), (vampire.OwnerPlayerId, vampire.Dk2StateId));
+        for (int i = 0; i < 2 && vampire.OwnerPlayerId == Keeper; i++)
+        {
+            sim.Tick();
+        }
+
+        // The turn it changes sides ends its dispatch: idle, and still marked a rebel.
+        Assert.Equal((RebellionRules.DefectsTo, CreatureStateMachine.Idle), (vampire.OwnerPlayerId, vampire.Dk2StateId));
+        Assert.True(vampire.RebelActive);
+        Assert.True(NeedRules.IsBusy(world, vampire, world.CurrentTick.Value));
+        vampire.RebelActive = false;
+        Assert.False(NeedRules.IsBusy(world, vampire, world.CurrentTick.Value));
+    }
+
+    /// <summary>Only state 271 counts: a rebel taken out of it, as the Hand does, never changes sides by the old deadline.</summary>
+    [Fact]
+    public void ARebelTakenOutOfTwoSeventyOneDoesNotChangeSides()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState vampire = AngryVampire(db, world, new TilePos(2, 2));
+        GameSimulation sim = Simulation(db, world);
+        sim.Tick();
+        Assert.Equal(RebellionRules.WaitingState, vampire.Dk2StateId);
+
+        vampire.Anger.Lair = 0;
+        StatePlacement.Place(vampire, CreatureStateMachine.Idle);
+        vampire.RebelActive = false;
+        sim.Run(60);
+
+        Assert.Equal(Keeper, vampire.OwnerPlayerId);
     }
 
     [Fact]

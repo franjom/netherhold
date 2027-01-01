@@ -91,7 +91,7 @@ internal sealed class StateModel
         ["CombatPitActionsPolledThisTick"] = Caches, ["CombatPitActionsAdvancedThisTick"] = Caches,
         ["PossessedMeleePolledThisTick"] = Caches, ["PossessedMeleeAdvancedThisTick"] = Caches,
         ["PossessedExcavationsPolledThisTick"] = Caches, ["PossessedExcavationsAdvancedThisTick"] = Caches,
-        ["WorkerPreludeClaimedThisTick"] = Caches, ["TremorRebellionStartedThisTick"] = Caches,
+        ["WorkerPreludeClaimedThisTick"] = Caches,
         ["UpdateStartStateId"] = Caches, ["UpdateStartTile"] = Caches, ["UpdateStartTerrainId"] = Caches, ["DropCombat"] = Caches,
     };
 

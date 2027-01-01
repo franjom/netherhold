@@ -643,7 +643,7 @@ public static class WorldSnapshot
             w.Write(c.LateChooserOwnsArt);
             w.Write(c.ContactTileIndex);
             w.Write(c.RescueTurnsLeft);
-            w.Write(c.RebelCountdownTicks);
+            w.Write(c.RebelDeadlineTick);
             w.Write(c.RebelAgainstPlayerId);
             w.Write(c.TargetTileIndex);
             w.Write((int)c.TargetWork);
@@ -1752,7 +1752,7 @@ public static class WorldSnapshot
                 LateChooserOwnsArt = r.ReadBoolean(),
                 ContactTileIndex = r.ReadInt32(),
                 RescueTurnsLeft = r.ReadInt32(),
-                RebelCountdownTicks = r.ReadInt32(),
+                RebelDeadlineTick = r.ReadInt64(),
                 RebelAgainstPlayerId = r.ReadByte(),
                 TargetTileIndex = r.ReadInt32(),
                 TargetWork = (TileWorkKind)r.ReadInt32(),

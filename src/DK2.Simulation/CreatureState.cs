@@ -890,11 +890,9 @@ public sealed partial class CreatureState
     /// <summary>Turns left before 134 acts, or 0 (ADR-0201).</summary>
     public int RescueTurnsLeft;
 
-    /// <summary>Ticks until a rebelling creature with no reachable Portal defects to the
-    /// hero side, or 0 when it is not rebelling. DK2 keeps the same clock the other way
-    /// up, as an absolute deadline at its state object's <c>+0xB7</c>
-    /// (<c>rebellion.md</c> §2).</summary>
-    public int RebelCountdownTicks;
+    /// <summary>State 271's deadline, <c>+0xB7</c> of the state object: a rebel with no reachable Portal joins the
+    /// hero side on a turn past it. Read in that state only, and never cleared (<c>rebellion.md</c> §2).</summary>
+    public long RebelDeadlineTick;
 
     /// <summary>The keeper a defected creature was given as its <see cref="JobType.KillPlayer"/>
     /// target, or <see cref="PlayerIds.Unowned"/> for none. DK2 stores it beside the job id
@@ -1830,7 +1828,7 @@ public sealed partial class CreatureState
         hash.Add(LateChooserOwnsArt);
         hash.Add(ContactTileIndex);
         hash.Add(RescueTurnsLeft);
-        hash.Add(RebelCountdownTicks);
+        hash.Add(RebelDeadlineTick);
         hash.Add(RebelAgainstPlayerId);
         hash.Add(TargetTileIndex);
         hash.Add((int)TargetWork);

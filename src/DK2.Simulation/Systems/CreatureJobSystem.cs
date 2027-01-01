@@ -268,17 +268,6 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;
         }
 
-        // 250, after a drop with nowhere to go: stands, then idle (ADR-0226).
-        if (creature.Dk2StateId == DropLandingRules.StandingState)
-        {
-            if (!DropLandingRules.Stands(context, creature))
-            {
-                StateShadow.ToIdle(context, SystemName, creature);
-            }
-
-            return;
-        }
-
         switch (creature.Activity)
         {
             case CreatureActivity.GoingToJob:
@@ -1085,7 +1074,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
 
                 if (originalTick)
                 {
-                    if (!TrainingRules.BelowCap(database, creature))
+                    if (!TrainingRules.BelowCap(database, creature) && creature.Dk2StateId != TrainingStep.DisturbedState)
                     {
                         TrainingCapHandlers(context, database, creature, definition);
                     }

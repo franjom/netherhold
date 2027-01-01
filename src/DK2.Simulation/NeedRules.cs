@@ -72,8 +72,7 @@ public static class NeedRules
     /// combat, a follower of the possessed creature (<c>+0x482</c>), a stunned state, a Call To Arms
     /// (<c>0x004888C0</c>), a rebel, a leaver, five seconds after a drop on a room (<c>+0x3E6</c> bit 26) and a
     /// jackpot winner inside its deadline (<c>+0x3F2</c>).</summary>
-    /// <remarks>Not built: the speed timer <c>+0x45B</c> (Q1783). A rebel that counts down is ours' stand-in for
-    /// state 271 with RebelActive set.</remarks>
+    /// <remarks>Not built: the speed timer <c>+0x45B</c> (Q1783).</remarks>
     public static bool IsBusy(WorldState world, CreatureState creature, long now)
     {
         return (CreatureStateMachine.HasState(creature)
@@ -84,17 +83,10 @@ public static class NeedRules
             || creature.FollowLeaderId != 0
             || Combat.StatusEffectRules.IsStunned(creature)
             || CallToArmsRules.IsUnderCallToArms(world, creature)
-            || IsRebel(creature)
+            || creature.RebelActive
             || creature.LeavingDungeon   // 0x00477BDF
             || (creature.DroppedOnARoom && now - creature.PickupTick < DroppedOnARoomGraceTicks)
             || creature.JackpotDeadlineTicks != 0;
-    }
-
-    /// <summary>RebelActive (<c>+0x3E6</c> bit 3), which a rebel keeps through state 271's countdown; ours counts down
-    /// in the idle states, whose 89 clears the flag.</summary>
-    public static bool IsRebel(CreatureState creature)
-    {
-        return creature.RebelActive || RebellionRules.IsDefecting(creature);
     }
 
     /// <summary>The health a tired creature that is not asleep loses a second:
@@ -210,7 +202,7 @@ public static class NeedRules
             && !CallToArmsRules.IsUnderCallToArms(world, creature)
             && !PrisonRules.HasKeeperBinding(creature)
             && !creature.CombatPitFighter
-            && !IsRebel(creature)
+            && !creature.RebelActive
             && (definition.Flags & CreatureFlags.IsHorny) != CreatureFlags.IsHorny
             && ResolvedCategory(creature) != CreatureStateCategory.Combat;
     }

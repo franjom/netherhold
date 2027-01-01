@@ -84,8 +84,6 @@ public sealed class SimulationContext
                 || IdledByEatHandlerThisTick.Contains(creature));
     }
 
-    internal HashSet<CreatureState> TremorRebellionStartedThisTick { get; } = [];
-
     /// <summary>The state the creature being updated held when its update began
     /// (<see cref="Systems.CreatureUpdateSystem"/>), before any step of that update moved it.
     /// Never an input to the following turn.</summary>
