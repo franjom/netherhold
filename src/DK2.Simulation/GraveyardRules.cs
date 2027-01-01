@@ -97,15 +97,16 @@ public static class GraveyardRules
         }
 
         context.RequestEffect("Graveyard", new ViewEffectRequest(RiseEffect, creature.OwnerPlayerId,
-            new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(creature.PosZ + FloorHeightRules.Ordinary))));   // 0x004DD96A
+            new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY),
+                new Fp32(FloorHeightRules.At(world, database, creature.PosX, creature.PosY)))));   // 0x004DD96A, on the floor 0x004B5020 put it on
         CreatureStateMachine.TrySetState(context.Hooks, creature, RisingState, context.Tick.Value);   // 0x004DD979
         world.Messages.Post(world, graveyard.OwnerPlayerId, PlayerMessageKind.GraveyardRaised, creature.Id, 0);   // 0x004DD99E
         return new GraveyardBurialResult(state.DecomposeValue, creature.Id, creatureTypeId);
     }
 
     /// <summary>State 198's handler (<c>0x0045A200</c>): on its first turn it begins action 43, one play, and it holds
-    /// while any action runs. False sends the creature to idle. Its sound, asked every three seconds, is action 43's
-    /// sound word, which is 0.</summary>
+    /// while any action runs. False sends the creature to idle. Its sound, asked every three seconds, is the
+    /// running action's sound word, which for action 43 is 0.</summary>
     public static bool Rising(SimulationContext context, CreatureState creature)
     {
         if (context.Tick.Value - creature.StateEnteredTick == 1)

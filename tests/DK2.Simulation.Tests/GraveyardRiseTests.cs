@@ -40,8 +40,11 @@ public sealed class GraveyardRiseTests
         Assert.Equal(GraveyardRules.RisingState, vampire.Dk2StateId);
         Assert.Equal(IdleActionId.None, vampire.IdleAction);
         ViewEffectRequest effect = Assert.Single(events.Events, e => e.EffectRequest?.EffectId == GraveyardRules.RiseEffect).EffectRequest!.Value;
-        Assert.Equal((vampire.PosX, vampire.PosY, vampire.PosZ + FloorHeightRules.Ordinary),
-            (effect.Position.X.Raw, effect.Position.Y.Raw, effect.Position.Z.Raw));
+        // On the Graveyard's own floor, which lies below the ordinary one.
+        int floor = FloorHeightRules.At(world, db, vampire.PosX, vampire.PosY);
+        Assert.InRange(floor, 0xE00, 0xF00);
+        Assert.Equal((vampire.PosX, vampire.PosY, floor), (effect.Position.X.Raw, effect.Position.Y.Raw, effect.Position.Z.Raw));
+        Assert.Equal(new PlayerId(Keeper), effect.Owner);
 
         int rising = 0, x = vampire.PosX, y = vampire.PosY;
         for (; rising < 100; rising++)
@@ -61,7 +64,8 @@ public sealed class GraveyardRiseTests
         Assert.Equal(IdleActionId.None, vampire.IdleAction);
     }
 
-    /// <summary>Action 43 is begun on the first turn alone: with no clip for it, or later, nothing runs and the state ends.</summary>
+    /// <summary>Action 43 is begun on the first turn alone: later nothing runs and the state ends.
+    /// With no clip at all ours refuses the action and ends the state too; DK2 begins it all the same (<c>0x00496700</c>).</summary>
     [Theory]
     [InlineData(false, 1, false)]
     [InlineData(true, 1, true)]
