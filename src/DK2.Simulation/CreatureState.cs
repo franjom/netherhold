@@ -925,6 +925,11 @@ public sealed partial class CreatureState
     /// <summary>The selected pool entry is kind 11; its last-kind byte is nevertheless 1.</summary>
     public bool SecretDoorTask;
 
+    /// <summary>The wall's kind-6 task was deleted by the reinforcer that finished it (<c>0x00466629</c>)
+    /// while this worker still held its id: states 21 and 22 find it gone at their next check
+    /// (<c>0x00508070(+0x8A, 6)</c>) and set 10.</summary>
+    public bool WallTaskGone;
+
     /// <summary>The standing slot a digger or miner holds on its wall, <c>face × 3 + slot</c>
     /// (0–11), or <see cref="MiningSlots.None"/>. DK2's chooser <c>0x00469AF0</c> gives each of a
     /// wall's four faces three slots a third of a tile wide; the miner's overflow lands in its
@@ -1722,6 +1727,7 @@ public sealed partial class CreatureState
         TargetTileIndex = -1;
         TargetWork = default;
         SecretDoorTask = false;
+        WallTaskGone = false;
         WorkSlot = MiningSlots.None;
         StopMoving();
     }
@@ -1833,6 +1839,7 @@ public sealed partial class CreatureState
         hash.Add(TargetTileIndex);
         hash.Add((int)TargetWork);
         hash.Add(SecretDoorTask);
+        hash.Add(WallTaskGone);
         hash.Add(WorkSlot);
         hash.Add(TimerTicks);
         hash.Add(FightTargetId);

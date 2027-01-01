@@ -155,6 +155,7 @@ namespace DK2.Simulation
             TargetTileIndex = other.TargetTileIndex;
             TargetWork = other.TargetWork;
             SecretDoorTask = other.SecretDoorTask;
+            WallTaskGone = other.WallTaskGone;
             WorkSlot = other.WorkSlot;
             TimerTicks = other.TimerTicks;
             FightTargetId = other.FightTargetId;

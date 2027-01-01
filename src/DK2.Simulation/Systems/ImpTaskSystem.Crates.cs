@@ -291,25 +291,20 @@ public sealed partial class ImpTaskSystem
         return true;
     }
 
-    /// <summary>States 34 and 36 on arrival: a crate of the task's kind and object on this tile
+    /// <summary>States 34 and 36, the turn after the walk: a crate of the task's kind and object on this tile
     /// that nobody carries; the walk to the blueprint's tile, resuming in 35 or 37; and only
     /// then the crate leaves its Workshop and is picked up. None, or no walk: the task is let go
     /// and the imp sets 10.</summary>
     private void UpdateFetchingCrate(SimulationContext context, CreatureState creature, WorldPathGrid grid)
     {
+        if (StillWalking(context, creature))
+        {
+            return;
+        }
+
         WorldState world = context.World;
         GameDatabase database = context.Database;
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        if (StateShadow.IsTravelling(creature))
-        {
-            if (creature.HasRoute)
-            {
-                return;
-            }
-
-            StateShadow.Arrive(context, SystemName, creature);
-        }
-
         byte kind = KindOfState(creature.Dk2StateId);
         byte crateObject = world.ObjectById(creature.TargetObjectId)?.ObjectTypeId ?? 0;
         var to = new TilePos(creature.TargetTileIndex % world.Width, creature.TargetTileIndex / world.Width);
@@ -351,7 +346,7 @@ public sealed partial class ImpTaskSystem
         GoIdle(creature);
     }
 
-    /// <summary>States 35 and 37 on arrival: the crate is set down where the imp stands, and if a
+    /// <summary>States 35 and 37, the turn after the walk: the crate is set down where the imp stands, and if a
     /// blueprint of the kind needing it is still on the task's tile the crate is used up and the
     /// thing is built, the blueprint leaving the list. Either way the task is let go and the imp
     /// sets 10; a crate not used lies loose. A carried id gone returns 0, which is idle.</summary>
@@ -359,17 +354,21 @@ public sealed partial class ImpTaskSystem
     {
         WorldState world = context.World;
         ObjectState? crate = world.ObjectById(creature.CarriedObjectId);
+        if (crate is not null)
+        {
+            ObjectCarryRules.FollowCarrier(world, creature, crate);
+        }
+
+        if (StillWalking(context, creature))
+        {
+            return;
+        }
+
         if (crate is null)
         {
             creature.CarriedObjectId = -1;
             StateShadow.ToIdle(context, SystemName, creature);
             GoIdle(creature);
-            return;
-        }
-
-        ObjectCarryRules.FollowCarrier(world, creature, crate);
-        if (creature.HasRoute)
-        {
             return;
         }
 
@@ -383,11 +382,6 @@ public sealed partial class ImpTaskSystem
             StateShadow.ToIdle(context, SystemName, creature);
             GoIdle(creature);
             return;
-        }
-
-        if (StateShadow.IsTravelling(creature))
-        {
-            StateShadow.Arrive(context, SystemName, creature);
         }
 
         byte kind = KindOfState(creature.Dk2StateId);
@@ -412,7 +406,7 @@ public sealed partial class ImpTaskSystem
         GoIdle(creature);
     }
 
-    /// <summary>State 32 on arrival (<c>0x00466DF0</c>): the crate is set down; on a tile of the
+    /// <summary>State 32 (<c>0x00466DF0</c>): the crate is set down; on a tile of the
     /// keeper's own Workshop that takes it (<see cref="CrateRules.List"/>) it joins the room and
     /// the imp sets 10. Otherwise the destination helper is asked again, and with nowhere to go
     /// the crate lies where it was put down and the imp is idle.</summary>
@@ -444,9 +438,8 @@ public sealed partial class ImpTaskSystem
         {
             ObjectCarryRules.TakeHold(creature, crate);
             creature.TargetTileIndex = destination;
-            int carrying = creature.UtilityNewState;
-            StateShadow.Arrive(context, SystemName, creature);
-            BeginTaskWalk(context, creature, carrying, noTeleport: true);
+            BeginTaskWalk(context, creature,
+                ImpStates.CarryingStateFor(database.ObjectById(crate.ObjectTypeId)!.Flags), noTeleport: true);
             return;
         }
 

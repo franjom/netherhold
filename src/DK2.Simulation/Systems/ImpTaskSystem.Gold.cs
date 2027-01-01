@@ -213,8 +213,8 @@ public sealed partial class ImpTaskSystem
 
     /// <summary>
     /// One tick of going to get gold: walk to the pile's point, fill your hands, become a carrier.
-    /// <para><b>The pick-up is instant when the walk ends</b> rather than costing a work
-    /// period. Picking gold up is not work — nothing is damaged, no health delta
+    /// <para><b>The pick-up is instant on the turn after the walk ends</b> (the walk only sets 27)
+    /// rather than costing a work period. Picking gold up is not work — nothing is damaged, no health delta
     /// applies, and the balance table has no number for it — so charging it a
     /// swing would be inventing a duration. Whether the original animates a
     /// pause here is UNKNOWN (Q143), and wants a stopwatch.</para>
@@ -224,6 +224,13 @@ public sealed partial class ImpTaskSystem
     private void UpdateFetching(
         SimulationContext context, CreatureState creature, CreatureDef definition, WorldPathGrid grid)
     {
+        // State 27 runs the turn after the walk to the pile's point ends, not when the tile is entered
+        // (Level 3 seed01: each fetch's gold came 1-7 ticks after entering, 4-15 units from the pile).
+        if (StillWalking(context, creature))
+        {
+            return;
+        }
+
         WorldState world = context.World;
 
         // No pile test: the walk is state 6, which does not look at the pile, and 27 runs when
@@ -239,14 +246,6 @@ public sealed partial class ImpTaskSystem
             return;
         }
 
-        // Still on the road: state 27 runs when the walk to the pile's point ends, not when the
-        // tile is entered (Level 3 seed01: each fetch's gold came 1-7 ticks after entering, 4-15
-        // units from the pile).
-        if (creature.HasRoute)
-        {
-            return;
-        }
-
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
         if (here != creature.TargetTileIndex)
         {
@@ -257,7 +256,6 @@ public sealed partial class ImpTaskSystem
             return;
         }
 
-        StateShadow.Arrive(context, SystemName, creature);
         int taken = TakeFromPilesOn(context, creature, definition, creature.TargetTileIndex);
 
         context.Emit(SystemName, "gold_picked_up",
@@ -346,19 +344,8 @@ public sealed partial class ImpTaskSystem
     private void UpdateDelivering(
         SimulationContext context, CreatureState creature, WorldPathGrid grid)
     {
-        if (creature.Dk2StateId == StateShadow.TravelToPoint)
+        if (StillWalking(context, creature))
         {
-            if (Steering.FollowPathRules.Progress(creature.Body) != Steering.Fixed16.One)
-            {
-                return;
-            }
-            // State 6 stops at its committed position before resuming the store-facing state.
-            creature.StopMoving();
-            if (!StateShadow.Arrive(context, SystemName, creature))
-            {
-                StateShadow.ToIdle(context, SystemName, creature);
-                GoIdle(creature);
-            }
             return;
         }
 

@@ -255,9 +255,13 @@ public class PrisonTests
         Assert.Equal(
             [(ImpStates.TaskSelection, 0, 0),
              (6, ImpStates.TaskSelection, ImpStates.PickingUpCasualty),
+             (ImpStates.PickingUpCasualty, ImpStates.TaskSelection, CreatureStateMachine.Idle),
              (6, ImpStates.PickingUpCasualty, ImpStates.CarryingToPrison),
+             (ImpStates.CarryingToPrison, ImpStates.PickingUpCasualty, CreatureStateMachine.Idle),
              (6, ImpStates.CarryingToPrison, ImpStates.AtThePrisonDoor),
+             (ImpStates.AtThePrisonDoor, ImpStates.CarryingToPrison, CreatureStateMachine.Idle),
              (6, ImpStates.AtThePrisonDoor, ImpStates.LeavingThePrisoner),
+             (ImpStates.LeavingThePrisoner, ImpStates.AtThePrisonDoor, CreatureStateMachine.Idle),
              (ImpStates.TaskSelection, ImpStates.AtThePrisonDoor, CreatureStateMachine.Idle)],
             ImpStateTrace.Seen(sim, imp, 30 * Second,
                 () => sink.Events.Any(e => e.Kind == "creature_imprisoned")
@@ -284,8 +288,11 @@ public class PrisonTests
         Assert.Equal(
             [(ImpStates.TaskSelection, 0, 0),
              (6, ImpStates.TaskSelection, ImpStates.PickingUpCasualty),
+             (ImpStates.PickingUpCasualty, ImpStates.TaskSelection, CreatureStateMachine.Idle),
              (6, ImpStates.PickingUpCasualty, ImpStates.CarryingToPrison),
+             (ImpStates.CarryingToPrison, ImpStates.PickingUpCasualty, CreatureStateMachine.Idle),
              (6, ImpStates.CarryingToPrison, ImpStates.AtThePrisonDoor),
+             (ImpStates.AtThePrisonDoor, ImpStates.CarryingToPrison, CreatureStateMachine.Idle),
              (ImpStates.TaskSelection, ImpStates.TakingTheRefusedBody, CreatureStateMachine.Idle)],
             ImpStateTrace.Seen(sim, imp, 30 * Second,
                 () => sink.Events.Any(e => e.Kind == "body_dropped")));

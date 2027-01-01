@@ -515,7 +515,8 @@ public class CarryingTests
     {
         // 10 walks in 6 to 42; 42 chooses the keeper's own Lair and walks in 6 to 45, so the
         // saved caller turns from 10 to 42. Delivery requests 10 internally, then returns zero;
-        // the dispatcher sets state 1 (0x00468420, 0x004772B7).
+        // the dispatcher sets state 1 (0x00468420, 0x004772B7). Each walk's end only sets the resumed
+        // state, whose handler runs the next turn (0x00470DE6).
         GameDatabase db = Db;
         WorldState world = World(db);
         var lair = new TilePos(1, 1);
@@ -532,7 +533,9 @@ public class CarryingTests
         Assert.Equal(
             [(ImpStates.TaskSelection, 0, 0),
              (6, ImpStates.TaskSelection, ImpStates.PickingUpCasualty),
+             (ImpStates.PickingUpCasualty, ImpStates.TaskSelection, CreatureStateMachine.Idle),
              (6, ImpStates.PickingUpCasualty, ImpStates.CarryingToLair),
+             (ImpStates.CarryingToLair, ImpStates.PickingUpCasualty, CreatureStateMachine.Idle),
              (CreatureStateMachine.Idle, ImpStates.PickingUpCasualty, CreatureStateMachine.Idle)],
             ImpStateTrace.Seen(sim, imp, 30 * Second,
                 () => sink.Events.Any(e => e.Kind == "creature_rescued")));
@@ -554,7 +557,9 @@ public class CarryingTests
         Assert.Equal(
             [(ImpStates.TaskSelection, 0, 0),
              (6, ImpStates.TaskSelection, ImpStates.PickingUpCorpse),
+             (ImpStates.PickingUpCorpse, ImpStates.TaskSelection, CreatureStateMachine.Idle),
              (6, ImpStates.PickingUpCorpse, ImpStates.CarryingCorpse),
+             (ImpStates.CarryingCorpse, ImpStates.PickingUpCorpse, CreatureStateMachine.Idle),
              (ImpStates.TaskSelection, ImpStates.PickingUpCorpse, CreatureStateMachine.Idle)],
             ImpStateTrace.Seen(sim, imp, 30 * Second,
                 () => sink.Events.Any(e => e.Kind == "corpse_laid")));

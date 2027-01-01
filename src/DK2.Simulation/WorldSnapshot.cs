@@ -655,6 +655,7 @@ public static class WorldSnapshot
             w.Write(c.TargetTileIndex);
             w.Write((int)c.TargetWork);
             w.Write(c.SecretDoorTask);
+            w.Write(c.WallTaskGone);
             w.Write(c.WorkSlot);
             w.Write(c.TimerTicks);
             w.Write(c.FightTargetId);
@@ -1778,6 +1779,7 @@ public static class WorldSnapshot
                 TargetTileIndex = r.ReadInt32(),
                 TargetWork = (TileWorkKind)r.ReadInt32(),
                 SecretDoorTask = r.ReadBoolean(),
+                WallTaskGone = r.ReadBoolean(),
                 WorkSlot = r.ReadByte(),
                 TimerTicks = r.ReadInt32(),
                 FightTargetId = r.ReadInt32(),

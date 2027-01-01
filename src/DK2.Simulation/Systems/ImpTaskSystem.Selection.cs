@@ -523,6 +523,21 @@ public sealed partial class ImpTaskSystem
         }
     }
 
+    /// <summary>State 22's own end on a wall that needs no more (<c>0x00466629</c>): the task is deleted,
+    /// so every other reinforcer of the keeper that holds it finds it gone at its next check.</summary>
+    private static void DeleteReinforceTask(WorldState world, CreatureState finisher, int wallIndex)
+    {
+        int pool = TaskStealing.PoolOf(world, finisher.Id);
+        foreach (CreatureState other in world.Creatures)
+        {
+            if (other.Id != finisher.Id && other.TargetTileIndex == wallIndex
+                && other.TargetWork == TileWorkKind.Reinforce && TaskStealing.InPool(pool, other))
+            {
+                other.WallTaskGone = true;
+            }
+        }
+    }
+
     /// <summary>
     /// The ring scan's tile filter (<c>0x00468d10</c>): tile byte <c>+0xB</c> bit <c>0x20</c>,
     /// recomputed by <c>0x004502d0</c>, is clear when the tile or one of its four neighbours is
@@ -1233,6 +1248,7 @@ public sealed partial class ImpTaskSystem
         creature.TargetTileIndex = tileIndex;
         creature.TargetWork = kind;
         creature.SecretDoorTask = false;
+        creature.WallTaskGone = false;
         creature.WorkSlot = workSlot;
 
         // A worker already on its stance tile still walks to its point (0x004651A0 always walks),
@@ -1311,6 +1327,7 @@ public sealed partial class ImpTaskSystem
         creature.TargetTileIndex = tileIndex;
         creature.TargetWork = kind;
         creature.SecretDoorTask = false;
+        creature.WallTaskGone = false;
         creature.WorkSlot = workSlot;
         bool routed = creature.IsRouted;
         if (!routed)
@@ -1740,6 +1757,19 @@ public sealed partial class ImpTaskSystem
             && DigMarkCancelsWallWork(context.Database, tile, creature.OwnerPlayerId))
         {
             return false;
+        }
+
+        if (creature.TargetWork == TileWorkKind.Reinforce && creature.WallTaskGone)
+        {
+            return false;
+        }
+
+        // State 23 (0x00466660) asks only for the wall's kind-16 entry, which outlives the repair, so a
+        // repairer that finds the wall mended turns to it and enters 24, whose own test ends in 10.
+        if (creature.TargetWork == TileWorkKind.RepairWall && creature.Dk2StateId == ImpStates.For(TileWorkKind.RepairWall).Entry)
+        {
+            return context.World.RepairTaskEntries.ContainsKey((creature.OwnerPlayerId,
+                new TilePos(creature.TargetTileIndex % context.World.Width, creature.TargetTileIndex / context.World.Width)));
         }
 
         if (creature.TargetWork == TileWorkKind.Reinforce && creature.Dk2StateId == 22)

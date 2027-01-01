@@ -107,30 +107,6 @@ public static class ObjectCarryRules
         return IsLoose(database, thing);
     }
 
-    /// <summary>The object standing on one tile, or null. Ties go to the lower id.</summary>
-    public static ObjectState? ObjectOn(WorldState world, int tileIndex)
-    {
-        ObjectState? best = null;
-        foreach (ObjectState thing in world.Objects)
-        {
-            if (thing.TileIndex != tileIndex)
-            {
-                continue;
-            }
-            // A held object is unlinked from its tile in DK2 (0x004B4F60), so it occupies none.
-            if (thing.CarriedByCreatureId >= 0 || thing.InHand)
-            {
-                continue;
-            }
-
-            if (best is null || thing.Id < best.Id)
-            {
-                best = thing;
-            }
-        }
-        return best;
-    }
-
     /// <summary>Where <paramref name="thing"/> has to go, as a tile index, or -1. A crate goes to
     /// the first crate tile of <see cref="WorkshopFor"/>; the carry itself picks a random one
     /// (ADR-0214).</summary>
@@ -315,18 +291,5 @@ public static class ObjectCarryRules
 
         Drop(world, worker, thing);
         return true;
-    }
-
-    /// <summary>Puts an object down in a room and makes it that room's: the object's owner becomes
-    /// the keeper, which is what takes it out of <see cref="IsLoose"/> and stops it being fetched
-    /// again for ever.</summary>
-    public static void Deliver(
-        CreatureState worker, ObjectState thing, PlayerId playerId, int tileIndex)
-    {
-        PutDown(worker, thing);
-        thing.PosX = worker.PosX;
-        thing.PosY = worker.PosY;
-        thing.TileIndex = tileIndex;
-        thing.OwnerPlayerId = playerId.Value;
     }
 }

@@ -383,6 +383,7 @@ public class ObjectCarryingTests
         worker.TargetTileIndex = box.TileIndex;
         worker.Body.PathTotalCount = 1;
         worker.Body.PathTotalDist = DK2.Simulation.Steering.Fixed16.One;
+        worker.Body.PathTailDist = DK2.Simulation.Steering.Fixed16.One / 2;
         worker.Body.PathFinished = false;
         Assert.True(worker.HasRoute);
         Assert.Equal(CreatureActivity.FetchingObject, worker.Activity);
@@ -542,12 +543,6 @@ public class ObjectCarryingTests
         Assert.Equal(-1, book.CarriedByCreatureId);
         Assert.Equal(-1, imp.CarriedObjectId);
         Assert.True(ObjectCarryRules.StandsAtOwnPoint(db, world.Width, book));
-
-        // A shelved book keeps the point it was put down at too (Deliver).
-        ObjectState shelved = Drop(db, world, Loose);
-        ObjectCarryRules.TakeHold(imp, shelved);
-        ObjectCarryRules.Deliver(imp, shelved, Keeper, (imp.Tile.Y * world.Width) + imp.Tile.X);
-        Assert.Equal((imp.PosX, imp.PosY), (shelved.PosX, shelved.PosY));
     }
 
     [Fact]
@@ -703,7 +698,7 @@ public class ObjectCarryingTests
     }
 
     [Fact]
-    public void AnImpWalkingToABookTheKeeperLiftsGivesUp()
+    public void AnImpWalkingToABookTheKeeperLiftsGivesUpWhereTheWalkEnds()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -722,7 +717,18 @@ public class ObjectCarryingTests
         book.InHand = true;
         sim.Tick();
 
+        // State 6 does not look at the book (0x00470C80); state 30 finds none there and sets 10.
+        Assert.Equal(6, imp.Dk2StateId);
+        for (int i = 0; i < 20 * Second && imp.Dk2StateId == 6; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(ImpStates.PickingUpObject, imp.Dk2StateId);
+        Assert.Equal(book.TileIndex, world.TileIndex(imp.Tile));
+        sim.Tick();
         Assert.Equal(-1, imp.TargetObjectId);
+        Assert.Equal(ImpStates.TaskSelection, imp.Dk2StateId);
         Assert.Contains(sink.Events, e => e.Kind == "object_abandoned" && e.Detail.Contains("reason=gone"));
     }
 

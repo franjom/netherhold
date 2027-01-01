@@ -215,73 +215,103 @@ public sealed partial class ImpTaskSystem
         return true;
     }
 
-    /// <summary>Walking to a loose object, and picking it up on arrival.</summary>
+    /// <summary>State 6 (<c>0x00470C80</c>) for a fetch or a carry: it looks at nothing but the route's
+    /// progress after this tick's step, and at exactly 1.0 stops the walk and sets the resumed state,
+    /// whose handler the dispatcher first runs on the next turn (<c>0x00470DE6</c>, <c>0x004772AA</c>).
+    /// A refused state is 1. True while the creature is, or this turn was, in state 6.</summary>
+    private static bool StillWalking(SimulationContext context, CreatureState creature)
+    {
+        if (creature.Dk2StateId != StateShadow.TravelToPoint)
+        {
+            return false;
+        }
+
+        if (Steering.FollowPathRules.Progress(creature.Body) != Steering.Fixed16.One)
+        {
+            return true;
+        }
+
+        creature.StopMoving();
+        if (!StateShadow.Arrive(context, SystemName, creature))
+        {
+            StateShadow.ToIdle(context, SystemName, creature);
+            GoIdle(creature);
+        }
+        return true;
+    }
+
+    /// <summary>State 30 (<c>0x00466BC0</c>), the turn after the walk: the loose objects of the tile the
+    /// Imp stands on, newest first, each offered to the destination helper <c>0x0046E480</c> until one is
+    /// taken; with none the Imp sets 10. The walk itself never looked at the object.</summary>
     private void UpdateFetchingObject(
         SimulationContext context, CreatureState creature, WorldPathGrid grid)
     {
+        if (StillWalking(context, creature))
+        {
+            return;
+        }
+
         WorldState world = context.World;
-        ObjectState? thing = world.ObjectById(creature.TargetObjectId);
-
-        if (thing is null || !ObjectCarryRules.IsLoose(context.Database, thing))
-        {
-            context.Emit(SystemName, "object_abandoned",
-                $"imp={creature.Id} object={creature.TargetObjectId} reason=gone");
-            creature.TargetObjectId = -1;
-            WorkEnded(context, creature);
-            GoIdle(creature);
-            return;
-        }
-
-        if (creature.HasRoute)
-        {
-            return;
-        }
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        if (here != thing.TileIndex)
-        {
-            context.Emit(SystemName, "object_abandoned",
-                $"imp={creature.Id} object={thing.Id} reason=out_of_reach");
-            creature.TargetObjectId = -1;
-            StateShadow.ToIdle(context, SystemName, creature);
-            GoIdle(creature);
-            return;
-        }
-
-        StateShadow.Arrive(context, SystemName, creature);
-        int destination = CrateRules.IsCrate(context.Database, thing)
-            ? CrateHome(context, creature)
-            : ObjectCarryRules.TryDestinationFor(context, creature, thing);
-
-        if (destination < 0 || !RouteTo(context, creature, grid, destination))
-        {
-            context.Emit(SystemName, "object_abandoned",
-                $"imp={creature.Id} object={thing.Id} reason=nowhere_to_take_it");
-            creature.TargetObjectId = -1;
-            WorkEnded(context, creature);
-            GoIdle(creature);
-            return;
-        }
-
-        // 30 walks it to its room in 6, resuming in the state for its kind.
-        BeginTaskWalk(context, creature,
-            ImpStates.CarryingStateFor(context.Database.ObjectById(thing.ObjectTypeId)!.Flags), noTeleport: true);
-
+        int wanted = creature.TargetObjectId;
         creature.TargetObjectId = -1;
-        ObjectCarryRules.TakeHold(creature, thing);
-        creature.TargetTileIndex = destination;
 
-        context.Emit(SystemName, "object_picked_up",
-            $"imp={creature.Id} player={creature.OwnerPlayerId} object={thing.Id} " +
-            $"type={ObjectName(context, thing)} " +
-            $"to={Describe(world, destination)} steps={creature.Body.PathTotalCount}");
+        _looseTileObjects.Clear();
+        foreach (ObjectState candidate in world.Objects)
+        {
+            if (candidate.TileIndex == here && candidate.StoredRoomAnchorTileIndex < 0
+                && ObjectCarryRules.IsLoose(context.Database, candidate))
+            {
+                _looseTileObjects.Add(candidate);
+            }
+        }
+        _looseTileObjects.Sort(static (a, b) => b.TileLink.Order.CompareTo(a.TileLink.Order));
+
+        foreach (ObjectState thing in _looseTileObjects)
+        {
+            int destination = CrateRules.IsCrate(context.Database, thing)
+                ? CrateHome(context, creature)
+                : ObjectCarryRules.TryDestinationFor(context, creature, thing);
+            if (destination < 0 || !RouteTo(context, creature, grid, destination))
+            {
+                continue;
+            }
+
+            // 30 walks it to its room in 6, resuming in the state for its kind.
+            BeginTaskWalk(context, creature,
+                ImpStates.CarryingStateFor(context.Database.ObjectById(thing.ObjectTypeId)!.Flags), noTeleport: true);
+            ObjectCarryRules.TakeHold(creature, thing);
+            creature.TargetTileIndex = destination;
+
+            context.Emit(SystemName, "object_picked_up",
+                $"imp={creature.Id} player={creature.OwnerPlayerId} object={thing.Id} " +
+                $"type={ObjectName(context, thing)} " +
+                $"to={Describe(world, destination)} steps={creature.Body.PathTotalCount}");
+            return;
+        }
+
+        context.Emit(SystemName, "object_abandoned",
+            $"imp={creature.Id} object={wanted} reason={(_looseTileObjects.Count == 0 ? "gone" : "nowhere_to_take_it")}");
+        WorkEnded(context, creature);
+        GoIdle(creature);
     }
 
-    /// <summary>Carrying a loose object, and shelving it on arrival.</summary>
+    /// <summary>Carrying a loose object; states 31, 32 and 33 store it, or look for another place, the
+    /// turn after the walk.</summary>
     private void UpdateCarryingObject(
         SimulationContext context, CreatureState creature, WorldPathGrid grid)
     {
         WorldState world = context.World;
         ObjectState? thing = world.ObjectById(creature.CarriedObjectId);
+        if (thing is not null)
+        {
+            ObjectCarryRules.FollowCarrier(world, creature, thing);
+        }
+
+        if (StillWalking(context, creature))
+        {
+            return;
+        }
 
         if (thing is null)
         {
@@ -292,82 +322,18 @@ public sealed partial class ImpTaskSystem
             return;
         }
 
-        ObjectCarryRules.FollowCarrier(world, creature, thing);
-
-        if (context.Database.ObjectById(thing.ObjectTypeId) is { IsSpecial: true } or { IsSpellBook: true })
-        {
-            if (!creature.HasRoute)
-            {
-                StoreLibraryObject(context, creature, grid, thing);
-            }
-            return;
-        }
-
-        int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        if (here != creature.TargetTileIndex)
-        {
-            if (creature.HasRoute)
-            {
-                return;
-            }
-
-            int destination = CrateRules.IsCrate(context.Database, thing)
-                ? CrateHome(context, creature)
-                : ObjectCarryRules.TryDestinationFor(context, creature, thing);
-
-            if (destination >= 0 && RouteTo(context, creature, grid, destination))
-            {
-                // The carry state finds the tile unsuitable and asks the helper again.
-                creature.TargetTileIndex = destination;
-                int carrying = creature.UtilityNewState;
-                StateShadow.Arrive(context, SystemName, creature);
-                BeginTaskWalk(context, creature, carrying, noTeleport: carrying != ImpStates.CarryingCorpse);
-                return;
-            }
-
-            context.Emit(SystemName, "object_dropped",
-                $"imp={creature.Id} object={thing.Id} " +
-                $"at=({creature.Tile.X},{creature.Tile.Y}) reason=no_route");
-            ObjectCarryRules.Drop(world, creature, thing);
-            StateShadow.ToIdle(context, SystemName, creature);
-            GoIdle(creature);
-            return;
-        }
-
         if (CrateRules.IsCrate(context.Database, thing))
         {
-            StoreCrate(context, creature, grid, thing, here);
+            StoreCrate(context, creature, grid, thing, (creature.Tile.Y * world.Width) + creature.Tile.X);
             return;
         }
 
-        // Somebody else shelved something here while this imp was walking.
-        if (ObjectCarryRules.ObjectOn(world, here) is { } sitting && sitting.Id != thing.Id)
-        {
-            context.Emit(SystemName, "object_dropped",
-                $"imp={creature.Id} object={thing.Id} " +
-                $"at=({creature.Tile.X},{creature.Tile.Y}) reason=tile_taken");
-            ObjectCarryRules.Drop(world, creature, thing);
-            StateShadow.ToIdle(context, SystemName, creature);
-            GoIdle(creature);
-            return;
-        }
-
-        ObjectCarryRules.Deliver(creature, thing, creature.OwnerPlayerId, here);
-
-        context.Emit(SystemName, "object_stored",
-            $"imp={creature.Id} player={creature.OwnerPlayerId} object={thing.Id} " +
-            $"type={ObjectName(context, thing)} " +
-            $"{Describe(world, here)}");
-
-        // Stored: the carry state sets 10.
-        WorkEnded(context, creature);
-        GoIdle(creature);
+        StoreLibraryObject(context, creature, grid, thing);
     }
 
     private void StoreLibraryObject(SimulationContext context, CreatureState creature, WorldPathGrid grid, ObjectState thing)
     {
         WorldState world = context.World;
-        StateShadow.Arrive(context, SystemName, creature);
         ObjectCarryRules.Drop(world, creature, thing);
         RoomInstance? library = RoomIndex.RoomAt(world, context.Database, thing.TileIndex);
         bool stored = library?.OwnerPlayerId == creature.OwnerPlayerId
@@ -686,71 +652,87 @@ public sealed partial class ImpTaskSystem
         return RouteTo(context, worker, grid, point) ? point : -1;
     }
 
-    /// <summary>Walking to a body, and picking it up on arrival.</summary>
+    /// <summary>States 40 and 42, the turn after the walk. 42 (<c>0x00467D00</c>) offers each creature on
+    /// the Imp's tile, newest first, to the casualty chooser <c>0x0046E610</c> until one is taken, which
+    /// refuses anything not dying; 40 takes the corpse it came for. With none the Imp sets 10. The walk
+    /// itself never looked at the body.</summary>
     private void UpdateFetchingBody(
         SimulationContext context, CreatureState creature, WorldPathGrid grid)
     {
-        WorldState world = context.World;
-        CreatureState? body = world.CreatureById(creature.TargetBodyId);
-
-        // Somebody else took it, it rotted, or it was rescued by another imp.
-        if (body is null || !CarryRules.IsCarryable(body))
+        if (StillWalking(context, creature))
         {
-            context.Emit(SystemName, "body_abandoned",
-                $"imp={creature.Id} body={creature.TargetBodyId} reason=gone");
-            ForgetBody(creature);
-            WorkEnded(context, creature);
-            GoIdle(creature);
             return;
         }
 
-        // Still on the road.
-        if (creature.Tile != body.Tile)
+        int wanted = creature.TargetBodyId;
+        ForgetBody(creature);
+        if (creature.Dk2StateId == ImpStates.PickingUpCorpse)
         {
-            if (creature.HasRoute)
+            if (context.World.CreatureById(wanted) is { } corpse && corpse.Tile == creature.Tile
+                && CreatureDeathRules.IsCorpse(corpse) && CarryRules.IsCarryable(corpse)
+                && TryTakeBody(context, creature, grid, corpse))
             {
                 return;
             }
-
-            context.Emit(SystemName, "body_abandoned",
-                $"imp={creature.Id} body={body.Id} reason=out_of_reach");
-            ForgetBody(creature);
-            StateShadow.ToIdle(context, SystemName, creature);
-            GoIdle(creature);
-            return;
         }
-
-        StateShadow.Arrive(context, SystemName, creature);
-        int destination = IsOwnCasualty(creature, body) ? RouteOwnCasualty(context, creature, grid, body)
-            : CreatureDeathRules.IsCorpse(body) ? GraveyardRules.CorpseDestination(context, creature.OwnerPlayerId)
-            : CarryRules.TryDestinationFor(context, creature, body, Navigation.MoveOptions.Loose);
-        if (destination < 0 || (!IsOwnCasualty(creature, body) && !RouteTo(context, creature, grid, destination)))
+        else
         {
-            context.Emit(SystemName, "body_abandoned",
-                $"imp={creature.Id} body={body.Id} reason=nowhere_to_take_it");
-            ForgetBody(creature);
-            WorkEnded(context, creature);
-            GoIdle(creature);
-            return;
+            _bodiesHere.Clear();
+            foreach (CreatureState candidate in context.World.Creatures)
+            {
+                if (candidate.Tile == creature.Tile && CreatureDeathRules.IsDying(candidate) && CarryRules.IsCarryable(candidate))
+                {
+                    _bodiesHere.Add(candidate);
+                }
+            }
+            _bodiesHere.Sort(static (a, b) => b.TileLink.Order.CompareTo(a.TileLink.Order));
+            foreach (CreatureState casualty in _bodiesHere)
+            {
+                if (TryTakeBody(context, creature, grid, casualty))
+                {
+                    return;
+                }
+            }
         }
 
-        // 40 walks a corpse to 41; 42 chooses by ownership through 0x0046E610.
-        BeginTaskWalk(context, creature,
-            CreatureDeathRules.IsCorpse(body) ? ImpStates.CarryingCorpse
-            : body.OwnerPlayerId == creature.OwnerPlayerId ? ImpStates.CarryingToLair
-            : ImpStates.CarryingToPrison, noTeleport: true);
+        context.Emit(SystemName, "body_abandoned", $"imp={creature.Id} body={wanted} reason=none_to_take");
+        WorkEnded(context, creature);
+        GoIdle(creature);
+    }
 
-        ForgetBody(creature);
+    /// <summary>The choosers' common end: a place for the body and a walk to it, and only then the body is
+    /// lifted. 40 resumes in 41; <c>0x0046E610</c> chooses 45 or 43 by ownership.</summary>
+    private bool TryTakeBody(SimulationContext context, CreatureState creature, WorldPathGrid grid, CreatureState body)
+    {
+        bool corpse = CreatureDeathRules.IsCorpse(body), own = IsOwnCasualty(creature, body);
+        int destination = own ? RouteOwnCasualty(context, creature, grid, body)
+            : corpse ? GraveyardRules.CorpseDestination(context, creature.OwnerPlayerId)
+            : CarryRules.TryDestinationFor(context, creature, body, Navigation.MoveOptions.Loose);
+        if (destination < 0 || (!own && !RouteTo(context, creature, grid, destination)))
+        {
+            return false;
+        }
+
+        BeginTaskWalk(context, creature, CarryingStateOf(corpse, own), noTeleport: true);
         CarryRules.PickUp(creature, body);
         creature.TargetTileIndex = destination;
 
         context.Emit(SystemName, "body_picked_up",
             $"imp={creature.Id} player={creature.OwnerPlayerId} body={body.Id} " +
-            $"kind={(CreatureDeathRules.IsCorpse(body) ? "corpse" : "unconscious")} " +
-            $"to={Describe(world, destination)} steps={creature.Body.PathTotalCount}");
+            $"kind={(corpse ? "corpse" : "unconscious")} " +
+            $"to={Describe(context.World, destination)} steps={creature.Body.PathTotalCount}");
+        return true;
     }
 
-    /// <summary>Carrying a body, and delivering it on arrival.</summary>
+    private static int CarryingStateOf(bool corpse, bool own)
+    {
+        return corpse ? ImpStates.CarryingCorpse : own ? ImpStates.CarryingToLair : ImpStates.CarryingToPrison;
+    }
+
+    private readonly List<CreatureState> _bodiesHere = [];
+
+    /// <summary>Carrying a body; states 41, 43, 44 and 45 deliver it, or look for another place, the turn
+    /// after the walk.</summary>
     private void UpdateCarryingBody(
         SimulationContext context, CreatureState creature, WorldPathGrid grid)
     {
@@ -763,25 +745,27 @@ public sealed partial class ImpTaskSystem
 
         CreatureState? body = world.CreatureById(creature.CarriedCreatureId);
 
+        // The body goes where the arms go, and this runs after the mover, so it
+        // is never a tick behind.
+        if (body is not null)
+        {
+            CarryRules.FollowCarrier(creature, body);
+        }
+
+        if (StillWalking(context, creature))
+        {
+            return;
+        }
+
         // It rotted in the imp's arms, which a long walk to a distant graveyard
-        // really can do (Q164).
+        // really can do (Q164): the carry state finds no body and returns 0, which is idle (0x00468010).
         if (body is null)
         {
             creature.CarriedCreatureId = -1;
-            // The walk goes on; at its end the carry state finds no body and returns 0, which is idle (0x00468010).
-            if (creature.HasRoute)
-            {
-                return;
-            }
-
             StateShadow.ToIdle(context, SystemName, creature);
             GoIdle(creature);
             return;
         }
-
-        // The body goes where the arms go, and this runs after the mover, so it
-        // is never a tick behind.
-        CarryRules.FollowCarrier(creature, body);
 
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
         // State 45 delivers only on a Lair tile; elsewhere (the bed's tile sold during the walk) it
@@ -791,8 +775,8 @@ public sealed partial class ImpTaskSystem
         bool own = IsOwnCasualty(creature, body);
         bool corpse = CreatureDeathRules.IsCorpse(body);
         // State 41's handler asks for the carrying sound at its start (0x00467B37) whenever it runs for a
-        // corpse, which is when the walk has ended; the creature update asks again for a body still held.
-        if (corpse && (here == creature.TargetTileIndex || !creature.HasRoute))
+        // corpse; the creature update asks again for a body still held.
+        if (corpse)
         {
             ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.CarriedThing);
         }
@@ -807,11 +791,6 @@ public sealed partial class ImpTaskSystem
             || (own && RoomIndex.RoomAt(world, context.Database, here) is not { Definition.TypeId: RoomTypeId.Lair })
             || (corpse && !GraveyardRules.TryLay(world, context.Database, body, here)))
         {
-            if (here != creature.TargetTileIndex && creature.HasRoute)
-            {
-                return;
-            }
-
             // The destination moved or the route was lost. Try again from here;
             // failing that, put the body down where it stands.
             int destination = own ? RouteOwnCasualty(context, creature, grid, body)
@@ -821,9 +800,7 @@ public sealed partial class ImpTaskSystem
             {
                 // 41, 43 and 45 each re-route to themselves.
                 creature.TargetTileIndex = destination;
-                int carrying = creature.UtilityNewState;
-                StateShadow.Arrive(context, SystemName, creature);
-                BeginTaskWalk(context, creature, carrying, noTeleport: carrying != ImpStates.CarryingCorpse);
+                BeginTaskWalk(context, creature, CarryingStateOf(corpse, own), noTeleport: !corpse);
                 return;
             }
 
@@ -836,7 +813,6 @@ public sealed partial class ImpTaskSystem
             return;
         }
 
-        StateShadow.Arrive(context, SystemName, creature);
         Deliver(context, creature, body, grid);
     }
 
@@ -1134,7 +1110,6 @@ public sealed partial class ImpTaskSystem
             if (PrisonRules.AdmitsAt(world, context.Database, cell) && RouteTo(context, creature, grid, cell))
             {
                 creature.TargetTileIndex = cell;
-                StateShadow.Arrive(context, SystemName, creature);
                 WorkerPickupRules.SetEnabled(creature, false);
                 BeginTaskWalk(context, creature, ImpStates.AtThePrisonDoor, noTeleport: true);
                 return true;
@@ -1149,7 +1124,6 @@ public sealed partial class ImpTaskSystem
             if (door >= 0 && RouteTo(context, creature, grid, door))
             {
                 creature.TargetTileIndex = door;
-                StateShadow.Arrive(context, SystemName, creature);
                 BeginTaskWalk(context, creature, ImpStates.CarryingToPrison, noTeleport: true);
                 return true;
             }
@@ -1159,7 +1133,6 @@ public sealed partial class ImpTaskSystem
         if (next >= 0 && next != here && RouteTo(context, creature, grid, next))
         {
             creature.TargetTileIndex = next;
-            StateShadow.Arrive(context, SystemName, creature);
             BeginTaskWalk(context, creature, ImpStates.CarryingToPrison, noTeleport: true);
             context.Emit(SystemName, "prisoner_redirected",
                 $"imp={creature.Id} body={body.Id} from={Describe(world, here)} to={Describe(world, next)}");
@@ -1215,13 +1188,11 @@ public sealed partial class ImpTaskSystem
     /// and it sets 10. A lost route ends the errand where the imp stands.</summary>
     private static void UpdateLeavingThePrison(SimulationContext context, CreatureState creature)
     {
-        int here = (creature.Tile.Y * context.World.Width) + creature.Tile.X;
-        if (here != creature.TargetTileIndex && creature.HasRoute)
+        if (StillWalking(context, creature))
         {
             return;
         }
 
-        StateShadow.Arrive(context, SystemName, creature);
         WorkerPickupRules.SetEnabled(creature, true);
         WorkEnded(context, creature);
         GoIdle(creature);

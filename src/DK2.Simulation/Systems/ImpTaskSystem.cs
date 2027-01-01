@@ -420,12 +420,13 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
             {
                 return;
             }
-            // State 26 checks task and hands after its action (0x00465870): a task that outlived
-            // the seam lets full hands take the store walk rather than the claim (mining-finish.md).
+            // State 26 checks the task, the hands and the pile underfoot before the seam (0x00465870):
+            // while the task outlives the seam, full hands take the store walk, and a pile over the limit
+            // sends the miner to 10, and neither raises the claim (mining-finish.md).
             if (creature.TargetWork == TileWorkKind.MineGold
                 && creature.Dk2StateId == ImpStates.For(TileWorkKind.MineGold).Work
                 && context.World.TileAtIndex(creature.TargetTileIndex).DigTaskOutlivesWallFor.Contains(creature.OwnerPlayerId)
-                && HandsFull(context, creature, definition) && TryDepositTheLoad(context, creature))
+                && TryLeaveTheSeam(context, creature, definition))
             {
                 return;
             }
@@ -434,13 +435,14 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
                 $"imp={creature.Id} {Describe(context.World, creature.TargetTileIndex)} " +
                 $"{creature.TargetWork} reason=gone");
             bool atWork = creature.Dk2StateId == ImpStates.For(creature.TargetWork).Work;
-            if (atWork && creature.TargetWork == TileWorkKind.Reinforce
+            if (atWork && creature.TargetWork == TileWorkKind.Reinforce && !creature.WallTaskGone
                 && !DigMarkCancelsWallWork(context.Database,
                     context.World.TileAtIndex(creature.TargetTileIndex), creature.OwnerPlayerId))
             {
                 ReinforcementRules.FillCorners(context,
                     new TilePos(creature.TargetTileIndex % context.World.Width,
                         creature.TargetTileIndex / context.World.Width), creature.OwnerPlayerId);
+                DeleteReinforceTask(context.World, creature, creature.TargetTileIndex);
             }
 
             int dug = creature.TargetTileIndex;
@@ -473,10 +475,10 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
 
     /// <summary>Whether a worker whose job has gone keeps on anyway, because its state does not look
     /// at the task: a walk (state 6, <c>0x00470C80</c>) only moves and tests arrival, so the state it
-    /// resumes decides; the dig entry (state 13, <c>0x004654F0</c>) tests only that the dig task's
-    /// entry is alive (<c>0x00508070</c>), and the entry outlives the fallen wall until a raise or a
-    /// dig walk removes it, so the worker goes on to 14, which raises the claim
-    /// (imp-claim-path.md, ADR-0516).</summary>
+    /// resumes decides; the dig and mine entries (states 13 and 25, <c>0x004654F0</c> and
+    /// <c>0x00465790</c>) test only that the task's entry is alive (<c>0x00508070</c>), and the entry
+    /// outlives the fallen wall or spent seam until a raise or a dig walk removes it, so the worker goes
+    /// on to 14 or 26, which raises the claim (imp-claim-path.md, ADR-0516).</summary>
     private static bool HoldsCourse(SimulationContext context, CreatureState creature)
     {
         if (StateShadow.IsTravelling(creature))
@@ -484,8 +486,7 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
             return true;
         }
 
-        return creature.Dk2StateId == ImpStates.For(TileWorkKind.Dig).Entry
-            && creature.TargetWork is TileWorkKind.Dig or TileWorkKind.DigOwnWall or TileWorkKind.DigEnemyWall
+        return IsExcavation(creature.TargetWork) && creature.Dk2StateId == ImpStates.For(creature.TargetWork).Entry
             && context.World.TileAtIndex(creature.TargetTileIndex).DigTaskOutlivesWallFor.Contains(creature.OwnerPlayerId);
     }
 

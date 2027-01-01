@@ -356,12 +356,12 @@ public class ImpStateTests
         FloorGold.Drop(sim.World, db, (2 * sim.World.Width) + 2, hands);
 
         Assert.Equal(
-            [(Select, 0, 0), (Walk, Select, ImpStates.PickingUpGold),
+            [(Select, 0, 0), (Walk, Select, ImpStates.PickingUpGold), (ImpStates.PickingUpGold, Select, Idle),
              (Walk, ImpStates.PickingUpGold, ImpStates.AtTheStore),
              (ImpStates.AtTheStore, ImpStates.PickingUpGold, Idle),
              (ImpStates.PuttingDownGold, ImpStates.PickingUpGold, Idle),
              (Select, ImpStates.PickingUpGold, Idle)],
-            StatesSeen(sim, 100).Take(6));
+            StatesSeen(sim, 100).Take(7));
         Assert.Contains(events.Events, e => e.Kind == "gold_delivered" && e.Detail.Contains($"amount={hands}"));
         Assert.DoesNotContain(events.Events, e => e.Kind == "state_refused");
     }
@@ -406,9 +406,10 @@ public class ImpStateTests
 
         Assert.Equal(
             [(Select, 0, 0), (Walk, Select, ImpStates.PickingUpObject),
-             (Walk, ImpStates.PickingUpObject, carrying),
+             (ImpStates.PickingUpObject, Select, Idle),
+             (Walk, ImpStates.PickingUpObject, carrying), (carrying, ImpStates.PickingUpObject, Idle),
              (Select, ImpStates.PickingUpObject, Idle)],
-            StatesSeen(sim, 200).Take(4));
+            StatesSeen(sim, 200).Take(6));
         Assert.Contains(events.Events, e => e.Kind == "object_stored");
         Assert.DoesNotContain(events.Events, e => e.Kind == "state_refused");
     }

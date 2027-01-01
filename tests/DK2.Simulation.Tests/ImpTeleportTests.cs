@@ -112,7 +112,7 @@ public class ImpTeleportTests
             ObjectState crate = context.World.SpawnObject(context.Database, objectType, PlayerIds.Neutral,
                 imp.Tile.Y * context.World.Width + imp.Tile.X);
             imp.TargetObjectId = crate.Id;
-            CreatureStateMachine.BeginTravel(context.Hooks, imp, 6, ImpStates.PickingUpObject);
+            StatePlacement.Place(imp, ImpStates.PickingUpObject);
             var grid = new WorldPathGrid(context.Database, context.World, context.Database.CreatureById(imp.CreatureTypeId));
             typeof(ImpTaskSystem).GetMethod("UpdateFetchingObject", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(new ImpTaskSystem(), [context, imp, grid]);
