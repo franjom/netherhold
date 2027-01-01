@@ -173,7 +173,7 @@ settle it: Q573.
 
 | state | handler | what it would do |
 |---|---|---|
-| 49 | `0x00468510` | one call through the creature's vtable slot `+0x20`, then stays |
+| 49 | `0x00468510` | sets the creature's health to 0 (vtable slot `+0x20`, `0x004B2AD0`): it kills its creature |
 | 50, 241 | `0x004B4C20` | returns 1: stays for ever |
 | 132, 201, 253 | `0x00484940` | returns 0: the dispatcher idles it |
 | 159 | `0x00463320` | on a Hero Gate Front End (room 21) of its own, action 57, or 35 if it has no 57; else 1 |

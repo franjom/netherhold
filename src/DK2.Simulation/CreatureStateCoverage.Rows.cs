@@ -62,7 +62,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(46, typeof(ImpStates), nameof(ImpStates.LeavingThePrisoner)));
         rows.Add(Built(47, typeof(ImpStates), nameof(ImpStates.TakingTheRefusedBody)));
         rows.Add(Built(48, typeof(ImpStates), nameof(ImpStates.PuttingDownTheRefusedBody)));
-        rows.Add(Unreachable(49, "STRONGLY INFERRED: no entry by any scan; its handler 0x00468510 makes one virtual call on the creature and stays: room-return-states.md §8"));
+        rows.Add(Unreachable(49, "STRONGLY INFERRED: no entry by any scan; its handler 0x00468510 sets the creature's health to 0 (0x004B2AD0): room-return-states.md §8"));
         rows.Add(Unreachable(50, "STRONGLY INFERRED: no entry by any scan; its handler 0x004B4C20 only returns 1: room-return-states.md §8"));
         rows.Add(Built(51, typeof(ImpStates), nameof(ImpStates.TeleportingOut)));
         rows.Add(Built(52, typeof(ImpStates), nameof(ImpStates.TeleportingIn)));
