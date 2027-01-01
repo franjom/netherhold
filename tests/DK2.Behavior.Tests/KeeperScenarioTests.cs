@@ -139,15 +139,18 @@ public class Level11AKeeperScenarioTests
                 && callX >= room.MinX - 2 && callX <= room.MaxX + 2
                 && callY >= room.MinY - 2 && callY <= room.MaxY + 2);
             Assert.NotNull(enemyHeart);
-            // Every call is at an attacked enemy's Heart, and is heeded before the next. The army may meet other enemies and traps on
-            // the way to a far one, so the fight at a Heart is asked of the whole run, below.
-            Assert.Contains(run.Events, e => e.Kind == "call_to_arms_heeded" && e.Tick.Value >= callEmission.InputTick
-                && e.Tick.Value < nextCall && e.Detail.Contains("player=5"));
+            // Every call is at an attacked enemy's Heart, and is heeded before the next; or the army already fights at that
+            // Heart while the flag stands, and nobody is left to heed it. The army may meet other enemies and traps on the
+            // way to a far one, so the fight at a Heart is asked of the whole run, below.
+            Assert.Contains(run.Events, e => e.Tick.Value >= callEmission.InputTick && e.Tick.Value < nextCall
+                && ((e.Kind == "call_to_arms_heeded" && e.Detail.Contains("player=5"))
+                    || (e.Kind == "engaged" && e.Detail.Contains($"player=5 heart={enemyHeart.OwnerPlayerId} "))));
             _output.WriteLine($"call t{callEmission.InputTick} at ({callX},{callY}) heart {enemyHeart.OwnerPlayerId}: heeded "
                 + string.Join(",", run.Events.Where(e => e.Kind == "call_to_arms_heeded" && e.Detail.Contains("player=5")
                     && e.Tick.Value >= callEmission.InputTick && e.Tick.Value < nextCall).Select(e => e.Tick.Value)));
         }
 
+        Assert.Contains(run.Events, e => e.Kind == "call_to_arms_heeded" && e.Detail.Contains("player=5"));
         Assert.Contains(run.Events, e => e.Kind == "engaged" && e.Detail.Contains("type=Mistress player=5 heart=6"));
         Assert.DoesNotContain(run.Unsupported, s => s.StartsWith("computer_keepers", StringComparison.Ordinal));
     }

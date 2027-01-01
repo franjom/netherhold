@@ -775,9 +775,9 @@ rooms:
     sizes:
       - { side: 3, tiles: 9, floor_slots: 1, capacity: 5, attraction: 5, gold: 0, furniture: 5, open_capacity: 0, open_attraction: 0, open_furniture: 1 }
       - { side: 4, tiles: 16, floor_slots: 2, capacity: 6, attraction: 6, gold: 0, furniture: 6, open_capacity: 2, open_attraction: 2, open_furniture: 2 }
-      - { side: 5, tiles: 25, floor_slots: 5, capacity: 13, attraction: 13, gold: 0, furniture: 13, open_capacity: 5, open_attraction: 5, open_furniture: 5 }
-      - { side: 6, tiles: 36, floor_slots: 8, capacity: 16, attraction: 16, gold: 0, furniture: 16, open_capacity: 8, open_attraction: 8, open_furniture: 8 }
-      - { side: 7, tiles: 49, floor_slots: 13, capacity: 25, attraction: 25, gold: 0, furniture: 25, open_capacity: 13, open_attraction: 13, open_furniture: 13 }
+      - { side: 5, tiles: 25, floor_slots: 5, capacity: 13, attraction: 13, gold: 0, furniture: 17, open_capacity: 5, open_attraction: 5, open_furniture: 9 }
+      - { side: 6, tiles: 36, floor_slots: 8, capacity: 16, attraction: 16, gold: 0, furniture: 22, open_capacity: 8, open_attraction: 8, open_furniture: 14 }
+      - { side: 7, tiles: 49, floor_slots: 13, capacity: 25, attraction: 25, gold: 0, furniture: 35, open_capacity: 13, open_attraction: 13, open_furniture: 23 }
     rectangles:
       - { width: 1, height: 1, tiles: 1, floor_slots: 0, capacity: 0, attraction: 0, gold: 0, furniture: 0, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
       - { width: 1, height: 2, tiles: 2, floor_slots: 0, capacity: 0, attraction: 0, gold: 0, furniture: 0, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
@@ -799,35 +799,35 @@ rooms:
       - { width: 3, height: 4, tiles: 12, floor_slots: 1, capacity: 5, attraction: 5, gold: 0, furniture: 5, open_capacity: 0, open_attraction: 0, open_furniture: 1 }
       - { width: 3, height: 5, tiles: 15, floor_slots: 2, capacity: 8, attraction: 8, gold: 0, furniture: 8, open_capacity: 2, open_attraction: 2, open_furniture: 2 }
       - { width: 3, height: 6, tiles: 18, floor_slots: 2, capacity: 8, attraction: 8, gold: 0, furniture: 8, open_capacity: 2, open_attraction: 2, open_furniture: 2 }
-      - { width: 3, height: 7, tiles: 21, floor_slots: 3, capacity: 11, attraction: 11, gold: 0, furniture: 11, open_capacity: 3, open_attraction: 3, open_furniture: 3 }
+      - { width: 3, height: 7, tiles: 21, floor_slots: 3, capacity: 11, attraction: 11, gold: 0, furniture: 15, open_capacity: 3, open_attraction: 3, open_furniture: 7 }
       - { width: 4, height: 1, tiles: 4, floor_slots: 0, capacity: 2, attraction: 2, gold: 0, furniture: 1, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
       - { width: 4, height: 2, tiles: 8, floor_slots: 0, capacity: 3, attraction: 3, gold: 0, furniture: 2, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
       - { width: 4, height: 3, tiles: 12, floor_slots: 1, capacity: 5, attraction: 5, gold: 0, furniture: 5, open_capacity: 0, open_attraction: 0, open_furniture: 1 }
       - { width: 4, height: 4, tiles: 16, floor_slots: 2, capacity: 6, attraction: 6, gold: 0, furniture: 6, open_capacity: 2, open_attraction: 2, open_furniture: 2 }
-      - { width: 4, height: 5, tiles: 20, floor_slots: 3, capacity: 9, attraction: 9, gold: 0, furniture: 9, open_capacity: 3, open_attraction: 3, open_furniture: 3 }
-      - { width: 4, height: 6, tiles: 24, floor_slots: 4, capacity: 10, attraction: 10, gold: 0, furniture: 10, open_capacity: 4, open_attraction: 4, open_furniture: 4 }
-      - { width: 4, height: 7, tiles: 28, floor_slots: 5, capacity: 13, attraction: 13, gold: 0, furniture: 13, open_capacity: 5, open_attraction: 5, open_furniture: 5 }
+      - { width: 4, height: 5, tiles: 20, floor_slots: 3, capacity: 9, attraction: 9, gold: 0, furniture: 11, open_capacity: 3, open_attraction: 3, open_furniture: 5 }
+      - { width: 4, height: 6, tiles: 24, floor_slots: 4, capacity: 10, attraction: 10, gold: 0, furniture: 12, open_capacity: 4, open_attraction: 4, open_furniture: 6 }
+      - { width: 4, height: 7, tiles: 28, floor_slots: 5, capacity: 13, attraction: 13, gold: 0, furniture: 19, open_capacity: 5, open_attraction: 5, open_furniture: 11 }
       - { width: 5, height: 1, tiles: 5, floor_slots: 0, capacity: 3, attraction: 3, gold: 0, furniture: 2, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
       - { width: 5, height: 2, tiles: 10, floor_slots: 0, capacity: 5, attraction: 5, gold: 0, furniture: 4, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
-      - { width: 5, height: 3, tiles: 15, floor_slots: 2, capacity: 8, attraction: 8, gold: 0, furniture: 8, open_capacity: 2, open_attraction: 2, open_furniture: 2 }
-      - { width: 5, height: 4, tiles: 20, floor_slots: 3, capacity: 9, attraction: 9, gold: 0, furniture: 9, open_capacity: 3, open_attraction: 3, open_furniture: 3 }
-      - { width: 5, height: 5, tiles: 25, floor_slots: 5, capacity: 13, attraction: 13, gold: 0, furniture: 13, open_capacity: 5, open_attraction: 5, open_furniture: 5 }
-      - { width: 5, height: 6, tiles: 30, floor_slots: 6, capacity: 14, attraction: 14, gold: 0, furniture: 14, open_capacity: 6, open_attraction: 6, open_furniture: 6 }
-      - { width: 5, height: 7, tiles: 35, floor_slots: 8, capacity: 18, attraction: 18, gold: 0, furniture: 18, open_capacity: 8, open_attraction: 8, open_furniture: 8 }
+      - { width: 5, height: 3, tiles: 15, floor_slots: 2, capacity: 8, attraction: 8, gold: 0, furniture: 10, open_capacity: 2, open_attraction: 2, open_furniture: 4 }
+      - { width: 5, height: 4, tiles: 20, floor_slots: 3, capacity: 9, attraction: 9, gold: 0, furniture: 11, open_capacity: 3, open_attraction: 3, open_furniture: 5 }
+      - { width: 5, height: 5, tiles: 25, floor_slots: 5, capacity: 13, attraction: 13, gold: 0, furniture: 17, open_capacity: 5, open_attraction: 5, open_furniture: 9 }
+      - { width: 5, height: 6, tiles: 30, floor_slots: 6, capacity: 14, attraction: 14, gold: 0, furniture: 20, open_capacity: 6, open_attraction: 6, open_furniture: 12 }
+      - { width: 5, height: 7, tiles: 35, floor_slots: 8, capacity: 18, attraction: 18, gold: 0, furniture: 20, open_capacity: 8, open_attraction: 8, open_furniture: 10 }
       - { width: 6, height: 1, tiles: 6, floor_slots: 0, capacity: 3, attraction: 3, gold: 0, furniture: 2, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
       - { width: 6, height: 2, tiles: 12, floor_slots: 0, capacity: 5, attraction: 5, gold: 0, furniture: 4, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
-      - { width: 6, height: 3, tiles: 18, floor_slots: 2, capacity: 8, attraction: 8, gold: 0, furniture: 8, open_capacity: 2, open_attraction: 2, open_furniture: 2 }
-      - { width: 6, height: 4, tiles: 24, floor_slots: 4, capacity: 10, attraction: 10, gold: 0, furniture: 10, open_capacity: 4, open_attraction: 4, open_furniture: 4 }
-      - { width: 6, height: 5, tiles: 30, floor_slots: 6, capacity: 14, attraction: 14, gold: 0, furniture: 14, open_capacity: 6, open_attraction: 6, open_furniture: 6 }
-      - { width: 6, height: 6, tiles: 36, floor_slots: 8, capacity: 16, attraction: 16, gold: 0, furniture: 16, open_capacity: 8, open_attraction: 8, open_furniture: 8 }
-      - { width: 6, height: 7, tiles: 42, floor_slots: 10, capacity: 20, attraction: 20, gold: 0, furniture: 20, open_capacity: 10, open_attraction: 10, open_furniture: 10 }
+      - { width: 6, height: 3, tiles: 18, floor_slots: 2, capacity: 8, attraction: 8, gold: 0, furniture: 10, open_capacity: 2, open_attraction: 2, open_furniture: 4 }
+      - { width: 6, height: 4, tiles: 24, floor_slots: 4, capacity: 10, attraction: 10, gold: 0, furniture: 12, open_capacity: 4, open_attraction: 4, open_furniture: 6 }
+      - { width: 6, height: 5, tiles: 30, floor_slots: 6, capacity: 14, attraction: 14, gold: 0, furniture: 18, open_capacity: 6, open_attraction: 6, open_furniture: 10 }
+      - { width: 6, height: 6, tiles: 36, floor_slots: 8, capacity: 16, attraction: 16, gold: 0, furniture: 22, open_capacity: 8, open_attraction: 8, open_furniture: 14 }
+      - { width: 6, height: 7, tiles: 42, floor_slots: 10, capacity: 20, attraction: 20, gold: 0, furniture: 22, open_capacity: 10, open_attraction: 10, open_furniture: 12 }
       - { width: 7, height: 1, tiles: 7, floor_slots: 0, capacity: 4, attraction: 4, gold: 0, furniture: 3, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
       - { width: 7, height: 2, tiles: 14, floor_slots: 0, capacity: 7, attraction: 7, gold: 0, furniture: 6, open_capacity: 0, open_attraction: 0, open_furniture: 0 }
-      - { width: 7, height: 3, tiles: 21, floor_slots: 3, capacity: 11, attraction: 11, gold: 0, furniture: 11, open_capacity: 3, open_attraction: 3, open_furniture: 3 }
-      - { width: 7, height: 4, tiles: 28, floor_slots: 5, capacity: 13, attraction: 13, gold: 0, furniture: 13, open_capacity: 5, open_attraction: 5, open_furniture: 5 }
-      - { width: 7, height: 5, tiles: 35, floor_slots: 8, capacity: 18, attraction: 18, gold: 0, furniture: 18, open_capacity: 8, open_attraction: 8, open_furniture: 8 }
-      - { width: 7, height: 6, tiles: 42, floor_slots: 10, capacity: 20, attraction: 20, gold: 0, furniture: 20, open_capacity: 10, open_attraction: 10, open_furniture: 10 }
-      - { width: 7, height: 7, tiles: 49, floor_slots: 13, capacity: 25, attraction: 25, gold: 0, furniture: 25, open_capacity: 13, open_attraction: 13, open_furniture: 13 }
+      - { width: 7, height: 3, tiles: 21, floor_slots: 3, capacity: 11, attraction: 11, gold: 0, furniture: 13, open_capacity: 3, open_attraction: 3, open_furniture: 5 }
+      - { width: 7, height: 4, tiles: 28, floor_slots: 5, capacity: 13, attraction: 13, gold: 0, furniture: 15, open_capacity: 5, open_attraction: 5, open_furniture: 7 }
+      - { width: 7, height: 5, tiles: 35, floor_slots: 8, capacity: 18, attraction: 18, gold: 0, furniture: 20, open_capacity: 8, open_attraction: 8, open_furniture: 10 }
+      - { width: 7, height: 6, tiles: 42, floor_slots: 10, capacity: 20, attraction: 20, gold: 0, furniture: 22, open_capacity: 10, open_attraction: 10, open_furniture: 12 }
+      - { width: 7, height: 7, tiles: 49, floor_slots: 13, capacity: 25, attraction: 25, gold: 0, furniture: 35, open_capacity: 13, open_attraction: 13, open_furniture: 23 }
     attracts:
       - { creature: 18, name: "Thief", min_tiles: 0, capped_by_this_room: true, portal: false }
       - { creature: 24, name: "Rogue", min_tiles: 0, capped_by_this_room: true, portal: true }
