@@ -29,12 +29,15 @@ public static class LowHealthSpeedRules
         return IsWeak(database, definition, creature) ? ((cap >> 4) * 50 / 100) << 4 : cap;
     }
 
-    /// <summary>The stamp half (<c>0x004896C8..0x00489705</c>): on an odd turn each of
+    /// <summary>The stamp half (<c>0x004896C8..0x00489705</c>): on an odd game turn each of
     /// <c>+0x41B</c>, <c>+0x41F</c>, <c>+0x423</c> and <c>+0x427</c> goes up one. DK2's never-used
-    /// zero becomes one, still long ready; ours keeps <see cref="CreatureState.NeverUsed"/>.</summary>
+    /// zero becomes one, still long ready; ours keeps <see cref="CreatureState.NeverUsed"/>. The
+    /// turn is <paramref name="tick"/> plus one (0x00517490, GameSimulation.cs:388), so the odd
+    /// turns are our even ticks (Q1773).</summary>
     public static void DelayRecharge(GameDatabase database, CreatureDef definition, CreatureState creature, long tick)
     {
-        if ((tick & 1) == 0 || !IsWeak(database, definition, creature))
+        // Odd game turns are our even ticks: the turn is tick + 1 (0x00517490, GameSimulation.cs:388; Q1773).
+        if ((tick & 1) != 0 || !IsWeak(database, definition, creature))
         {
             return;
         }
