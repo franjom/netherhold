@@ -150,8 +150,100 @@ public class DefeatTests
             (goblin.Dk2StateId, goblin.StateBeforeUtilityState, goblin.UtilityNewState));
     }
 
+    /// <summary>0x004DAD09-0x004DAD2F: the fallen keeper's creature bound to him, on a device or in a pit, has its health
+    /// zeroed and is freed by the next turn's removal walk; one bound to another keeper is spared.</summary>
+    [Theory]
+    [InlineData(TortureRules.TorturedState, Keeper, true)]
+    [InlineData(CombatPitRules.WaitingState, Keeper, true)]
+    [InlineData(PrisonRules.InTheCellState, Rival, false)]
+    [InlineData(TortureRules.TorturedState, Rival, false)]
+    public void TheSweepEndsACreatureBoundToTheFallenKeeper_AndSparesOneBoundToAnother(int state, byte holder, bool ends)
+    {
+        (GameDatabase db, WorldState world, _, _, CreatureState goblin, _) = FallenDungeon();
+        StatePlacement.Place(goblin, state);
+        goblin.PrisonOwnerPlayerId = holder;
+        int health = goblin.Health;
+        var sim = new GameSimulation(db, world, 1, [new CreatureRemovalSystem(), new CreatureHealthSystem(), new DungeonHeartSystem()]);
+
+        int turns = 0;
+        while (turns < 12 && goblin.Health == health)
+        {
+            sim.Tick();
+            turns++;
+        }
+
+        Assert.Equal(ends ? 6 : 12, turns);   // the death turn and five more
+        Assert.Equal((state, ends ? 0 : health), (goblin.Dk2StateId, goblin.Health));
+        Assert.False(CreatureDeathRules.IsDying(goblin));
+        sim.Tick();
+        Assert.Equal(ends, world.CreatureById(goblin.Id) is null || CreatureDeathRules.IsCorpse(goblin));
+    }
+
+    /// <summary>The removal walk takes, from the turn after the first sweep, a fallen keeper's creature with no health and no
+    /// collapse due; not one another keeper holds, nor a standing keeper's.</summary>
+    [Theory]
+    [InlineData(6, false, false, false, true)]
+    [InlineData(5, false, false, false, false)]
+    [InlineData(6, true, false, false, false)]
+    [InlineData(6, false, true, false, false)]
+    [InlineData(6, false, false, true, false)]
+    public void TheRemovalWalkFreesOnlyWhatTheSweepZeroed(int turn, bool collapseDue, bool heldByAnother, bool standingKeepers, bool freed)
+    {
+        (_, WorldState world, _, _, CreatureState goblin, CreatureState rivals) = FallenDungeon();
+        CreatureState creature = standingKeepers ? rivals : goblin;
+        var sim = new GameSimulation(Dk2TerrainFixture.Database(), world, 1, [new CreatureRemovalSystem()]);
+        sim.Run(turn);
+        (creature.Health, creature.CollapseDue) = (0, collapseDue);
+        creature.PrisonOwnerPlayerId = heldByAnother ? Rival : PrisonRules.NoPrison;
+
+        sim.Tick();
+
+        Assert.Equal(freed, world.CreatureById(creature.Id) is null || CreatureDeathRules.IsCorpse(creature));
+    }
+
+    /// <summary>The fall hands the rooms to neutral first, which sends everyone on a device to 136 and everyone in a pit to
+    /// 141 (<c>0x004F1FB0</c>, <c>0x004D8000</c>), and those bind them to the new owner before the sweep: it spares them.</summary>
+    [Theory]
+    [InlineData(RoomTypeId.TortureChamber, TortureRules.TorturedState)]
+    [InlineData(RoomTypeId.CombatPit, CombatPitRules.WaitingState)]
+    public void ACreatureOnItsOwnKeepersDeviceOrInHisPitIsReboundToNeutralAndOutlivesTheSweep(RoomTypeId type, int state)
+    {
+        (GameDatabase db, WorldState world, _, _, CreatureState goblin, _) = FallenDungeon(fall: false);
+        Paint(db, world, type, Keeper, 12, 8, 16, 12);
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, 1, Dk2TerrainFixture.DefaultSystems());
+        sim.ObserveWith(sink);
+        sim.Tick();   // the chamber puts up its own furniture
+        ObjectState? wheel = world.Objects.FirstOrDefault(o => o.AutoPlaced && o.ObjectTypeId == TortureRules.WheelObjectId);
+        TilePos at = wheel is null ? new TilePos(14, 10) : new TilePos(wheel.TileIndex % world.Width, wheel.TileIndex / world.Width);
+        (goblin.PosX, goblin.PosY) = (CreatureState.CentreOf(at.X), CreatureState.CentreOf(at.Y));
+        goblin.StopMoving();
+        if (type == RoomTypeId.TortureChamber)
+        {
+            Assert.NotNull(wheel);
+            Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(world, db), goblin));
+        }
+        else
+        {
+            Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, db), goblin, CombatPitRules.ArrivingState));
+            goblin.PitStateEnteredTick = -1;
+        }
+
+        sim.Run(4);
+        Assert.Equal((Keeper, true), (goblin.PrisonOwnerPlayerId, goblin.HeldPlace.IsHeld));
+
+        world.DamageHeart(Keeper, world.Player(Keeper).HeartHealth, Rival);
+        sim.Run(20);
+
+        Assert.NotNull(world.CreatureById(goblin.Id));
+        Assert.Equal(PlayerIds.Neutral, goblin.PrisonOwnerPlayerId);
+        Assert.Equal(state, goblin.Dk2StateId == 6 ? goblin.UtilityNewState : goblin.Dk2StateId);
+        Assert.True(goblin.Health > 0);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "bound_creature_ended");
+    }
+
     [Fact]
-    public void ACreatureOnItsOwnKeepersTortureDeviceIsMarchedOutToo()
+    public void ACreatureInATortureStateWithNoKeeperBindingIsMarchedOut()
     {
         // The rule refuses 194 from the Torture category, but the sweep sets 1 before it
         // (0x004DAE0D-0x004DAE1D), so the creature leaves its device (Q1858).
@@ -371,7 +463,7 @@ public class DefeatTests
 
     // ------------------------------------------------------------------ helpers
 
-    private static (GameDatabase, WorldState, int, CreatureState, CreatureState, CreatureState) FallenDungeon(byte portalOwner = Keeper)
+    private static (GameDatabase, WorldState, int, CreatureState, CreatureState, CreatureState) FallenDungeon(byte portalOwner = Keeper, bool fall = true)
     {
         GameDatabase db = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(
@@ -402,7 +494,11 @@ public class DefeatTests
         CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(10, 6));
         CreatureState rivals = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(9, 9));
 
-        world.DamageHeart(Keeper, world.Player(Keeper).HeartHealth, Rival);
+        if (fall)
+        {
+            world.DamageHeart(Keeper, world.Player(Keeper).HeartHealth, Rival);
+        }
+
         return (db, world, deposited, imp, goblin, rivals);
     }
 

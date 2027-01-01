@@ -102,6 +102,11 @@ public static class DefeatRules
             RoomHealthRules.ReownAutoPlacedObjects(world, room, PlayerIds.Neutral);   // its auto-placed objects (ADR-0672)
             SlabChain.Kick(world, room);   // Room_TransferOwnership's slot +0x0D (ADR-0406)
             JailBreakRules.OnOwnerChanged(context, "Defeat", room, PlayerIds.Neutral);   // a Prison's (0x004E2C30)
+            if (room.Definition.TypeId == RoomTypeId.CombatPit)
+            {
+                Systems.CombatPitSystem.ReleaseAttached(context, place => place.In(room));   // 0x004D8000
+            }
+
             ChickenMovementRules.ChangeHands(world, database, room);   // a Hatchery's
             GoldStore.Recapture(world, database, room, context.Rng, context);   // a Treasury's (ADR-0668)
             rooms++;
@@ -155,6 +160,18 @@ public static class DefeatRules
             $"player={playerId} gold_scattered={gold} piles={piles} rooms_to_neutral={rooms} tiles_fallen={fallen}");
     }
 
+    /// <summary>Whether last turn's sweep zeroed this creature's health: below 1 with no collapse behind it, which the
+    /// removal walk frees at once (<c>0x004B7891</c>), even if its own update let go of the device meanwhile.</summary>
+    internal static bool EndedByTheFall(WorldState world, CreatureState creature, GameTick now)
+    {
+        return creature.Health <= 0 && !creature.CollapseDue && !CreatureDeathRules.IsDying(creature)
+            && !CreatureDeathRules.IsCorpse(creature)
+            && world.HasPlayer(creature.OwnerPlayerId)
+            && (!PrisonRules.HasKeeperBinding(creature) || creature.PrisonOwnerPlayerId == creature.OwnerPlayerId)
+            && world.Player(creature.OwnerPlayerId).HeartHealth == 0
+            && CreaturesGo(new GameTick(now.Value - 1), world.Player(creature.OwnerPlayerId).HeartDiedTick);
+    }
+
     /// <summary>The creature arm, each turn from the fifth: one lying unconscious dies, held or in a
     /// prison it is left alone; a worker is killed outright with the killer as source; anyone else not
     /// already leaving drops its fight, job and bed and sets off for the nearest entrance of
@@ -180,8 +197,21 @@ public static class DefeatRules
                 continue;
             }
 
-            if (CreatureDeathRules.IsDown(state) || HandRules.IsHeld(state) || PrisonRules.IsImprisoned(state))
+            if (CreatureDeathRules.IsDown(state) || HandRules.IsHeld(state))
             {
+                continue;
+            }
+
+            // Bound to another keeper it is spared. Bound to the fallen one, on his device or in his pit, its health
+            // is zeroed with no fall (0x004DAD09-0x004DAD2F), and the next removal walk frees it.
+            if (PrisonRules.HasKeeperBinding(state))
+            {
+                if (state.PrisonOwnerPlayerId == playerId.Value)
+                {
+                    state.Health = 0;
+                    context.Emit(SystemName, "bound_creature_ended", $"creature={state.Id} player={playerId}");
+                }
+
                 continue;
             }
 

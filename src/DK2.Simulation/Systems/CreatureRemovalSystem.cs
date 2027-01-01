@@ -33,7 +33,8 @@ public sealed class CreatureRemovalSystem : ISimulationSystem
         {
             CreatureState state = world.Creatures[i];
             bool zeroed = context.HealthZeroedThisTick.Contains(state);
-            bool remove = zeroed || state.DeathUncounted || HeartDestructionSystem.KilledInHand(world, state);
+            bool remove = zeroed || state.DeathUncounted || HeartDestructionSystem.KilledInHand(world, state)
+                || DefeatRules.EndedByTheFall(world, state, context.Tick);
             if (!remove || state.Health > 0 || CreatureDeathRules.IsCorpse(state))
             {
                 continue;
