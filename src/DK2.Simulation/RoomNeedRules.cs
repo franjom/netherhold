@@ -832,7 +832,7 @@ public static class RoomNeedRules
     internal static bool CanReachRoom(SimulationContext context, CreatureState creature, CreatureDef definition,
         RoomInstance room, Navigation.MoveOptions options)
     {
-        int? point = StealGoldRules.FirstStandable(context.World, context.Database, definition, room);
+        int? point = StealGoldRules.FirstStandable(context.World, context.Database, room);
         if (point is not int tile)
         {
             return false;

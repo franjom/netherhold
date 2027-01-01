@@ -142,7 +142,7 @@ public static class ObjectLandingRules
 
         byte type = thing.ObjectTypeId;
         TempleSacrificeRules.Reconcile(world, context.Database);
-        SacrificeResult result = TempleSacrificeRules.OfferObject(world, context.Database, temple, thing, tile);
+        SacrificeResult result = TempleSacrificeRules.OfferObject(world, context.Database, context.Rng, temple, thing);
         Systems.HandSystem.EmitSacrifice(context, temple.OwnerPlayerId, "object", type,
             new TilePos(tile % world.Width, tile / world.Width), 0, result);
         return thing.LinkWorld is null;

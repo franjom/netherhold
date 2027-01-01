@@ -57,7 +57,7 @@ public static class StealGoldRules
             return false;
         }
 
-        if (FirstStandable(world, context.Database, context.Database.CreatureById(creature.CreatureTypeId), room) is not int tile)
+        if (FirstStandable(world, context.Database, room) is not int tile)
         {
             return false;
         }
@@ -287,7 +287,7 @@ public static class StealGoldRules
         }
         int w = world.Width;
         int first = SlabChain.FirstSlab(world, room);
-        if (RoomPoint(context, creature, room) is not int tile)
+        if (RoomWalkRules.ArrivalTile(context, room) is not int tile)
         {
             return ((int)options & 0x01) != 0 && TunnelRules.Fallback(context, system, creature, first % w, first / w, resume);
         }
@@ -296,49 +296,19 @@ public static class StealGoldRules
             StateShadow.TravelToRoom, resume, options, first % w, first / w);
     }
 
-    /// <summary><c>0x004E4C10</c>: a random tile of the room, then the first from there, round the
-    /// room, that passes its four cell tests. The first is <c>0x00454110</c> = 0, which on a Combat
-    /// Pit refuses the floor (ADR-0227); ours reads the others as "walkable" (unread).</summary>
-    private static int? RoomPoint(SimulationContext context, CreatureState creature, RoomInstance room)
+    /// <summary>The feasibility test's point (<c>0x004E5000</c>): the first tile along the room's chain that is no floor
+    /// slot (<c>0x00454110</c>) and of nav class 0; no draw, and neither wall slots nor obstacles are asked.</summary>
+    public static int? FirstStandable(WorldState world, GameDatabase database, RoomInstance room)
     {
-        IReadOnlyList<int> tiles = SlabChain.Order(context.World, room);
-        int start = context.Rng.NextInt(tiles.Count);
-        var grid = new WorldPathGrid(context.Database, context.World, context.Database.CreatureById(creature.CreatureTypeId));
-        int w = context.World.Width;
-        for (int k = 0; k <= tiles.Count; k++)
-        {
-            int tile = tiles[(start + k) % tiles.Count];
-            if (room.Definition.TypeId == RoomTypeId.CombatPit && room.IsInterior(tile))
-            {
-                continue;
-            }
-
-            if (grid.IsWalkable(tile % w, tile / w))
-            {
-                return tile;
-            }
-        }
-        return null;
-    }
-
-    /// <summary>The feasibility test's point (<c>0x004E5000</c>): the first walkable
-    /// tile along the room's chain, without drawing a random number.</summary>
-    public static int? FirstStandable(WorldState world, GameDatabase database, CreatureDef creature, RoomInstance room)
-    {
-        var grid = new WorldPathGrid(database, world, creature);
-        int w = world.Width;
+        HashSet<int> floorSlots = AutoFurnitureRules.FloorSlotPredicateSet(world, room);
         foreach (int tile in SlabChain.Order(world, room))
         {
-            if (room.Definition.TypeId == RoomTypeId.CombatPit && room.IsInterior(tile))
-            {
-                continue;
-            }
-
-            if (grid.IsWalkable(tile % w, tile / w))
+            if (!floorSlots.Contains(tile) && CasinoStep.NavClass(database, world.TileAtIndex(tile)) == 0)
             {
                 return tile;
             }
         }
+
         return null;
     }
 

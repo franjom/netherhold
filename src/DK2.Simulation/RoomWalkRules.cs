@@ -66,4 +66,19 @@ public static class RoomWalkRules
 
         return open.Count == 0 ? null : open[rng.NextInt(open.Count)];
     }
+
+    /// <summary><c>0x004E4D90(out, 0, 0)</c>: <c>random(size)</c> steps along the slab chain, then the first tile from
+    /// there, round the chain, that is no floor slot. Every room has one: its rim.</summary>
+    public static int RandomTile(WorldState world, RoomInstance room, SimRandom rng)
+    {
+        int[] chain = SlabChain.Order(world, room);
+        int k = rng.NextInt(chain.Length);
+        HashSet<int> floorSlots = AutoFurnitureRules.FloorSlotPredicateSet(world, room);
+        while (floorSlots.Contains(chain[k]))
+        {
+            k = (k + 1) % chain.Length;
+        }
+
+        return chain[k];
+    }
 }

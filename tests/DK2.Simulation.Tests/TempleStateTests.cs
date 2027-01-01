@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Steering;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -77,7 +78,7 @@ public class TempleStateTests
     }
 
     [Fact]
-    public void TheWorshipperFacesTheRoomsCentreToPray_OursEndsAWalkWithinItsOwnTileAtOnce()
+    public void TheWorshipperFacesTheRoomsCentreToPray()
     {
         GameDatabase db = Db();
         WorldState world = World(db, 5);
@@ -88,10 +89,47 @@ public class TempleStateTests
             sim.Tick();
         }
 
-        // West of the centre (3,3), so it faces east. DK2 would first walk a quarter tile further
-        // out; ours ends a walk to a point on its own tile at once (temple-states.md §8).
+        // West of the centre (3,3), so it faces east.
         Assert.Equal(TempleStep.PrayingState, it.Dk2StateId);
         Assert.Equal(0x200, it.Heading);
+    }
+
+    /// <summary>A worshipper that stays on its tile walks back to the stand point a quarter tile out before it prays
+    /// again (<c>0x00472BE3</c>-<c>0x00472C98</c>, Q1482): the prayer's step of 1257 never adds up.</summary>
+    [Fact]
+    public void EveryPrayerOnOneTileStartsFromTheSameStandPoint()
+    {
+        const int quarter = 0x400, arrival = 0xA0;
+        GameDatabase db = Db();
+        WorldState world = World(db, 5);
+        CreatureState it = Worshipper(db, world, new TilePos(1, 3), TempleStep.ChoosingState);
+        GameSimulation sim = Simulation(db, world);
+        int onTheSameTile = 0;
+        TilePos last = default;
+        for (int i = 0; i < 6000 && onTheSameTile < 8; i++)
+        {
+            int before = it.Dk2StateId;
+            sim.Tick();
+            if (it.Dk2StateId != TempleStep.PrayingState || before == TempleStep.PrayingState)
+            {
+                continue;
+            }
+
+            bool again = it.Tile == last;
+            last = it.Tile;
+            if (!again)
+            {
+                continue;   // it came from a neighbour, and a walk may end short of its point
+            }
+
+            onTheSameTile++;
+            int cx = CreatureState.CentreOf(it.Tile.X), cy = CreatureState.CentreOf(it.Tile.Y);
+            int outward = Bearing.Of(cx - CreatureState.CentreOf(3), cy - CreatureState.CentreOf(3));
+            Assert.InRange(it.PosX - cx - ((TrapRules.Sine(outward) * quarter) >> 16), -arrival, arrival);
+            Assert.InRange(it.PosY - cy + ((TrapRules.Cosine(outward) * quarter) >> 16), -arrival, arrival);
+        }
+
+        Assert.Equal(8, onTheSameTile);
     }
 
     [Fact]

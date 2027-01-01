@@ -89,14 +89,52 @@ public class TempleSacrificeTests
         }
 
         RoomInstance temple = Assert.Single(RoomIndex.Build(world, db), r => r.Definition.TypeId == RoomTypeId.Temple);
-        SacrificeResult result = TempleSacrificeRules.OfferKeeperSpell(world, db, temple, 4,
-            Floor.Y * world.Width + Floor.X);
+        SacrificeResult result = TempleSacrificeRules.OfferKeeperSpell(world, db, new SimRandom(1), temple, 4);
         Assert.True(result.Matched);
         Assert.Equal(0, result.SpeechId);
         Assert.Equal(SacrificeRewardKind.None, result.RewardKind);
         Assert.Equal(-1, result.SpawnedThingId);
         Assert.Equal(0, Assert.Single(world.TempleSacrifices).Count);
         Assert.Equal(448, world.Creatures.Count);
+    }
+
+    /// <summary>0x004F1792: every match draws one tile of the slab chain and goes on past the pool, for an object and a
+    /// creature alike; an offering that matches nothing draws none (Q1599).</summary>
+    [Theory]
+    [InlineData(2, Dk2TerrainFixture.TempleHandObjectId)]
+    [InlineData(1, Dk2TerrainFixture.GoblinCreatureId)]
+    public void ARewardAppearsOnTheTileOneDrawPicksOrTheNextOutsideThePool(byte kind, byte id)
+    {
+        bool pastThePool = false;
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            (GameDatabase db, WorldState world, GameSimulation _) = Pools(Floor);
+            RoomInstance temple = Assert.Single(RoomIndex.Build(world, db), r => r.Definition.TypeId == RoomTypeId.Temple);
+            int pool = world.TileIndex(Floor);
+            int[] chain = SlabChain.Order(world, temple);
+            Assert.Equal(9, chain.Length);
+            var rng = new SimRandom(seed);
+            (ulong S0, ulong S1, ulong S2, ulong S3) before = rng.SaveState();
+
+            Assert.False(TempleSacrificeRules.OfferKeeperSpell(world, db, rng, temple, 5).Matched);
+            Assert.Equal(before, rng.SaveState());
+
+            db.Variables.Sacrifices.Add(new SacrificeEntry(TempleSacrificeRules.KeeperSpellIngredient, 4, 0, 0, 0, 0, kind, 9, id));
+            var peek = new SimRandom(seed);
+            int pick = peek.NextInt(9);
+            pastThePool |= chain[pick] == pool;
+            int expected = chain[pick] == pool ? chain[(pick + 1) % 9] : chain[pick];
+
+            SacrificeResult result = TempleSacrificeRules.OfferKeeperSpell(world, db, rng, temple, 4);
+
+            Assert.Equal(peek.SaveState(), rng.SaveState());
+            int at = kind == 2
+                ? world.ObjectById(result.SpawnedThingId)!.TileIndex
+                : world.TileIndex(world.CreatureById(result.SpawnedThingId)!.Tile);
+            Assert.Equal(expected, at);
+        }
+
+        Assert.True(pastThePool);
     }
 
     private const byte Keeper = PlayerIds.FirstKeeper;
@@ -178,7 +216,7 @@ public class TempleSacrificeTests
     }
 
     [Fact]
-    public void StronglyInferred_ObjectRewardIsNeutralAndAppearsAtNewestOffering()
+    public void StronglyInferred_ObjectRewardIsNeutralAndAppearsOutsideThePool()
     {
         (GameDatabase db, WorldState world, GameSimulation sim) = Pools(Floor);
         db.Variables.Sacrifices.Add(new SacrificeEntry(
@@ -190,7 +228,9 @@ public class TempleSacrificeTests
         ObjectState reward = Assert.Single(
             world.Objects, o => o.ObjectTypeId == Dk2TerrainFixture.TempleHandObjectId);
         Assert.Equal(PlayerIds.Neutral, reward.OwnerPlayerId);
-        Assert.Equal((Floor.Y * world.Width) + Floor.X, reward.TileIndex);
+        RoomInstance temple = Assert.Single(RoomIndex.Build(world, db), r => r.Definition.TypeId == RoomTypeId.Temple);
+        Assert.Contains(reward.TileIndex, temple.TileIndices);
+        Assert.NotEqual(world.TileIndex(Floor), reward.TileIndex);
     }
 
     [Fact]
@@ -485,8 +525,7 @@ public class TempleSacrificeTests
     private static void RememberSpell(
         WorldState world, GameDatabase db, TilePos templeTile, byte spellId)
     {
-        int tileIndex = (templeTile.Y * world.Width) + templeTile.X;
-        RoomInstance room = RoomIndex.RoomAt(world, db, tileIndex)!;
-        TempleSacrificeRules.OfferKeeperSpell(world, db, room, spellId, tileIndex);
+        RoomInstance room = RoomIndex.RoomAt(world, db, world.TileIndex(templeTile))!;
+        TempleSacrificeRules.OfferKeeperSpell(world, db, new SimRandom(1), room, spellId);
     }
 }

@@ -141,6 +141,43 @@ public class KeeperChickenInfernoTests
         Assert.InRange(enemy.Destination.Y, 9, 11);
     }
 
+    /// <summary>The walk into a room ends on a tile <c>0x004E4C10</c> accepts: no floor slot, no wall slot (Q1372). A 5x5
+    /// Hatchery has nine floor slots inside, which any walkable tile would take in.</summary>
+    [Fact]
+    public void TheChickenNeverMakesForAFurnitureSlotOfItsHatchery()
+    {
+        var ends = new HashSet<TilePos>();
+        for (ulong seed = 1; seed <= 60; seed++)
+        {
+            (GameDatabase db, WorldState world) = Setup((d, w) =>
+            {
+                for (int y = 8; y <= 12; y++)
+                {
+                    for (int x = 12; x <= 16; x++)
+                    {
+                        RoomRules.Place(d, ref w.Tile(x, y), d.Room(RoomTypeId.Hatchery), Rival);
+                    }
+                }
+            });
+            RoomInstance hatchery = Assert.Single(RoomIndex.Build(world, db), r => r.Definition.TypeId == RoomTypeId.Hatchery);
+            var slots = new HashSet<int>();
+            AutoFurnitureRules.FurnitureSlots(world, db, hatchery, slots);
+            Assert.Contains(world.TileIndex(new TilePos(14, 10)), slots);
+            CreatureState enemy = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(8, 10));
+            Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, db), enemy, ChickenRules.ChickenState));
+            enemy.ChickenTicks = 100;
+
+            new GameSimulation(db, world, seed, [new ChickenSystem()]).Tick();
+
+            Assert.Equal(7, enemy.Dk2StateId);
+            Assert.True(hatchery.Contains(world.TileIndex(enemy.Destination)));
+            Assert.DoesNotContain(world.TileIndex(enemy.Destination), slots);
+            ends.Add(enemy.Destination);
+        }
+
+        Assert.True(ends.Count > 8);
+    }
+
     // ------------------------------------------------------------------ Inferno
 
     [Fact]

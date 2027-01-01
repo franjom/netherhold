@@ -37,7 +37,7 @@ public static class TempleSacrificeRules
         {
             return;
         }
-        SacrificeResult result = OfferKeeperSpell(world, context.Database, room, command.SpellId, index);
+        SacrificeResult result = OfferKeeperSpell(world, context.Database, context.Rng, room, command.SpellId);
         if (result.RewardKind == SacrificeRewardKind.Creature && world.CreatureById(result.SpawnedThingId) is { } summoned)
         {
             TempleStep.Summon(context, "TempleSacrifice", summoned);
@@ -87,12 +87,11 @@ public static class TempleSacrificeRules
     }
 
     public static SacrificeResult OfferCreature(
-        WorldState world, GameDatabase database, RoomInstance temple,
-        CreatureState creature, int offeringTileIndex)
+        WorldState world, GameDatabase database, SimRandom rng, RoomInstance temple, CreatureState creature)
     {
         var ingredient = new SacrificeIngredient(
             CreatureIngredient, creature.CreatureTypeId, CreatureLevelRules.Clamp(creature.Level));
-        SacrificeResult result = Offer(world, database, temple, ingredient, offeringTileIndex);
+        SacrificeResult result = Offer(world, database, rng, temple, ingredient);
         // The death bookkeeping's two freed-creature cleanups, in native order (0x00488150-0x0048818B):
         // the originating Portal's tally, then the bed, before the creature leaves the world.
         PortalRules.ArrivalDied(world, creature);
@@ -102,8 +101,7 @@ public static class TempleSacrificeRules
     }
 
     public static SacrificeResult OfferObject(
-        WorldState world, GameDatabase database, RoomInstance temple,
-        ObjectState thing, int offeringTileIndex)
+        WorldState world, GameDatabase database, SimRandom rng, RoomInstance temple, ObjectState thing)
     {
         // Not null-forgiving: a level may name an object the OBJECTS table does not
         // have, which ImpTaskSystem already handles rather than crashing on.
@@ -113,26 +111,22 @@ public static class TempleSacrificeRules
         }
 
         SacrificeResult result = Offer(
-            world, database, temple,
-            new SacrificeIngredient(ObjectIngredient, thing.ObjectTypeId, 0),
-            offeringTileIndex);
+            world, database, rng, temple,
+            new SacrificeIngredient(ObjectIngredient, thing.ObjectTypeId, 0));
         world.RemoveObject(thing.Id);
         return result;
     }
 
     /// <summary>Action 0x87 recipe intake; records and resolves the offering without payment.</summary>
     public static SacrificeResult OfferKeeperSpell(
-        WorldState world, GameDatabase database, RoomInstance temple,
-        byte keeperSpellId, int offeringTileIndex)
+        WorldState world, GameDatabase database, SimRandom rng, RoomInstance temple, byte keeperSpellId)
     {
-        return Offer(world, database, temple,
-            new SacrificeIngredient(KeeperSpellIngredient, keeperSpellId, 0),
-            offeringTileIndex);
+        return Offer(world, database, rng, temple,
+            new SacrificeIngredient(KeeperSpellIngredient, keeperSpellId, 0));
     }
 
     private static SacrificeResult Offer(
-        WorldState world, GameDatabase database, RoomInstance temple,
-        SacrificeIngredient ingredient, int offeringTileIndex)
+        WorldState world, GameDatabase database, SimRandom rng, RoomInstance temple, SacrificeIngredient ingredient)
     {
         TempleSacrificeState history = world.TempleSacrificeAt(
             temple.TileIndices[0], temple.OwnerPlayerId);
@@ -169,13 +163,14 @@ public static class TempleSacrificeRules
         history.Clear();
 
         byte rewardId = unchecked((byte)match.RewardValue);
-        var at = new TilePos(offeringTileIndex % world.Width, offeringTileIndex / world.Width);
+        // 0x004F1792: one draw for every match, whatever the reward, for a tile outside the pool.
+        int place = RoomWalkRules.RandomTile(world, temple, rng);
         switch (match.RewardType)
         {
             case 1:
             {
                 CreatureState? reward = world.TrySpawnCreature(
-                    database, rewardId, temple.OwnerPlayerId, at);
+                    database, rewardId, temple.OwnerPlayerId, world.TilePosition(place));
                 if (reward is null)
                     {
                         return new SacrificeResult(true, 0, SacrificeRewardKind.None, -1);
@@ -205,7 +200,7 @@ public static class TempleSacrificeRules
             case 2:
             {
                 ObjectState reward = world.SpawnObject(
-                    database, rewardId, PlayerIds.Neutral, offeringTileIndex);
+                    database, rewardId, PlayerIds.Neutral, place);
                 return new SacrificeResult(
                     true, match.SpeechId, SacrificeRewardKind.Object, reward.Id);
             }

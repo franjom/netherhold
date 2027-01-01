@@ -80,8 +80,7 @@ public static class RoomAttackRules
     {
         PlayerId? player = HeroJobRules.TargetPlayer(context.World, context.Database, creature);
         if (player is not PlayerId target || NearestBuildableRoom(context, target, creature) is not RoomInstance room
-            || StealGoldRules.FirstStandable(context.World, context.Database,
-                context.Database.CreatureById(creature.CreatureTypeId), room) is not int tile) { return false; }
+            || StealGoldRules.FirstStandable(context.World, context.Database, room) is not int tile) { return false; }
         var scratch = new List<Steering.Fixed16Vector>();
         if (!Combat.CombatTargetRules.CanReach(context.Navigation, creature,
             context.Database.CreatureById(creature.CreatureTypeId), CreatureState.CentreOf(tile % context.World.Width),

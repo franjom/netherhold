@@ -275,8 +275,7 @@ public sealed class SlabChainTests
     {
         (GameDatabase db, WorldState world, GameSimulation sim) = World();
         RoomInstance room = Drag(db, world, sim, RoomTypeId.CombatPit, 4, 3, 6, 5);
-        int? point = StealGoldRules.FirstStandable(world, db,
-            db.CreatureById(Dk2TerrainFixture.KnightCreatureId), room);
+        int? point = StealGoldRules.FirstStandable(world, db, room);
 
         Assert.Equal(5 * world.Width + 6, point);
     }

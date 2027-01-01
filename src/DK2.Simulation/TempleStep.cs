@@ -133,7 +133,7 @@ public static class TempleStep
         // landing hands a dropped creature to 101 (ADR-0847).
         ThingSoundRules.Request(context, system, creature, ThingSoundEvent.Sacrificed);
         byte type = creature.CreatureTypeId;
-        SacrificeResult result = TempleSacrificeRules.OfferCreature(context.World, context.Database, temple, creature, tile);
+        SacrificeResult result = TempleSacrificeRules.OfferCreature(context.World, context.Database, context.Rng, temple, creature);
         // 0x004F1780 kicks the creature it made to 106 (temple-states.md §6, ADR-0403).
         if (result.RewardKind == SacrificeRewardKind.Creature && context.World.CreatureById(result.SpawnedThingId) is { } summoned)
         {
@@ -421,7 +421,8 @@ public static class TempleStep
 
     private static bool Walk(SimulationContext context, string system, CreatureState creature, int x, int y, int resume)
     {
-        if (!context.Navigation.TryRouteTo(creature, x, y, MoveOptions.Loose))
+        // 0x00471890 has no "already on the tile" shortcut: a stay walks back to its stand point (0x00472C98).
+        if (!context.Navigation.TryRouteToStance(creature, x, y, MoveOptions.Loose))
         {
             return false;
         }
