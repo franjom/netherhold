@@ -239,12 +239,11 @@ carries the same guess and is corrected with it.
 ## Implementation
 
 `RebellionRules` + `CreatureAngerSystem.Rebel`, and
-`CreatureState.RebelCountdownTicks` — the deadline of §2 kept as a countdown,
-which is the same clock read the other way, as the category hooks keep `HookCountdown`.
-`Leave` now reports whether it found a route, because §2's branch is exactly
-that question. The defection pass runs **every tick**, before the once-a-second
-ladder, because 30 ticks is 7.5 game seconds and a once-a-second system cannot
-express it.
+`CreatureState.RebelDeadlineTick` — the deadline of §2. The rebel stands in state 271
+(`RebellionRules.WaitingState`), plays action 43 once, and `CreatureAngerSystem.WaitToDefect`,
+run as the state's handler in the creature's own update, changes its side on the first turn past
+the deadline with no action running (version 688; Q1646, Q1647, Q2380). Taken out of 271, by the
+Hand for one, it does not change sides.
 
 `DefectDelayTicks` is 30, `DefectsTo` is `PlayerIds.Good`, and the defected
 creature is given `JobType.KillPlayer` with `RebelAgainstPlayerId` remembering
@@ -267,8 +266,7 @@ the keeper it left.
 - **`RebelLeader` is not modelled**: nothing reads it. `RebelActive` is
   `CreatureState.RebelActive`, set by job 16 and the defection and cleared by state 89 and
   category 26's leave (ADR-0318).
-- **Action 43 is not started**: the idle cycle it plays (§2) does not hold our countdown.
-- **Notification type 19 is not raised**; notifications are not built.
+- **Action 43 needs its clip** in ours; DK2 starts it without asking (Q2619).
 
 ## Open questions
 

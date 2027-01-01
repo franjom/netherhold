@@ -210,7 +210,7 @@ It runs only while `CasinoBigWinnerGameTickRemaining` (`+0x3F2`) is 0.
 - Unless the owner's `CallToArmsOn` (player `+0x76` bit 2) is set, `FightProcessCounter` (flag dword bits 22–25) becomes 10 and the creature enters **250**.
 
 **250** (`0x00481CF0`, "guarding") returns 1 while an action is current; else, while `+0x7E + 50 > now` (unsigned), it starts action 43 if the creature has it (`0x004966C0`, `0x00496700`) and returns 1; otherwise 0, which is idle.
-- So a dropped creature stands for **50 turns from getting up**, or until a fight takes it. Level 1's six Goblins at (15,14): 76 × 1, 255 × 4, 257 × 11, then 250 until the Lord comes into sight at 1728–1730.
+- So a dropped creature stands for **50 turns from getting up and to the end of the action then playing**, or until a fight takes it. Level 1's six Goblins at (15,14): 76 × 1, 255 × 4, 257 × 11, then 250 until the Lord comes into sight at 1728–1730.
 - (Until 2026-10-03 this section said `SetState` does not write `+0x7E` and the stand could reach 62 turns; the stamp above was missed, and ours inherited the gap: ADR-0345.)
 
 ## Room-drop handler timing (hash/save 567)
@@ -242,7 +242,7 @@ Portal and Combat Pit guards already deferred those handlers.
 - **Not modelled:** the landing's sound and pit scatter (the fall is built, ADR-0730). 257's facing step is built (ADR-0698), with a map-boundary check. The Casino countdown gate is built for Portal/Hero Portal room entry (ADR-0603), but remains absent from other room-drop branches. The Call To Arms branch is built (ADR-0279).
 - **Action52 lifecycle:** [scope and remaining adapters](creature-action-table.md#stun-action52-implementation).
 - **257's hold:** [counted action53 implementation](#get-up-action53-implementation), replacing the fitted timer from ADR-0348.
-- **One word for `+0x7E`:** `StateDeadlineTick`, stamped with now by `AfterGettingUp` on the way into 250, as `0x004E8DA0` stamps `+0x2CC`.
+- **One word for `+0x7E`:** `StateDeadlineTick`, stamped with now by `AfterGettingUp` on the way into 250, as `0x004E8DA0` stamps `+0x2CC`. 250's handler runs in `CreatureStatusSystem` for an Imp as for any other, and plays action 43 (version 688, Q1550, Q1551).
 
 ## Get-up action53 implementation
 

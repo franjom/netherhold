@@ -108,7 +108,7 @@ through 89.
   - the idle sound;
   - the casino arm. The Call To Arms arm is built (`call-to-arms.md`, ADR-0279).
 
-## 6. Two more `AngerNoWork` sites (Q438) — STRONGLY INFERRED, not built
+## 6. Two more `AngerNoWork` sites (Q438) — STRONGLY INFERRED, built at version 688
 
 Read 2026-09-26 after the verification pass (`verification-2026-09-26.md` §5). The reader search
 covered every `def+0x6C0`–`+0x6CB` displacement and the indexed forms, and found four readers of

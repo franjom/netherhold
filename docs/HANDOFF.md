@@ -162,7 +162,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 ## Active continuation
 
 - Sequential Qwen-assisted corrections: [active plan and current verification state](plans/qwen-reviewed-fixes.md).
-- Personal [Q2075/Q1253](research/functions/00492320.md) anger-rate correction is implemented at hash648 for shipped divisor4, outside the Qwen batch. [Proof metadata](../knowledge/playbooks/level1.yaml) identifies the proven code commit. Custom-rate amounts/clocks remain Q1243, watcher lifetime Q1254 and contact-origin coverage Q2201; Training contact/state109 remains Q438.
+- Personal [Q2075/Q1253](research/functions/00492320.md) anger-rate correction is implemented at hash648 for shipped divisor4, outside the Qwen batch. [Proof metadata](../knowledge/playbooks/level1.yaml) identifies the proven code commit. Custom-rate amounts/clocks remain Q1243, watcher lifetime Q1254 and contact-origin coverage Q2201; Training contact/state109 (Q438) is built at hash688.
 - The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [what was kept and why](../godot/README.md#rendering-choices-already-measured). Open: the owner's choice of default lighting.
 
 Q712, the Level 5 draw-continuation investigation, is answered through turn 1900.

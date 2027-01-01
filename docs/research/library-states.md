@@ -138,9 +138,10 @@ held room (`0x004E4D90(pt, 1, 0)`), resuming 53.
   For action40 and the art test in59, see [the watcher](functions/00478F00.md).
 - Room search uses the shared native-centre ranking and derived navigation point;
   see [room-search fidelity](guard-job-memory.md#room-search-fidelity-2026-12-02).
-- The Training Room's contact disturbance and state109 remain unbuilt (Q438); state112 itself is implemented.
+- The Training Room shares the contact, the watch and the charge (version 688, Q438): 112 goes to 109 (`TrainingStep.Disturbed`), which
+  ends at 108; a drawn tile with an obstacle (`0x00453600`) skips the walk.
 - The contact call's own gates (`0x0048A81C`–`0x0048A858`: on the ground, not dying, no place held)
-  are applied to the Library arm; a creature in the hand never reaches the test (`Sidelined`). The rescue arms in the same system lack them; that gap predates
+  are applied to both room arms; a creature in the hand never reaches the test (`Sidelined`). The rescue arms in the same system lack them; that gap predates
   this work.
 - `0x004C6AE0`'s capacity test counts the creature's own place, as ours does. The
   [Library shelf gate](library-capacity-draws.md#built-at436-adr-0704) is built at 436;

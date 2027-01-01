@@ -149,7 +149,7 @@ States 209, 255, 256 and 257 are the stunned family (`0x0048F350`): while in one
 ShotData2)`, shot `+0x13D` and `+0x141`). `+0x45D` = `ShotData1`, the **timer** (200 ticks),
 `+0x45F` = `ShotData2`, the **damage a tick** (10), `+0x461` = the shot's owner: `0x0048E160`
 counts `+0x45D` down by 1 a tick and applies `+0x45F` as damage a tick while the freeze timer
-`+0x447` is 0, credited to the Maiden's keeper. STRONGLY INFERRED (Ghidra,
+`+0x447` is 0 (read before its own count, so not on the turn it runs out), credited to the Maiden's keeper. STRONGLY INFERRED (Ghidra,
 [PR audit 1296-1363](openkeeper-pr-audit-1296-1363.md) correction 1). `ShotRules.PoisonProcess` now passes Data1 as the ticks and Data2 as the
 amount (`StatusEffectRules.Poison(ticks, amount)`); it was built the other way round before 2026-11-20. Refused for a dying target. The
 sibling `0x0048CC70` sets the fear-over-time pair the same way.
@@ -215,7 +215,7 @@ attackers' targets go; Haste and Slow as a percent on the movement cap with the
 quarter-walk floor; Lightning on the first tick, doubled on water, immune for
 `CreatureFlags2` bit 0; Drain through the health routine both ways. Gate B's division
 by the work rate was corrected first (`combat-fight-state.md` §4). On state ids
-(ADR-0208): freeze enters 218 and thaws to 1; the stun enters 255, is not taken when
+(ADR-0208): freeze enters 218, whose handler sets 1 and ends that turn (version 688, Q1808); the stun enters 255, is not taken when
 the rule refuses it, then starts counted53 and enters257 before the facing step,
 combat attempt and room-drop tail. Action52 lifecycle and the
 remaining starter adapters: [scope](creature-action-table.md#stun-action52-implementation).
