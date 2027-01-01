@@ -110,7 +110,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - Codex MCP calls can time out after 300 seconds despite a larger `ctx_execute` budget; its `background: true` discards stdout, so the wrapper must write its own log and exit receipt.
 - Normalize hash-manifest relative keys to one path separator before updating entries; mixed slashes can retain duplicate paths and invalidate setup provenance.
 - Build a hash manifest's inventory before opening its output file; otherwise a recursive scan can include the manifest's own empty-file hash.
-- `git archive` can export CRLF while `git show` returns an LF blob; compare blobs with blobs and archived files with their own manifests.
+- Archives, generator output and checkouts can differ by EOL; compare like representations. Restore generated checkout EOL from HEAD only after the generated code is committed and matches HEAD after EOL normalization; preserve uncommitted field changes and bind receipts to actual checked-out raw bytes.
 - A Godot `git archive` baseline omits the ignored `addons/godot_ai` dependency; copy that existing add-on into the scratch project before import, or its autoload fails.
 - Godot 4.8's headless `--export-release` of a C# project exits 0 when its .NET part fails ("no solution file was found" without `DK2.Godot.sln` beside the project) and still writes `DK2.exe` and a pack with no assemblies; check the log for `ERROR:` and the `data_*` folder, as `tools/tester-package/build.ps1` does.
 - Godot's release export templates refuse a scene on the command line (exit 1, "compiled without support for path overrides"); an exported run starts a level with `-- --level <name>` on the main scene.
@@ -363,7 +363,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - Decode imported Python source with `utf-8-sig` before `compile`; Windows default `Path.read_text` can corrupt UTF-8 BOM source and evidence-scorer text.
 
 ## Captures
-- State-copy comparisons can pass when a missing field stays at its default; regenerate `StateCopy.g.cs` and exercise non-default values for every added field.
+- A new `CreatureState` field requires committed `StateCopy.g.cs` in literal Qwen scopes, nonzero copy controls and updated manually seeded job fixtures; default0 can hide a missing copy or make refusal controls pass vacuously, so prove the intended branch is reached.
 - When carrying delta CSV rows forward each tick, retain persistent death/ghost exclusions; copying the row map alone reintroduces excluded actors.
 
 - Windows text writes can translate LF to CRLF; use `write_bytes` for evidence logs and hash the retained file bytes, rather than a normalized or pre-write string.
