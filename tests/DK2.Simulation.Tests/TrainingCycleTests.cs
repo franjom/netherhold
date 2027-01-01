@@ -95,6 +95,20 @@ public class TrainingCycleTests
         Assert.Equal(ObjectReactionRules.StruckProcess, target.ProcessState);
     }
 
+    /// <summary>A creature update that holds the status step alone polls the actions after its steps.</summary>
+    [Fact]
+    public void ABlowLandsInACreatureUpdateWithTheStatusStepAlone()
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup(112);
+        ObjectState target = world.SpawnObject(db, 14, Keeper, 63);
+        StartPendingHit(trainee, target, spell: false);
+        trainee.TrainingActionStartedTick = -CombatRules.TicksOf(db.CreatureById(Vampire).MeleeHitDelay);
+
+        new GameSimulation(db, world, 42, [new CreatureUpdateSystem(new CreatureStatusSystem())]).Tick();
+
+        Assert.Equal(ObjectReactionRules.StruckProcess, target.ProcessState);
+    }
+
     /// <summary>A possessed caster does not wait for its slot's delay (<c>0x004988DB</c>); another does.</summary>
     [Theory]
     [InlineData(false)]
