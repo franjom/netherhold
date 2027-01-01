@@ -741,7 +741,7 @@ public class CombatFearTests
     }
 
     [Fact]
-    public void AHeroNeverWithdraws()
+    public void AFearlessHeroNeverWithdraws()
     {
         (GameDatabase db, WorldState world) = OpenWorld();
         CreatureState knight = Spawn(db, world, Dk2TerrainFixture.KnightCreatureId, PlayerIds.Good, 12, 12);

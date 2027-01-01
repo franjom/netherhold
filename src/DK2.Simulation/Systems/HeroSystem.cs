@@ -160,6 +160,7 @@ public sealed class HeroSystem : ICreatureUpdateStep
             TunnelRules.AdvancingState => TunnelRules.Advance(context, creature),
             TunnelRules.HandBackState => TunnelRules.HandBack(context, SystemName, creature),
             RoomAttackRules.DestroyingRoomsState => RoomAttackRules.DestroyRoomTile(context, creature),
+            RecuperateRules.RecuperatingState => RecuperateRules.Turn(context, creature),
             _ => true,
         };
         if (!stays)
@@ -209,6 +210,7 @@ public sealed class HeroSystem : ICreatureUpdateStep
         or HeroJobRules.AtTheHeartState or HeroJobRules.FollowingState
         or StealGoldRules.InTheTreasuryState or StealGoldRules.AtTheGoldState or StealGoldRules.EscapingState
         or TunnelRules.TunnellingState or TunnelRules.AdvancingState or TunnelRules.HandBackState
-        or RoomAttackRules.DestroyingRoomsState or RoomAttackRules.ArrivingAtRoomState or WallAttackRules.ArrivingAtWallState;
+        or RoomAttackRules.DestroyingRoomsState or RoomAttackRules.ArrivingAtRoomState or WallAttackRules.ArrivingAtWallState
+        or RecuperateRules.RecuperatingState;
     }
 }

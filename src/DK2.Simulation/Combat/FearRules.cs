@@ -153,11 +153,13 @@ public static class FearRules
 
     // ------------------------------------------------------------------ the two checks
 
+    /// <summary>How far from home a hero the level marks counts (<c>0x0045EDCC</c>).</summary>
+    private const int MarkedHeroDistance = 6;
+
     /// <summary><c>0x0045EDA0</c>: hurt below a sixth of my level-scaled health (<c>0x0048F250</c>), more than five tiles
     /// from my heart, not fearless (by definition or a Casino win) and not a Combat Pit fighter. A hero
-    /// counts as six tiles away only with <see cref="CreatureState.Flags"/> bit 4, which 30 placed heroes
-    /// carry and nothing here reads yet, so in ours a
-    /// hero never withdraws (Q372).</summary>
+    /// counts as six tiles away with <see cref="RecuperateRules.WithdrawsFlag"/>, which 30 placed heroes carry, and as
+    /// none without it (<c>0x0045EDC0</c>, Q372).</summary>
     public static bool ShouldWithdraw(WorldState world, GameDatabase database, HeartSites hearts, CreatureState me, CreatureDef mine)
     {
         if (me.CombatPitFighter || ((mine.Flags & CreatureFlags.IsFearless) == CreatureFlags.IsFearless)
@@ -166,7 +168,8 @@ public static class FearRules
             return false;
         }
 
-        int d = me.OwnerPlayerId == PlayerIds.Good ? 0 : HeartDistance(world, hearts, me);
+        int d = me.OwnerPlayerId != PlayerIds.Good ? HeartDistance(world, hearts, me)
+            : (me.Flags & RecuperateRules.WithdrawsFlag) != 0 ? MarkedHeroDistance : 0;
         if (d <= WithdrawHeartDistance)
         {
             return false;
@@ -721,9 +724,9 @@ public static class FearRules
 
     /// <summary>The withdraw state (<c>0x004611D0</c>): a destination — my lair, else my heart two
     /// tiles off on each axis, else up to three random rooms of mine, ending the withdrawal if a pick
-    /// finds none, else a random neighbouring tile I can see — then a run to it, arriving idle. A hero would go to a
-    /// hero gate; that walk is not built (gates themselves are, ADR-0320), so a hero never withdraws
-    /// (Q372). <paramref name="staged"/> is the tile of the target the caller leaves in <c>+0x502</c>,
+    /// finds none, else a random neighbouring tile I can see — then a run to it, arriving idle. A hero goes
+    /// to a Hero Lair point or nowhere, and only one the level marks, arriving in 266
+    /// (<see cref="RecuperateRules"/>, Q372). <paramref name="staged"/> is the tile of the target the caller leaves in <c>+0x502</c>,
     /// when that is a live creature or trap (class 0 or 3): it decides step 5's away stage and the
     /// number of local tries; see <see cref="StagedTarget"/>. True when the creature is on its way
     /// and out of the fight.</summary>
@@ -731,7 +734,8 @@ public static class FearRules
         SimulationContext context, ISightBlocker sight, HeartSites hearts, RoomCache rooms, CreatureState me, CreatureDef mine,
         TilePos? staged, List<Fixed16Vector> scratch)
     {
-        if (me.OwnerPlayerId == PlayerIds.Good)
+        bool hero = me.OwnerPlayerId == PlayerIds.Good;
+        if (hero && (me.Flags & RecuperateRules.WithdrawsFlag) == 0)
         {
             return false;
         }
@@ -743,8 +747,17 @@ public static class FearRules
         Navigation.MoveOptions options = me.CreatureTypeId == CombatRules.ImpCreatureTypeId ? MoveOptions.Loose : MoveOptions.Plain;
 
         int destX = -1, destY = -1;
-        int bed = LairRules.BedTileIndex(world, database, me);
-        if (bed >= 0)
+        int bed = hero ? -1 : LairRules.BedTileIndex(world, database, me);
+        if (hero)
+        {
+            if (RecuperateRules.LairPoint(context, me, mine, scratch) is not (int lairX, int lairY))
+            {
+                return false;
+            }
+
+            (destX, destY) = (lairX, lairY);
+        }
+        else if (bed >= 0)
         {
             destX = CombatTargetRules.TileCentreX(world, bed);
             destY = CombatTargetRules.TileCentreY(world, bed);
@@ -851,13 +864,13 @@ public static class FearRules
         me.SwingInProgress = false;
         me.CurrentJob = JobType.None;
         me.JobTileIndex = -1;
-        me.Running = true;
         if (CombatStates.IntoTheGroup(context, me))
         {
             context.Navigation.TryRouteTo(me, destX, destY, withdrawOptions);
         }
 
-        CombatStates.Travel(context, me, CombatStates.Withdrawn);
+        CombatStates.Travel(context, me, hero ? RecuperateRules.RecuperatingState : CombatStates.Withdrawn);
+        me.Running = true;   // 0x004617BC, after a hero has left the combat group, whose leave hook walks it (0x0047A992)
         me.CombatStateEnteredTick = context.Tick.Value;
         // 0x004617E6: after the run speed is set, before the fight position is stamped.
         ThingSoundRules.Request(context, SystemName, me, ThingSoundEvent.Withdrew);

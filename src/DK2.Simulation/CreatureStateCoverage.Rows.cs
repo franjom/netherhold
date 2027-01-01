@@ -279,7 +279,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(263, typeof(TremorRules), nameof(TremorRules.WaitingState)));
         rows.Add(Built(264, typeof(TremorRules), nameof(TremorRules.GettingUpState)));
         rows.Add(Unreachable(265, "STRONGLY INFERRED: no entry by any scan; its handler 0x004769D0 moves the body by its own velocity: room-return-states.md §8"));
-        rows.Add(Unbuilt(266, "Q372: a withdrawing hero walks to a hero gate into it (0x0046175F, 0x00461776); recuperates until full health (room-pillar-obstacles.md)"));
+        rows.Add(Built(266, typeof(RecuperateRules), nameof(RecuperateRules.RecuperatingState)));
         rows.Add(Built(267, typeof(RoomAttackRules), nameof(RoomAttackRules.DestroyRoomTile)));
         rows.Add(Unreachable(268, "STRONGLY INFERRED: no entry by any scan; its handler 0x00458680 waits out an action: room-return-states.md §8"));
         rows.Add(Built(269, typeof(PartyArrivalRules), nameof(PartyArrivalRules.WaitingState)));
