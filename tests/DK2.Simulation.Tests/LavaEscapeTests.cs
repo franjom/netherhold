@@ -17,7 +17,7 @@ public sealed class LavaEscapeTests
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Other = 60;
     private const int TravelToPoint = 6;   // StateShadow.TravelToPoint
-    private static readonly TilePos Middle = new(8, 6);
+    private static readonly TilePos Middle = new TilePos(8, 6);
 
     /// <summary>The whole pipeline: a creature, an Imp too, in the middle of a pool walks out and is done with it.</summary>
     [Theory]
@@ -100,6 +100,72 @@ public sealed class LavaEscapeTests
 
         Pool(world, 1, 1, world.Width - 2, world.Height - 2);
         Assert.Null(Found(db, world));   // the map's edge is rock
+    }
+
+    /// <summary>The spiral reaches from one corner of the map to the other: a leg may grow to twice the longer side.</summary>
+    [Fact]
+    public void TheSpiralReachesTheFarCorner()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        Pool(world, 1, 1, world.Width - 2, world.Height - 2);
+        world.Tile(1, 1).TerrainId = Dk2TerrainFixture.DirtPath;
+        Assert.Equal(new TilePos(1, 1), Found(db, world, new TilePos(world.Width - 2, world.Height - 2)));
+    }
+
+    /// <summary>The request reads the terrain the update began on (<c>0x00488989</c>), not what is there by then.</summary>
+    [Fact]
+    public void TheRequestReadsTheTerrainTheUpdateBeganOn()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        Pool(world, 6, 4, 10, 8);
+        CreatureState c = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, Middle);
+        new GameSimulation(db, world, 42, [new CreatureUpdateSystem(new Probe(_ => Dry(world, 0, 0)), new CreatureStatusSystem())]).Tick();
+        Assert.Equal(LavaEscapeRules.LeavingState, c.Dk2StateId);
+    }
+
+    /// <summary>A possessed creature is put in 243 and runs no handler (<c>0x0048A026</c>).</summary>
+    [Fact]
+    public void APossessedCreatureStaysIn243()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        Pool(world, 6, 4, 10, 8);
+        CreatureState c = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, Middle);
+        c.Possessed = true;
+        new GameSimulation(db, world, 42, [new CreatureUpdateSystem(new CreatureStatusSystem(), new LavaEscapeStep())]).Tick();
+        Assert.Equal(LavaEscapeRules.LeavingState, c.Dk2StateId);
+        Assert.False(c.LeavingLava);
+    }
+
+    /// <summary>The handler's turn is the whole dispatch: an Imp on its way off the lava looks for no work.</summary>
+    [Fact]
+    public void TheWalkEndsTheDispatch()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        Pool(world, 6, 4, 10, 8);
+        CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, Middle);
+        var sim = new GameSimulation(db, world, 42,
+            [new CreatureUpdateSystem(new CreatureStatusSystem(), new LavaEscapeStep(), new ImpTaskSystem())]);
+
+        sim.Tick();
+        sim.Tick();
+
+        Assert.Equal(TravelToPoint, imp.Dk2StateId);
+        Assert.Equal(LavaEscapeRules.OffLavaState, imp.UtilityNewState);
+        Assert.True(imp.HasRoute);
+    }
+
+    /// <summary>A tile on the map's column 0 is found and refused (<c>0x00481C15</c>-<c>0x00481C17</c>).</summary>
+    [Fact]
+    public void ATileOnColumnZeroIsRefused()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        Pool(world, 1, 1, world.Width - 2, world.Height - 2);
+        world.Tile(0, Middle.Y).TerrainId = Dk2TerrainFixture.DirtPath;
+        CreatureState c = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, Middle);
+        Assert.Equal(new TilePos(0, Middle.Y), Found(db, world));
+        new GameSimulation(db, world, 42, [new CreatureUpdateSystem(new CreatureStatusSystem(), new LavaEscapeStep())]).Tick();
+        Assert.Equal(CreatureStateMachine.Idle, c.Dk2StateId);
+        Assert.False(c.LeavingLava);
     }
 
     /// <summary>With nowhere to go 243 fails and the creature idles, unmarked, and is asked again next turn.</summary>
@@ -212,10 +278,10 @@ public sealed class LavaEscapeTests
         Assert.Equal(creature.Dk2StateId, after);
     }
 
-    private static TilePos? Found(GameDatabase db, WorldState world)
+    private static TilePos? Found(GameDatabase db, WorldState world, TilePos? from = null)
     {
         TilePos? found = null;
-        new GameSimulation(db, world, 42, [new Act(ctx => found = LavaEscapeRules.Nearest(ctx, Middle))]).Tick();
+        new GameSimulation(db, world, 42, [new Act(ctx => found = LavaEscapeRules.Nearest(ctx, from ?? Middle))]).Tick();
         return found;
     }
 
@@ -252,8 +318,15 @@ public sealed class LavaEscapeTests
         return (db, world);
     }
 
-    private sealed class Probe(Action<CreatureState> act) : ICreatureUpdateStep
+    private sealed class Probe : ICreatureUpdateStep
     {
+        private readonly Action<CreatureState> _act;
+
+        public Probe(Action<CreatureState> act)
+        {
+            _act = act;
+        }
+
         public string Name
         {
             get
@@ -269,12 +342,19 @@ public sealed class LavaEscapeTests
 
         public void Update(SimulationContext context, CreatureState creature)
         {
-            act(creature);
+            _act(creature);
         }
     }
 
-    private sealed class Act(Action<SimulationContext> act) : ISimulationSystem
+    private sealed class Act : ISimulationSystem
     {
+        private readonly Action<SimulationContext> _act;
+
+        public Act(Action<SimulationContext> act)
+        {
+            _act = act;
+        }
+
         public string Name
         {
             get
@@ -285,7 +365,7 @@ public sealed class LavaEscapeTests
 
         public void Execute(SimulationContext context)
         {
-            act(context);
+            _act(context);
         }
     }
 }

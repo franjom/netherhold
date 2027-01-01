@@ -28,6 +28,11 @@ public static class LavaEscapeRules
     /// creature whose walk was broken off on the way is never asked again, until some later walk ends in 244.</remarks>
     public static void Ask(SimulationContext context, CreatureState creature)
     {
+        if (!context.World.Contains(context.UpdateStartTile))
+        {
+            return;
+        }
+
         TerrainDef terrain = context.Database.TerrainById(context.UpdateStartTerrainId);
         if (creature.LeavingLava || creature.InHand || !CreatureStateMachine.HasState(creature)
             || !terrain.IsLava || terrain.IsWater)   // 0x00489714, 0x0048984C: bit 8 set and bit 7 clear

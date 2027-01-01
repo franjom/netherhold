@@ -157,7 +157,7 @@ public sealed class CreatureMovementSystem : ICreatureUpdateStep
 
         Advance(context, context.Navigation, creature, context.Database.CreatureById(creature.CreatureTypeId));
         // State 6 integrates an Imp before its arrival test (0x00470C80), for any resume. The
-        // withdrawal (202) and alarm (251) handlers ran before this step, so finish those walks here.
+        // withdrawal (202), alarm (251) and lava (244) handlers ran before this step, so finish those walks here.
         // Not built: other resumes, such as the Heart-defence report (254), still end a turn late.
         if (creature.CreatureTypeId == ImpTypeId && creature.Dk2StateId == StateShadow.TravelToPoint
             && creature.UtilityNewState is Combat.CombatStates.Withdrawn or Combat.CombatStates.RespondingToThreat
