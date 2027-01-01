@@ -429,6 +429,7 @@ public class KeeperRetreatStepTests
             }
         }
 
+        RoomLists.Initialize(world, Db);
         CreatureState creature = Wounded(world, 299, 17, 17);
         var sim = new GameSimulation(Db, world, 1, [new HandSystem(), new CreatureUpdateSystem(new CreatureMovementSystem())]);
         var events = new ListEventSink();

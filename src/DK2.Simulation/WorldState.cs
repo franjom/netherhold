@@ -19,6 +19,7 @@ namespace DK2.Simulation;
 public struct TileState
 {
     private byte _terrainId, _ownerPlayerId;
+    private NativeThingTag _roomTag;
     private bool _roomRuined, _secretDoor, _heartPortalGemCreated;
 
     /// <summary>The tile's terrain. This, its owner, <see cref="RoomRuined"/>, <see cref="SecretDoor"/> and
@@ -63,7 +64,29 @@ public struct TileState
         }
     }
 
-    /// <summary>How many changes to a tile's terrain, owner, ruin, Secret Door or Heart Portal Gem flag there have been in any
+    /// <summary>The id of the room the tile belongs to (tile word <c>+2</c>, low twelve bits), none
+    /// outside rooms: two touching rooms of one type and owner stay two until something merges them
+    /// (<see cref="SlabChain"/>). Counted as <see cref="TerrainId"/> is.</summary>
+    public NativeThingTag RoomTag
+    {
+        readonly get
+        {
+            return _roomTag;
+        }
+
+        set
+        {
+            if (_roomTag == value)
+            {
+                return;
+            }
+
+            _roomTag = value;
+            NoteKeyWrite();
+        }
+    }
+
+    /// <summary>How many changes to a tile's terrain, owner, room, ruin, Secret Door or Heart Portal Gem flag there have been in any
     /// world, since the process began. A cache of what those imply stands while this has not moved; it moves for a
     /// change in another world as well, which only costs a recheck. A whole-array copy calls <see cref="NoteBulkKeyWrite"/>.</summary>
     internal static long KeyWriteCount
@@ -303,7 +326,7 @@ public struct TileState
 
     /// <summary>A room tile's place in its room's slab chain (<c>FirstSlab</c> to <c>LastSlab</c>,
     /// <c>room+0x2D</c>/<c>+0x2F</c>): the chain is the room's tiles by this, then by tile index.
-    /// Zero for the map's own rooms, which DK2 loads in row-major order. Kept by
+    /// Zero for a map's room whose load inserts left it in row-major order. Kept by
     /// <see cref="SlabChain"/> (room-slab-chain.md).</summary>
     public int SlabOrder;
     public RoomListPosition RoomListPosition;
@@ -473,6 +496,7 @@ public struct TileState
         hash.Add(WorkshopSmokeTimer);
         hash.Add(WorkshopLavaBubblingTimer);
         hash.Add(SlabOrder);
+        hash.Add(RoomTag.Value);
         hash.Add(RoomListPosition.Value);
         hash.Add(RoomSizeChangedTick);
         hash.Add(RoomKickedTick);
@@ -2015,6 +2039,9 @@ public sealed partial class WorldState
     public int NextSlabOrder { get; internal set; } = 1;
     internal long NextRoomListPosition { get; set; } = 1;
 
+    /// <summary>The ids no room holds (<see cref="TileState.RoomTag"/>).</summary>
+    public RoomTagPool RoomTags { get; } = new RoomTagPool();
+
     /// <summary>The next <see cref="CreatureState.HeldPlaceSerial"/>: a room's list takes each claim at
     /// its head, so the highest serial is the head.</summary>
     public long NextPlaceClaim { get; internal set; } = 1;
@@ -2815,6 +2842,7 @@ public sealed partial class WorldState
 
         hash.Add(NextSlabOrder);
         hash.Add(NextRoomListPosition);
+        RoomTags.HashInto(ref hash);
         hash.Add(NextPlaceClaim);
         hash.Add(NextTagOrder);
         Carry.HashInto(ref hash);

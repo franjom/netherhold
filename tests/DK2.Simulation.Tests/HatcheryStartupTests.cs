@@ -152,6 +152,8 @@ public class HatcheryStartupTests
             sim.World.Tile(x, 1).OwnerPlayerId = x < 5 && neighbour ? (byte)3 : (byte)2;
         }
 
+        RoomLists.Initialize(sim.World, sim.Database);
+
         RoomInstance captured = RoomIndex.Build(sim.World, sim.Database).Single(r => r.OwnerPlayerId == 2);
         ref TileState clock = ref sim.World.TileAtIndex(captured.TileIndices[0]);
         clock.HatcheryLastGeneratedTick = 7;

@@ -106,6 +106,11 @@ internal sealed class ScenarioWorldBuilder
             }
         }
 
+        if (placed > 0)
+        {
+            RoomLists.Initialize(world, _database);
+        }
+
         if (reowned > 0)
         {
             unsupported.Add(

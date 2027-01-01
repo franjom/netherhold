@@ -13,8 +13,8 @@ namespace DK2.Simulation;
 /// cost. <see cref="RoomAt"/> answers for a single tile and walks only that room;
 /// <see cref="Build"/> sweeps the whole map once and is what a caller looping over every tile
 /// should use.</para>
-/// <para>The whole-map sweep is kept per world and revalidated against every tile's terrain and
-/// owner and the database instance, never invalidated (ADR-0466). Its list and rooms are shared
+/// <para>The whole-map sweep is kept per world and revalidated against every tile's terrain,
+/// owner and room id and the database instance, never invalidated (ADR-0466). Its list and rooms are shared
 /// until the map changes, so neither may be mutated. <see cref="RoomAt"/> answers from the same
 /// sweep through a per-tile map (ADR-0696: a fill per call was the simulation's largest
 /// allocation). The predicate sweep is uncached.</para>
@@ -115,7 +115,7 @@ public static class RoomIndex
                 continue;
             }
 
-            rooms.Add(Fill(world, definition, tile.TerrainId, tile.OwnerPlayerId, i, visited));
+            rooms.Add(Fill(world, definition, tile.TerrainId, tile.OwnerPlayerId, tile.RoomTag, i, visited));
         }
 
         return rooms;
@@ -172,18 +172,18 @@ public static class RoomIndex
                 continue;
             }
 
-            rooms.Add(Fill(world, definition, tile.TerrainId, tile.OwnerPlayerId, i, visited));
+            rooms.Add(Fill(world, definition, tile.TerrainId, tile.OwnerPlayerId, tile.RoomTag, i, visited));
         }
 
         return rooms;
     }
 
-    /// <summary>A world's last whole-map sweep and the terrain and owner of every tile it read.
+    /// <summary>A world's last whole-map sweep and the terrain, owner and room id of every tile it read.
     /// Derived state, never saved or hashed.</summary>
     internal sealed class Cache
     {
         private GameDatabase? _database;
-        private ushort[] _tiles = [];
+        private uint[] _tiles = [];
         private RoomInstance?[] _byTile = [];
         private int _count = -1;
         private long _keyWrites;
@@ -197,7 +197,7 @@ public static class RoomIndex
         }
 
         /// <summary>Whether <see cref="Rooms"/> is what a sweep of the world would give now: the
-        /// same database, and each tile's terrain and owner as the sweep saw them. No terrain or owner
+        /// same database, and each tile's terrain, owner and room id as the sweep saw them. No such
         /// write anywhere since the last look (<see cref="TileState.KeyWriteCount"/>) settles it without
         /// reading the tiles; otherwise every tile is compared, and a match is remembered as the new look.</summary>
         public bool Matches(WorldState world, GameDatabase database)
@@ -213,7 +213,7 @@ public static class RoomIndex
                 return true;
             }
 
-            ushort[] seen = _tiles;
+            uint[] seen = _tiles;
             for (int i = 0; i < seen.Length; i++)
             {
                 ref TileState tile = ref world.TileAtIndex(i);
@@ -231,7 +231,7 @@ public static class RoomIndex
             int count = world.TileCount;
             if (_tiles.Length != count)
             {
-                _tiles = new ushort[count];
+                _tiles = new uint[count];
                 _byTile = new RoomInstance?[count];
             }
             else
@@ -258,19 +258,20 @@ public static class RoomIndex
             Rooms = rooms;
         }
 
-        private static ushort Key(in TileState tile)
+        private static uint Key(in TileState tile)
         {
-            return (ushort)((tile.TerrainId << 8) | tile.OwnerPlayerId);
+            return ((uint)tile.RoomTag.Value << 16) | ((uint)tile.TerrainId << 8) | tile.OwnerPlayerId;
         }
     }
 
     /// <summary>
     /// Flood-fills one room from <paramref name="startIndex"/>, orthogonally,
-    /// across tiles of the same terrain with the same owner.
+    /// across tiles of the same terrain with the same owner and room id.
     ///
     /// <para>Terrain <i>and</i> owner: two keepers' treasuries meeting along a
     /// line are two treasuries, which matters the moment a rule asks how big
-    /// "this" room is. A shared <paramref name="visited"/> array makes the
+    /// "this" room is. The id (<see cref="TileState.RoomTag"/>) parts two touching rooms of one
+    /// keeper that DK2 has not merged. A shared <paramref name="visited"/> array makes the
     /// whole-map sweep linear; passing null gives a standalone fill.</para>
     /// </summary>
     private static RoomInstance Fill(
@@ -278,6 +279,7 @@ public static class RoomIndex
         RoomDef definition,
         byte terrainId,
         PlayerId ownerPlayerId,
+        NativeThingTag tag,
         int startIndex,
         bool[]? visited)
     {
@@ -336,7 +338,7 @@ public static class RoomIndex
                     continue;
                 }
 
-                if (neighbour.OwnerPlayerId != ownerPlayerId)
+                if (neighbour.OwnerPlayerId != ownerPlayerId || neighbour.RoomTag != tag)
                 {
                     continue;
                 }
@@ -353,7 +355,7 @@ public static class RoomIndex
         int[] indices = [.. tiles];
         var geometry = new RoomGeometry(new TilePos(minX, minY), new TilePos(maxX, maxY),
             FindOrdinaryCentre(world, indices));
-        var room = new RoomInstance(definition, ownerPlayerId, indices, geometry);
+        var room = new RoomInstance(definition, ownerPlayerId, tag, indices, geometry);
         int[] interior = WhollySurrounded(world, indices);
         room.InteriorTileIndices = interior;
         room.InteriorRimTileCount = interior.Length - SurroundedWithin(world, interior).Length;

@@ -8,12 +8,11 @@ using DK2.Data.Model;
 namespace DK2.Simulation.Systems;
 
 /// <summary>The hated-company step of four room types' tick handlers (<c>0x004E8C60</c>, called by
-/// the Library, Training Room, Guard Room and Workshop handlers): every 32 turns, a room whose
+/// the Library, Training Room, Guard Room and Workshop handlers): every 32 turns, staggered by the
+/// room's id (<c>0x004E8C76</c>), a room whose
 /// place-holders include an <c>IsEvil</c> creature and one without it angers each place-holder
 /// that lacks <c>DoesntGetAngryWithEnemies</c> by eight seconds of
 /// <c>ModifyAngerInCompanyOfHatedCreaturesPerSecond</c>, into the Treatment bucket with complaint 7.</summary>
-/// <remarks>Deviation: DK2's phase is the room's id, <c>(turn + room+4) &amp; 31</c>; ours is the
-/// room's lowest tile index, because our rooms carry no id (ADR-0479).</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/binary-census.md")]
 public sealed class HatedCompanySystem : IRoomTickStep
 {
@@ -122,7 +121,7 @@ public sealed class HatedCompanySystem : IRoomTickStep
         GameDatabase database = context.Database;
         // DK2's turn is our tick plus one (ADR-0119).
         long turn = context.Tick.Value + 1;
-        if ((turn + room.TileIndices[0]) % PeriodTurns != 0 || !Mixed(database, room))
+        if ((turn + room.Tag.Value) % PeriodTurns != 0 || !Mixed(database, room))
         {
             return;
         }

@@ -10,22 +10,16 @@ using DK2.Simulation.Navigation;
 namespace DK2.Simulation.Systems;
 
 /// <summary>The Dungeon Heart's responder dispatch, the tail of its room update <c>0x004D9690</c>
-/// (combat-alarm.md §7): every fourth turn an unruined heart finds the first attackable enemy
+/// (combat-alarm.md §7): every fourth turn, staggered by the room's id, an unruined heart finds the first attackable enemy
 /// creature within <c>DungeonHeartReportingDistanceTiles</c> of its position word and sends every
 /// creature of its owner within <c>DungeonHeartCreatureGatheringDistanceTiles</c> that may go,
 /// workers included, running to it to stand in state 254, as the alarm's responders do.</summary>
-/// <remarks>Deviates: DK2's phase is the heart room's id (<c>(turn + room+4) &amp; 3</c>); ours has
-/// no room ids and uses Morgana's on Level 11A (1100) for every heart;
-/// the job is let go as the alarm's responders do.</remarks>
+/// <remarks>Deviates: the job is let go as the alarm's responders do.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/combat-alarm.md")]
 public sealed class HeartDefenceSystem : IRoomTickStep
 {
     /// <summary>The update's period in turns.</summary>
     public const int PeriodTurns = 4;
-
-    /// <summary>The heart room id that DK2's phase adds to the turn, modulo the period: Morgana's
-    /// heart on Level 11A is room 1100, so it dispatches on turns 0 mod 4 (capture rows 1 mod 4).</summary>
-    public const int RoomIdPhase = 1100 % PeriodTurns;
 
     public string Name
     {
@@ -45,12 +39,6 @@ public sealed class HeartDefenceSystem : IRoomTickStep
 
     public void BeginTurn(SimulationContext context)
     {
-        // DK2's turn is ours' tick plus one (ADR-0119).
-        _dispatches = (context.Tick.Value + 1 + RoomIdPhase) % PeriodTurns == 0;
-        if (!_dispatches)
-        {
-            return;
-        }
         // A table without the two radii (a test fixture) has no dispatch.
         GlobalVariables variables = context.Database.Variables;
         _dispatches = variables.TryGet(VariableTypeId.DungeonHeartReportingDistanceTiles, out _reporting)
@@ -59,7 +47,9 @@ public sealed class HeartDefenceSystem : IRoomTickStep
 
     public bool Applies(SimulationContext context, RoomInstance room)
     {
+        // DK2's turn is our tick plus one (ADR-0119); the phase is 0x004D96DC.
         return _dispatches && room.Definition.TypeId == RoomTypeId.DungeonHeart
+        && (context.Tick.Value + 1 + room.Tag.Value) % PeriodTurns == 0
         && PlayerIds.IsKeeper(room.OwnerPlayerId) && context.World.HasPlayer(room.OwnerPlayerId)
         && !RoomRules.IsRuined(context.World, room);
     }

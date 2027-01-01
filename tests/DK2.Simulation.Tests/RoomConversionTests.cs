@@ -364,6 +364,7 @@ public class RoomConversionTests
         // Treasury touching its east edge: the sequence that makes the merge happen.
         Paint(world, RoomTypeId.Treasury, 5, 5, 2, 1, Keeper);
         Paint(world, RoomTypeId.Treasury, 7, 5, 2, 1, Rival);
+        RoomLists.Initialize(world, Db);
 
         int captorWest = (5 * world.Width) + 5, captorEast = (5 * world.Width) + 6;
         int capturedWest = (5 * world.Width) + 7, capturedEast = (5 * world.Width) + 8;

@@ -68,28 +68,6 @@ public static class HatcheryRules
         return startup != 0 ? startup : SimulationTiming.TicksFromSeconds(LayIntervalSeconds(database, room));
     }
 
-    internal static void OnCaptureMerge(WorldState world, GameDatabase database, RoomInstance captured)
-    {
-        if (captured.Definition.TypeId != RoomTypeId.Hatchery)
-        {
-            return;
-        }
-
-        RoomInstance? merged = RoomIndex.RoomAt(world, database, captured.TileIndices[0]);
-        if (merged is null || merged.TileCount == captured.TileCount)
-        {
-            return;
-        }
-
-        long stamp = world.TileAtIndex(captured.TileIndices[0]).HatcheryLastGeneratedTick;
-        foreach (int tile in merged.TileIndices)
-        {
-            world.TileAtIndex(tile).HatcheryStartupIntervalTicks = 0;
-            world.TileAtIndex(tile).HatcheryLastGeneratedTick = 0;
-        }
-        world.TileAtIndex(merged.TileIndices[0]).HatcheryLastGeneratedTick = stamp;
-    }
-
     /// <summary>Tiles per coop: <b>six</b>, integer division over every tile, the rim
     /// included (room <c>+0xA7</c>). A 3×3 hatchery is owed one coop and a 6×6 six, though
     /// only the interior holds them (<see cref="CoopTiles"/>).</summary>

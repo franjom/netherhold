@@ -11,11 +11,10 @@ internal readonly record struct RoomGeometry(TilePos Minimum, TilePos Maximum, T
 
 /// <summary>One room as a thing, rather than a scattering of tiles that share a terrain type.</summary>
 /// <remarks>
-/// <para>Derived, never stored: an instance is a connected group of tiles with the same room
-/// terrain and owner, recomputed whenever asked for. Membership kept in <see cref="TileState"/>
-/// would need maintaining on every path that changes a tile, splits and merges would need their own
-/// logic, and it would enter the determinism hash. This cache adds no saved state;
-/// changes to its behavior still require a hash/save version bump.</para>
+/// <para>Derived: an instance is a connected group of tiles with the same room terrain, owner and
+/// id, recomputed whenever asked for. What is stored is each tile's id
+/// (<see cref="TileState.RoomTag"/>), which <see cref="SlabChain"/> keeps through joins, merges and
+/// splits.</para>
 /// <para>Connectivity is orthogonal — two tiles joined only at a corner are two rooms. STRONGLY
 /// INFERRED from the work that builds rooms being orthogonal (Q27). Answers Q45, Q52, Q60 and Q61.</para></remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/rooms-and-gold.md")]
@@ -24,11 +23,12 @@ public sealed class RoomInstance
     private readonly TilePos _centre;
     private readonly int[] _tileIndices;
 
-    internal RoomInstance(RoomDef definition, PlayerId ownerPlayerId, int[] tileIndices,
+    internal RoomInstance(RoomDef definition, PlayerId ownerPlayerId, NativeThingTag tag, int[] tileIndices,
                           RoomGeometry geometry)
     {
         Definition = definition;
         OwnerPlayerId = ownerPlayerId.Value;
+        Tag = tag;
         _tileIndices = tileIndices;
         TileIndices = tileIndices;
         MinX = geometry.Minimum.X;
@@ -49,6 +49,10 @@ public sealed class RoomInstance
     public RoomDef Definition { get; }
 
     public byte OwnerPlayerId { get; }
+
+    /// <summary>DK2's id for the room (<c>room+0x04</c>), which staggers its timed work; none for
+    /// terrain laid without <see cref="SlabChain"/>, as fixtures do.</summary>
+    public NativeThingTag Tag { get; }
 
     /// <summary>Every tile in this room, in ascending tile-index order. The order is fixed so that
     /// anything iterating a room is reproducible, which matters when a rule picks one tile of several.</summary>

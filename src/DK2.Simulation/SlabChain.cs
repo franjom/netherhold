@@ -9,9 +9,9 @@ namespace DK2.Simulation;
 
 /// <summary>A room's slab chain: the order DK2 links a room's tiles in, <c>FirstSlab</c> to
 /// <c>LastSlab</c> (room-slab-chain.md). Order-sensitive room readers use it.</summary>
-/// <remarks>Rooms here are still found from the map (<see cref="RoomIndex"/>); only the order is
-/// state, as <see cref="TileState.SlabOrder"/>. Tiles with equal orders, the map's own at 0, come
-/// in tile-index order, which is the row-major order DK2 loads a level's rooms in (<c>0x0056D2D0</c>).</remarks>
+/// <remarks>A tile holds its room's id (<see cref="TileState.RoomTag"/>) and its place in the chain
+/// (<see cref="TileState.SlabOrder"/>); tiles with equal orders come in tile-index order. Touching rooms
+/// of one type and owner become one only here: on a tile add and on an Imp's conversion.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/room-slab-chain.md")]
 public static class SlabChain
 {
@@ -67,16 +67,10 @@ public static class SlabChain
 
         if (database.RoomByTerrain(tile.TerrainId) is { } after)
         {
-            List<int>? absorbed = after.TypeId == RoomTypeId.Graveyard ? [] : null;
-            List<int> chain = Added(world, database, tileIndex, absorbed, stream, context);
+            List<int> chain = Added(world, database, tileIndex, stream, context);
             if (after.TypeId == RoomTypeId.Prison)
             {
                 Activate(world, chain);
-            }
-
-            if (absorbed is { Count: > 0 })
-            {
-                GraveyardRules.Unlink(world, absorbed);
             }
         }
         else
@@ -195,28 +189,17 @@ public static class SlabChain
     /// of its first N/E/S/W neighbour of the same terrain and owner, at the tail (<c>0x004EC650</c>),
     /// and every later neighbour's different room is appended after it (<c>0x004ECB70</c>). With no
     /// such neighbour it starts a room of its own (<c>0x004EC5A0</c>).</summary>
-    /// <remarks>The room keeps the joined room's fields; an absorbed room's are dropped
-    /// (<c>0x004ECD00</c> frees it). Its ruin is kept on every tile; the fields kept on the room's
-    /// lowest tile move to the new lowest: the Prison's door byte, the Casino's party, a Hatchery's
-    /// lay clock and birds-laid count, among others (Q1346).</remarks>
-    /// <param name="absorbed">Gains the tiles of the rooms merged in behind the joined one, whose
-    /// records are freed (<c>Room_Free</c>).</param>
-    public static List<int> Added(WorldState world, GameDatabase database, int tileIndex, List<int>? absorbed = null,
+    public static List<int> Added(WorldState world, GameDatabase database, int tileIndex,
         SimRandom? stream = null, SimulationContext? context = null)
     {
         ref TileState tile = ref world.TileAtIndex(tileIndex);
-        byte terrain = tile.TerrainId, owner = tile.OwnerPlayerId;
-        var taken = new HashSet<int> { tileIndex };
+        byte terrain = tile.TerrainId;
+        PlayerId owner = tile.OwnerPlayerId;
+        RoomDef? room = database.RoomByTerrain(terrain);
         List<int>? chain = null;
-        RoomListPosition listPosition = default;
-        byte door = 0, party = 0, casinoSetting = 0, closeCount = 0;
-        bool ruined = false;
-        bool heartGemCreated = false;
-        long partyStart = 0;
-        long hatcheryStamp = world.CurrentTick.Value + 1;
-        int hatcheryCount = 0;
-        WorkshopTimers workshop = default;
-        var pit = new CombatPitRoomRuntime(0, 0, 0, world.CurrentTick.Value);
+        NativeThingTag tag = default;
+        RoomFields fields = default;
+        var taken = new HashSet<int> { tileIndex };
         var freed = new List<int>();
         for (int d = 0; d < Dx.Length; d++)
         {
@@ -226,92 +209,111 @@ public static class SlabChain
                 continue;
             }
 
-            List<int> room = Fill(world, n, terrain, owner, taken);
-            Sort(world, room);
+            List<int> other = Fill(world, n, taken);
+            Sort(world, other);
             if (chain is null)
             {
-                int clockTile = int.MaxValue;
-                foreach (int t in room)
-                {
-                    clockTile = Math.Min(clockTile, t);
-                }
-
-                hatcheryStamp = world.TileAtIndex(clockTile).HatcheryLastGeneratedTick;
-                hatcheryCount = world.TileAtIndex(clockTile).ChickensGenerated;
-                casinoSetting = world.TileAtIndex(clockTile).CasinoSetting;
-                workshop = WorkshopTimerRules.Read(world, clockTile);
-                pit = CombatPitRoomStep.Read(world, clockTile);
-                listPosition = world.TileAtIndex(room[0]).RoomListPosition;
-                ruined = world.TileAtIndex(room[0]).RoomRuined;
-                heartGemCreated = world.TileAtIndex(room[0]).HeartPortalGemCreated;
-                foreach (int t in room)
-                {
-                    ref TileState kept = ref world.TileAtIndex(t);
-                    door |= kept.PrisonDoor;
-                    closeCount = Math.Max(closeCount, kept.PrisonDoorCloseCount);
-                    party |= kept.CasinoParty;
-                    partyStart = Math.Max(partyStart, kept.CasinoPartyStartTick);
-                }
-
-                chain = room;
+                fields = RoomFields.Of(world, other);
+                tag = world.TileAtIndex(n).RoomTag;
+                chain = other;
                 chain.Add(tileIndex);
             }
             else
             {
-                if (database.RoomByTerrain(terrain)?.TypeId == RoomTypeId.CombatPit && context is not null)
-                {
-                    Systems.CombatPitSystem.ReleaseAttached(context, place => room.Contains(place.TileIndex));
-                }
-
-                chain.AddRange(room);
-                absorbed?.AddRange(room);
-                freed.AddRange(room);
+                world.RoomTags.Release(world.TileAtIndex(n).RoomTag);
+                chain.AddRange(other);
+                freed.AddRange(other);
             }
         }
 
-        bool workshopRoom = WorkshopTimerRules.IsWorkshop(database.RoomByTerrain(terrain));
-        if (workshopRoom)
+        if (chain is null)
         {
-            CrateRules.ReleaseOn(world, database, freed, owner);
+            chain = [tileIndex];
+            fields = RoomFields.Constructed(world, room);
         }
 
-        // A tile with no neighbour starts a room, and a Workshop's constructor draws its four timers (0x004F4A60).
-        if (chain is null && workshopRoom && world.RoomConstructionRandom is { } rng)
+        if (tag.IsNone)
         {
-            workshop = WorkshopTimerRules.Construct(rng);
+            tag = world.RoomTags.Take();
         }
 
-        chain ??= [tileIndex];
-        if (listPosition == default)
-        {
-            listPosition = RoomLists.Next(world);
-        }
-
-        RoomLists.Set(world, chain, listPosition);
         HeartDungeonTransferRules.ExpandOwnedArea(world, owner, world.TilePosition(tileIndex));
-        Stamp(world, chain);
-        if (workshopRoom)
+        Grow(world, database, chain, tag, fields, freed, stream, context);
+        return chain;
+    }
+
+    /// <summary>What a room's record holds besides its tiles and health. Kept on the tiles, most of it
+    /// on the lowest, so it is read before a room changes shape and written back after.</summary>
+    private readonly record struct RoomFields(
+        RoomListPosition ListPosition, byte Door, byte DoorCloseCount, byte Party, long PartyStart, byte CasinoSetting,
+        bool Ruined, bool HeartGemCreated, WorkshopTimers Workshop, CombatPitRoomRuntime Pit, long HatcheryStamp, int HatcheryCount)
+    {
+        /// <summary>A new room's (<c>Room_Construct</c>, <c>0x004E3800</c>): unruined (<c>0x004E392D</c>,
+        /// ADR-0662), and a Workshop's constructor draws its four timers (<c>0x004F4A60</c>).</summary>
+        public static RoomFields Constructed(WorldState world, RoomDef? room)
         {
-            WorkshopTimerRules.Place(world, chain, workshop);
+            WorkshopTimers workshop = WorkshopTimerRules.IsWorkshop(room) && world.RoomConstructionRandom is { } rng
+                ? WorkshopTimerRules.Construct(rng)
+                : default;
+            return new RoomFields(RoomLists.Next(world), 0, 0, 0, 0, 0, false, false, workshop,
+                new CombatPitRoomRuntime(0, 0, 0, world.CurrentTick.Value), world.CurrentTick.Value + 1, 0);
         }
 
-        if (database.RoomByTerrain(terrain)?.TypeId == RoomTypeId.CombatPit)
+        public static RoomFields Of(WorldState world, List<int> tiles)
         {
-            CombatPitRoomStep.Place(world, chain, pit);
+            int lowest = int.MaxValue;
+            byte door = 0, party = 0, closeCount = 0;
+            long partyStart = 0;
+            foreach (int t in tiles)
+            {
+                ref TileState kept = ref world.TileAtIndex(t);
+                lowest = Math.Min(lowest, t);
+                door |= kept.PrisonDoor;
+                closeCount = Math.Max(closeCount, kept.PrisonDoorCloseCount);
+                party |= kept.CasinoParty;
+                partyStart = Math.Max(partyStart, kept.CasinoPartyStartTick);
+            }
+
+            ref TileState head = ref world.TileAtIndex(lowest);
+            RoomListPosition position = head.RoomListPosition == default ? RoomLists.Next(world) : head.RoomListPosition;
+            return new RoomFields(position, door, closeCount, party, partyStart, head.CasinoSetting, head.RoomRuined,
+                head.HeartPortalGemCreated, WorkshopTimerRules.Read(world, lowest), CombatPitRoomStep.Read(world, lowest),
+                head.HatcheryLastGeneratedTick, head.ChickensGenerated);
         }
-        // The joined room's ruin (+0x9A bit 0) is the grown room's; a tile that starts a room starts
-        // unruined, as Room_Construct clears the bit (0x004E392D, ADR-0662).
+    }
+
+    /// <summary>What follows a tile add or an absorbed room: the room keeps <paramref name="fields"/>,
+    /// its furniture is placed again and its type's slot <c>+0x09</c> runs (<c>0x004E4480</c>).</summary>
+    /// <param name="chain">The room's tiles in their new order.</param>
+    /// <param name="freed">The tiles of the rooms merged in behind it (<c>0x004ECB70</c>), whose records
+    /// are freed (<c>0x004ECD00</c>) and whose fields are dropped.</param>
+    private static void Grow(WorldState world, GameDatabase database, List<int> chain, NativeThingTag tag, in RoomFields fields,
+        List<int> freed, SimRandom? stream, SimulationContext? context)
+    {
+        RoomDef? room = database.RoomByTerrain(world.TileAtIndex(chain[0]).TerrainId);
+        PlayerId owner = world.TileAtIndex(chain[0]).OwnerPlayerId;
+        Free(world, database, room, freed, owner, context);
         foreach (int t in chain)
         {
-            world.TileAtIndex(t).RoomRuined = ruined;
-            world.TileAtIndex(t).HeartPortalGemCreated = heartGemCreated;
+            ref TileState tile = ref world.TileAtIndex(t);
+            tile.RoomTag = tag;
+            tile.RoomListPosition = fields.ListPosition;
+            tile.RoomRuined = fields.Ruined;
+            tile.HeartPortalGemCreated = fields.HeartGemCreated;
         }
 
-        int lowest = KeepDoor(world, chain, door, closeCount: closeCount);
+        Stamp(world, chain);
+        int lowest = KeepDoor(world, chain, fields.Door, closeCount: fields.DoorCloseCount);
         ref TileState head = ref world.TileAtIndex(lowest);
-        (head.CasinoParty, head.CasinoPartyStartTick) = (party, partyStart);
-        head.CasinoSetting = casinoSetting;
-        if (database.RoomByTerrain(terrain)?.TypeId == RoomTypeId.Hatchery)
+        (head.CasinoParty, head.CasinoPartyStartTick) = (fields.Party, fields.PartyStart);
+        head.CasinoSetting = fields.CasinoSetting;
+        if (room?.TypeId == RoomTypeId.Workshop)
+        {
+            WorkshopTimerRules.Place(world, chain, fields.Workshop);
+            CrateRules.Rehome(world, database, chain, owner, context);
+        }
+
+        if (room?.TypeId == RoomTypeId.Hatchery)
         {
             foreach (int t in chain)
             {
@@ -319,13 +321,11 @@ public static class SlabChain
                 world.TileAtIndex(t).HatcheryStartupIntervalTicks = 0;
                 world.TileAtIndex(t).ChickensGenerated = 0;
             }
-            head.HatcheryLastGeneratedTick = hatcheryStamp;
-            head.ChickensGenerated = hatcheryCount;
-            // Room_Absorb frees each room merged in behind (0x004ECD00), whose Room_OnFreed unlinks its
-            // birds; then the slot +0x09 of the room that grew adopts those on its tiles.
-            ChickenMovementRules.ReleaseHatcheryBirds(world, freed);
-            // Room_AddTile deletes the room's auto-placed objects (Room_Absorb those of each room it
-            // absorbs) and Room_Rebuild places the coops again, before Room_OnTilesChanged (ADR-0672).
+
+            head.HatcheryLastGeneratedTick = fields.HatcheryStamp;
+            head.ChickensGenerated = fields.HatcheryCount;
+            // The room's auto-placed objects are deleted and Room_Rebuild places the coops again, before
+            // Room_OnTilesChanged (ADR-0672), whose slot +0x09 then adopts the birds on its tiles.
             HatcheryRules.RemoveAutoPlacedCoops(world, chain);
             if (RoomIndex.RoomAt(world, database, chain[0]) is { } grown)
             {
@@ -334,21 +334,45 @@ public static class SlabChain
 
             ChickenMovementRules.AdoptOnChain(world, database, chain);
         }
-        if (workshopRoom)
-        {
-            CrateRules.Rehome(world, database, chain, owner, context);
-        }
 
-        // Room_AddTile's 0x004E4480 (0x004ED2D8): a Treasury's slot +0x09 banks its floor gold, an
-        // absorbed room's store emptied first (ADR-0669).
+        // A Treasury's slot +0x09 banks its floor gold, an absorbed room's store emptied first (ADR-0669).
         GoldStore.BankFloorGold(world, database, chain, freed, stream, context);
-        if (database.RoomByTerrain(terrain)?.TypeId == RoomTypeId.CombatPit && context is not null
-            && RoomIndex.RoomAt(world, database, chain[0]) is { } grownPit)
+        if (room?.TypeId == RoomTypeId.CombatPit)
         {
-            Systems.CombatPitSystem.Reset(context, grownPit);
+            CombatPitRoomStep.Place(world, chain, fields.Pit);
+            if (context is not null && RoomIndex.RoomAt(world, database, chain[0]) is { } grownPit)
+            {
+                Systems.CombatPitSystem.Reset(context, grownPit);
+            }
+        }
+    }
+
+    /// <summary><c>Room_OnFreed</c> (<c>0x004E39C0</c>): a freed room lets go of what it held on
+    /// <paramref name="tiles"/>: a Graveyard its corpses, a Workshop its crates, a Hatchery its birds and a
+    /// Combat Pit its fighters and watchers.</summary>
+    private static void Free(WorldState world, GameDatabase database, RoomDef? room, List<int> tiles, PlayerId owner,
+        SimulationContext? context)
+    {
+        if (tiles.Count == 0)
+        {
+            return;
         }
 
-        return chain;
+        switch (room?.TypeId)
+        {
+            case RoomTypeId.Graveyard:
+                GraveyardRules.Unlink(world, tiles);
+                break;
+            case RoomTypeId.Workshop:
+                CrateRules.ReleaseOn(world, database, tiles, owner);
+                break;
+            case RoomTypeId.Hatchery:
+                ChickenMovementRules.ReleaseHatcheryBirds(world, tiles);
+                break;
+            case RoomTypeId.CombatPit when context is not null:
+                Systems.CombatPitSystem.ReleaseAttached(context, place => tiles.Contains(place.TileIndex));
+                break;
+        }
     }
 
     /// <summary>The Prison's slot +0x09 (<c>0x004E2B30</c>) sets <c>Activation</c> (<c>+0x59</c>) when
@@ -388,21 +412,24 @@ public static class SlabChain
 
     /// <summary><c>0x004ED7B0</c>, for a tile that has just stopped being a tile of the room with
     /// <paramref name="terrain"/> and <paramref name="owner"/>: the room's other tiles are taken in
-    /// their old chain order and inserted again one by one by <see cref="Added"/>'s rule, among only
-    /// those already re-inserted. A cut room comes back as several, and <c>0x004ED440</c> gives each
-    /// the old room's share of health (<see cref="RoomHealthRules.SharePercent"/>);
+    /// their old chain order and inserted again one by one by <see cref="Added"/>'s rule, each joining
+    /// those already re-inserted or a room that stood apart beside it. The old id is freed first
+    /// (<c>0x004ED9FA</c>), so the first piece takes it again. A cut room comes back as several, and
+    /// <c>0x004ED440</c> gives each the old room's share of health
+    /// (<see cref="RoomHealthRules.SharePercent"/>);
     /// <paramref name="lost"/> is the leaving tile's part of the old deficit.</summary>
     public static void Removed(
         WorldState world, GameDatabase database, int tileIndex, byte terrain, PlayerId owner, RoomDef room, int lost,
         SimRandom? stream = null, SimulationContext? context = null)
     {
+        NativeThingTag oldTag = world.TileAtIndex(tileIndex).RoomTag;
         var old = new HashSet<int>();
         for (int d = 0; d < Dx.Length; d++)
         {
             int n = Neighbour(world, tileIndex, d);
-            if (n >= 0 && !old.Contains(n) && Same(world, n, terrain, owner))
+            if (n >= 0 && !old.Contains(n) && Same(world, n, terrain, owner) && world.TileAtIndex(n).RoomTag == oldTag)
             {
-                Fill(world, n, terrain, owner, old);
+                Fill(world, n, old);
             }
         }
 
@@ -425,10 +452,13 @@ public static class SlabChain
 
         int[] order = [.. old];
         Sort(world, order);
-        // The old room is freed (0x004ED9FA), and Room_OnFreed takes out every corpse in it (0x004E3AB3).
-        if (room.TypeId == RoomTypeId.Graveyard)
+        // The old room is freed (0x004ED9FA).
+        Free(world, database, room, [.. old, tileIndex], owner, context);
+        world.RoomTags.Release(oldTag);
+        world.TileAtIndex(tileIndex).RoomTag = default;
+        foreach (int tile in old)
         {
-            GraveyardRules.Unlink(world, [.. old, tileIndex]);
+            world.TileAtIndex(tile).RoomTag = default;
         }
 
         if (room.TypeId == RoomTypeId.Library)
@@ -438,61 +468,67 @@ public static class SlabChain
             ResearchTreeRules.ReleaseShelvedOn(world, database, tileIndex, owner);
         }
 
-        if (room.TypeId == RoomTypeId.CombatPit && context is not null)
-        {
-            Systems.CombatPitSystem.ReleaseAttached(context, place => place.TileIndex == tileIndex || old.Contains(place.TileIndex));
-        }
-
-        if (room.TypeId == RoomTypeId.Workshop)
-        {
-            CrateRules.ReleaseOn(world, database, [.. old, tileIndex], owner);
-        }
-
-        var chainOf = new Dictionary<int, List<int>>(order.Length);
-        var chains = new List<List<int>>();
-        var positions = new Dictionary<List<int>, RoomListPosition>();
-        var workshops = new Dictionary<List<int>, WorkshopTimers>();
+        var pieceOf = new Dictionary<int, Piece>(order.Length);
+        var pieces = new List<Piece>();
         foreach (int tile in order)
         {
-            List<int>? joined = null;
+            Piece? joined = null;
             for (int d = 0; d < Dx.Length; d++)
             {
                 int n = Neighbour(world, tile, d);
-                if (n < 0 || !chainOf.TryGetValue(n, out List<int>? other))
+                if (n < 0)
                 {
                     continue;
+                }
+
+                if (!pieceOf.TryGetValue(n, out Piece? other))
+                {
+                    if (old.Contains(n) || !Same(world, n, terrain, owner))
+                    {
+                        continue;
+                    }
+
+                    // A room that stood apart: 0x004ED320 asks only for the type and the owner.
+                    List<int> beside = Fill(world, n, []);
+                    Sort(world, beside);
+                    other = new Piece(beside, world.TileAtIndex(n).RoomTag, RoomFields.Of(world, beside), StoodApart: true);
+                    foreach (int moved in beside)
+                    {
+                        pieceOf[moved] = other;
+                    }
+
+                    pieces.Add(other);
                 }
 
                 if (joined is null)
                 {
                     joined = other;
-                    joined.Add(tile);
-                    chainOf[tile] = joined;
+                    joined.Tiles.Add(tile);
+                    pieceOf[tile] = joined;
                 }
                 else if (!ReferenceEquals(other, joined))
                 {
-                    foreach (int moved in other)
+                    if (other.StoodApart)
                     {
-                        joined.Add(moved);
-                        chainOf[moved] = joined;
+                        Free(world, database, room, other.Tiles, owner, context);
                     }
 
-                    chains.Remove(other);
-                    workshops.Remove(other);
+                    foreach (int moved in other.Tiles)
+                    {
+                        joined.Tiles.Add(moved);
+                        pieceOf[moved] = joined;
+                    }
+
+                    world.RoomTags.Release(other.Tag);
+                    pieces.Remove(other);
                 }
             }
 
             if (joined is null)
             {
-                var alone = new List<int> { tile };
-                chainOf[tile] = alone;
-                chains.Add(alone);
-                positions.Add(alone, RoomLists.Next(world));
-                // Each piece is a new room, and a Workshop's constructor draws its timers as it is made.
-                if (WorkshopTimerRules.IsWorkshop(room) && world.RoomConstructionRandom is { } rng)
-                {
-                    workshops.Add(alone, WorkshopTimerRules.Construct(rng));
-                }
+                var alone = new Piece([tile], world.RoomTags.Take(), RoomFields.Constructed(world, room), StoodApart: false);
+                pieceOf[tile] = alone;
+                pieces.Add(alone);
             }
         }
 
@@ -522,80 +558,44 @@ public static class SlabChain
         {
             door |= world.TileAtIndex(tile).PrisonDoor;
         }
-        // The freed old room's Room_OnFreed unlinks every bird it held (0x004E39C0); each piece adopts afresh.
+        // Room_OnFreed deletes the auto-placed objects; each piece's Room_Rebuild places its coops (ADR-0672).
         if (room.TypeId == RoomTypeId.Hatchery)
         {
-            ChickenMovementRules.ReleaseHatcheryBirds(world, [.. old, tileIndex]);
-            // ...and deletes its auto-placed objects; each piece's Room_Rebuild places its coops (ADR-0672).
             HatcheryRules.RemoveAutoPlacedCoops(world, [.. old, tileIndex]);
         }
 
-        foreach (List<int> chain in chains)
+        // The old room's store was emptied with it (0x004D9670); each piece banks what lies on it (0x004ED76C).
+        foreach (Piece piece in pieces)
         {
-            RoomLists.Set(world, chain, positions[chain]);
-            Stamp(world, chain);
-            RoomHealthRules.SetPiece(world, database, room, chain, percent);
-            KeepDoor(world, chain, door, animationTick);
-            if (WorkshopTimerRules.IsWorkshop(room))
-            {
-                WorkshopTimerRules.Place(world, chain, workshops.GetValueOrDefault(chain));
-            }
-
-            if (room.TypeId == RoomTypeId.CombatPit)
-            {
-                CombatPitRoomStep.Place(world, chain, new CombatPitRoomRuntime(0, 0, 0, world.CurrentTick.Value));
-            }
-
-            if (room.TypeId == RoomTypeId.Hatchery)
-            {
-                int lowest = int.MaxValue;
-                foreach (int t in chain)
-                {
-                    lowest = Math.Min(lowest, t);
-                    world.TileAtIndex(t).HatcheryLastGeneratedTick = 0;
-                    world.TileAtIndex(t).HatcheryStartupIntervalTicks = 0;
-                }
-                world.TileAtIndex(lowest).HatcheryLastGeneratedTick = world.CurrentTick.Value + 1;
-                if (RoomIndex.RoomAt(world, database, chain[0]) is { } piece)
-                {
-                    HatcheryRules.RebuildCoops(world, database, piece, world.RoomConstructionRandom);
-                }
-
-                ChickenMovementRules.AdoptOnChain(world, database, chain);
-            }
+            RoomHealthRules.SetPiece(world, database, room, piece.Tiles, percent);
+            List<int> emptied = piece.Tiles.FindAll(old.Contains);
+            Grow(world, database, piece.Tiles, piece.Tag, piece.Fields with { Door = door }, emptied, stream, context);
+            world.TileAtIndex(piece.Tiles.Min()).PrisonDoorAnimationTick = animationTick;
             if (room.TypeId == RoomTypeId.Prison)
             {
-                Activate(world, chain);
-            }
-
-            if (room.TypeId == RoomTypeId.CombatPit && context is not null
-                && RoomIndex.RoomAt(world, database, chain[0]) is { } piecePit)
-            {
-                Systems.CombatPitSystem.Reset(context, piecePit);
-            }
-
-            if (room.TypeId == RoomTypeId.Workshop)
-            {
-                CrateRules.Rehome(world, database, chain, owner, context);
-            }
-
-            // The old room was freed and emptied (0x004D9670); each piece banks what lies on it (0x004ED76C).
-            if (room.TypeId == RoomTypeId.Treasury)
-            {
-                GoldStore.BankFloorGold(world, database, chain, chain, stream, context);
+                Activate(world, piece.Tiles);
             }
         }
     }
 
+    /// <summary>One room of those a removal leaves: a new one, or one that stood beside the old.</summary>
+    private sealed record Piece(List<int> Tiles, NativeThingTag Tag, RoomFields Fields, bool StoodApart);
+
     /// <summary>What a saved game's load does to the chains (<c>0x0044F4C0</c>, <c>0x00452BD0</c>):
-    /// every room tile is re-added row by row to the room it was saved in, with no merge, so each
-    /// chain becomes its tiles in row-major order — order 0 here.</summary>
+    /// every room tile is re-added row by row to the room it was saved in (<c>0x00452CDE</c>), with no
+    /// merge, so each chain becomes its tiles in row-major order — order 0 here. Each room keeps its id,
+    /// and the free ids are in the reset's order again.</summary>
     public static void AsLoaded(WorldState world)
     {
+        var used = new HashSet<ushort>();
         for (int i = 0; i < world.TileCount; i++)
         {
-            world.TileAtIndex(i).SlabOrder = 0;
+            ref TileState tile = ref world.TileAtIndex(i);
+            tile.SlabOrder = 0;
+            used.Add(tile.RoomTag.Value);
         }
+
+        world.RoomTags.Refill(used);
     }
 
     /// <summary><c>0x004C7380</c>'s wave over a dragged rectangle: from the second corner, one
@@ -631,64 +631,20 @@ public static class SlabChain
         world.NotifyRoomTilesChanged(chain);
     }
 
-    /// <summary>Observation-only callbacks for action10's neighbour merges (0x004EC900).
-    /// The derived room already merges in state; this preserves each intermediate refresh.</summary>
-    internal static void ObserveCaptureMerges(WorldState world, RoomInstance room)
-    {
-        if (!world.ObservesRoomTileChanges)
-        {
-            return;
-        }
-
-        List<int> chain = [.. Order(world, room)];
-        var taken = new HashSet<int>(chain);
-        var next = new Dictionary<int, int>();
-        Link(chain);
-        byte terrain = world.TileAtIndex(chain[0]).TerrainId;
-        PlayerId owner = world.TileAtIndex(chain[0]).OwnerPlayerId;
-        for (int current = chain[0]; current >= 0;)
-        {
-            int savedNext = next[current];
-            for (int d = 0; d < Dx.Length; d++)
-            {
-                int n = Neighbour(world, current, d);
-                if (n < 0 || taken.Contains(n) || !Same(world, n, terrain, owner))
-                {
-                    continue;
-                }
-
-                List<int> other = Fill(world, n, terrain, owner, taken);
-                Sort(world, other);
-                next[chain[chain.Count - 1]] = other[0];
-                Link(other);
-                chain.AddRange(other);
-                world.NotifyRoomTilesChanged(chain);
-            }
-            current = savedNext;
-        }
-
-        void Link(List<int> tiles)
-        {
-            for (int i = 0; i < tiles.Count; i++)
-            {
-                next[tiles[i]] = i + 1 < tiles.Count ? tiles[i + 1] : -1;
-            }
-        }
-    }
-
-    /// <summary>The state half of <c>0x004EC900</c>: a taken room that now touches same-type,
-    /// same-owner rooms keeps its own chain and takes theirs in behind its tail, each piece in
-    /// its own order (<c>0x004ECB70</c>); the merged room's <see cref="TileState.SlabOrder"/> is
-    /// re-stamped to that order. With nothing to merge it writes nothing, as the original's walk
-    /// does, and it writes only the order — the size-change stamp is its own clause (Q1343).</summary>
-    internal static void RelinkCaptureMerges(WorldState world, RoomInstance room)
+    /// <summary><c>Room_MergeNeighbours</c> (<c>0x004EC900</c>), run only after an Imp's conversion: the
+    /// taken room keeps its id, its chain and its fields, and takes in each touching room of its type and
+    /// owner behind its tail, rebuilt after each (<c>0x004ECA86</c>-<c>0x004ECB1D</c>). The next tile is read
+    /// before a tile's neighbours are (<c>0x004EC970</c>), so what is absorbed from the tail is not walked
+    /// in its turn.</summary>
+    internal static void MergeNeighbours(WorldState world, GameDatabase database, RoomInstance room, SimulationContext? context)
     {
         List<int> chain = [.. Order(world, room)];
         var taken = new HashSet<int>(chain);
         byte terrain = world.TileAtIndex(chain[0]).TerrainId;
         PlayerId owner = world.TileAtIndex(chain[0]).OwnerPlayerId;
-        for (int i = 0; i < chain.Count; i++)
+        for (int i = 0, next; i >= 0; i = next)
         {
+            next = i + 1 < chain.Count ? i + 1 : -1;
             for (int d = 0; d < Dx.Length; d++)
             {
                 int n = Neighbour(world, chain[i], d);
@@ -697,20 +653,13 @@ public static class SlabChain
                     continue;
                 }
 
-                List<int> other = Fill(world, n, terrain, owner, taken);
+                var fields = RoomFields.Of(world, chain);
+                List<int> other = Fill(world, n, taken);
                 Sort(world, other);
+                world.RoomTags.Release(world.TileAtIndex(n).RoomTag);
                 chain.AddRange(other);
+                Grow(world, database, chain, room.Tag, fields, other, context?.Rng, context);
             }
-        }
-
-        if (chain.Count == room.TileIndices.Count)
-        {
-            return;
-        }
-
-        foreach (int tile in chain)
-        {
-            world.TileAtIndex(tile).SlabOrder = world.NextSlabOrder++;
         }
     }
 
@@ -758,10 +707,13 @@ public static class SlabChain
         return t.TerrainId == terrain && t.OwnerPlayerId == owner;
     }
 
-    /// <summary>The tiles of one room, orthogonally connected, not entering <paramref name="taken"/>,
-    /// which gains them.</summary>
-    private static List<int> Fill(WorldState world, int start, byte terrain, PlayerId owner, HashSet<int> taken)
+    /// <summary>The tiles of <paramref name="start"/>'s room, orthogonally connected, not entering
+    /// <paramref name="taken"/>, which gains them.</summary>
+    private static List<int> Fill(WorldState world, int start, HashSet<int> taken)
     {
+        byte terrain = world.TileAtIndex(start).TerrainId;
+        PlayerId owner = world.TileAtIndex(start).OwnerPlayerId;
+        NativeThingTag tag = world.TileAtIndex(start).RoomTag;
         var tiles = new List<int> { start };
         taken.Add(start);
         for (int i = 0; i < tiles.Count; i++)
@@ -769,7 +721,7 @@ public static class SlabChain
             for (int d = 0; d < Dx.Length; d++)
             {
                 int n = Neighbour(world, tiles[i], d);
-                if (n >= 0 && !taken.Contains(n) && Same(world, n, terrain, owner))
+                if (n >= 0 && !taken.Contains(n) && Same(world, n, terrain, owner) && world.TileAtIndex(n).RoomTag == tag)
                 {
                     taken.Add(n);
                     tiles.Add(n);

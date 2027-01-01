@@ -182,13 +182,13 @@ public static class RoomHealthRules
         }
 
         GoldStore.Recapture(world, database, room, context?.Rng, context);
-        if (RoomIndex.RoomAt(world, database, room.TileIndices[0]) is { } merged)
+        if (RoomIndex.RoomAt(world, database, room.TileIndices[0]) is { } taken)
         {
-            RoomLists.Set(world, merged.TileIndices, listPosition);
-            CrateRules.Rehome(world, database, SlabChain.Order(world, merged), room.OwnerPlayerId, context);
+            RoomLists.Set(world, taken.TileIndices, listPosition);
+            CrateRules.Rehome(world, database, SlabChain.Order(world, taken), room.OwnerPlayerId, context);
             if (room.Definition.TypeId == RoomTypeId.CombatPit)
             {
-                CombatPitRoomStep.Place(world, merged.TileIndices, pit);
+                CombatPitRoomStep.Place(world, taken.TileIndices, pit);
             }
         }
     }
@@ -252,16 +252,10 @@ public static class RoomHealthRules
         if (applied == RoomHealthOutcome.TookOver)
         {
             HeartDungeonTransferRules.ExpandOwnedArea(world, playerId, at);
-            HatcheryRules.OnCaptureMerge(world, database, room);
-            if (room.Definition.TypeId == RoomTypeId.CombatPit && context is not null
-                && RoomIndex.RoomAt(world, database, room.TileIndices[0]) is { } mergedPit
-                && mergedPit.TileCount > room.TileCount)
+            if (RoomIndex.RoomAt(world, database, tileIndex) is { } captured)
             {
-                Systems.CombatPitSystem.ReleaseAttached(context, place => !place.In(room) && place.In(mergedPit));
-                Systems.CombatPitSystem.Reset(context, mergedPit);
+                SlabChain.MergeNeighbours(world, database, captured, context);
             }
-            SlabChain.ObserveCaptureMerges(world, room);
-            SlabChain.RelinkCaptureMerges(world, room);
         }
         TileWorkOutcome outcome = applied == RoomHealthOutcome.TookOver
             ? TileWorkOutcome.Transformed

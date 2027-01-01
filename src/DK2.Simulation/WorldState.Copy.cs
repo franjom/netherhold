@@ -61,6 +61,7 @@ public sealed partial class WorldState
         TileState.NoteBulkKeyWrite();
         NextSlabOrder = source.NextSlabOrder;
         NextRoomListPosition = source.NextRoomListPosition;
+        RoomTags.CopyFrom(source.RoomTags);
         NextPlaceClaim = source.NextPlaceClaim;
         NextTagOrder = source.NextTagOrder;
         Carry = source.Carry;

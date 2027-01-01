@@ -52,7 +52,7 @@ internal sealed class StateModel
         ["_players"] = Players, ["ActivePlayerOrderSlots"] = Players, ["Messages"] = Players, ["Carry"] = Players,
         ["LocalPlayerId"] = Players, ["HeartDefeatDisposition"] = World, ["SessionRules"] = World, ["ThingSlots"] = World,
         ["RoomBuildWaveSlots"] = Rooms, ["RoomSellWaveSlots"] = Rooms, ["_templeSacrifices"] = Rooms, ["_graveyards"] = Rooms,
-        ["RoomBorderCursorList"] = Rooms, ["LevelStartWorkshops"] = Rooms, ["NextRoomListPosition"] = Rooms,
+        ["RoomBorderCursorList"] = Rooms, ["LevelStartWorkshops"] = Rooms, ["NextRoomListPosition"] = Rooms, ["RoomTags"] = Rooms,
         ["_objects"] = Objects, ["_nextObjectId"] = Objects, ["_shots"] = Objects, ["_nextShotId"] = Objects,
         ["_effectGenerators"] = Objects,
         ["_doors"] = DoorsTraps, ["_traps"] = DoorsTraps, ["SecretDoorEntries"] = DoorsTraps, ["RepairTaskEntries"] = Tiles,

@@ -310,13 +310,19 @@ public sealed class CombatPitRoomTests
     [Fact]
     public void CaptureKeepsTheCapturedPitsRuntimeWhenItAbsorbsANewOwnersLowerTile()
     {
-        (GameSimulation sim, _, _) = Setup();
-        AddPit(sim, new TilePos(3, 4), PlayerIds.Neutral);
+        (GameSimulation sim, _, _) = Setup(convertible: true);
+        foreach (int tile in RoomIndex.RoomAt(sim.World, sim.Database, sim.World.TileIndex(new TilePos(4, 4)))!.TileIndices)
+        {
+            sim.World.TileAtIndex(tile).OwnerPlayerId = PlayerIds.Neutral;
+        }
+
+        AddPit(sim, new TilePos(3, 4));
         SeedRuntime(ref sim.World.Tile(4, 4), 17, 29, 3, 99);
         SeedRuntime(ref sim.World.Tile(3, 4), 61, 62, 2, 88);
         RoomInstance pit = RoomIndex.RoomAt(sim.World, sim.Database, sim.World.TileIndex(new TilePos(4, 4)))!;
-        Assert.Equal(RoomHealthOutcome.TookOver,
-            RoomHealthRules.Apply(sim.World, sim.Database, pit, -1_000_000, PlayerIds.Neutral));
+        RoomHealthRules.Set(sim.World, sim.Database, pit, 1);
+        Assert.Equal(TileWorkOutcome.Transformed,
+            RoomHealthRules.Convert(sim.World, sim.Database, new TilePos(4, 4), Keeper).Outcome);
         AssertRuntime(sim.World.Tile(3, 4), 17, 29, 3, 99);
         AssertRuntime(sim.World.Tile(4, 4), 0, 0, 0, 0);
     }

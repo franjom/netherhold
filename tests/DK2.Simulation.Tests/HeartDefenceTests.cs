@@ -94,6 +94,26 @@ public class HeartDefenceTests
             (defender.Body.PathTargetPos.X, defender.Body.PathTargetPos.Y));
     }
 
+    /// <summary>Each Heart has its own turn in four, by its room's id (<c>0x004D96DC</c>, Q713): the tick
+    /// whose turn plus the id divides by four.</summary>
+    [Theory]
+    [InlineData(1100, 3)]
+    [InlineData(1105, 2)]
+    [InlineData(1106, 1)]
+    [InlineData(1107, 0)]
+    public void HeartDispatch_004D96DC_RunsOnTheTurnOfTheHeartRoomsId(ushort tag, int due)
+    {
+        (GameDatabase db, WorldState world) = World();
+        CreatureState defender = Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Keeper, 11, 12);
+        Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Rival, 13, 8);
+        foreach (int tile in RoomIndex.RoomAt(world, db, (10 * world.Width) + 10)!.TileIndices)
+        {
+            world.TileAtIndex(tile).RoomTag = new NativeThingTag(tag);
+        }
+
+        Assert.Equal(due, FirstSent(db, world, defender, 4));
+    }
+
     [Fact]
     public void HeartDispatch_0047189E_RejectsASolidDestinationEvenOnTheRespondersTile()
     {

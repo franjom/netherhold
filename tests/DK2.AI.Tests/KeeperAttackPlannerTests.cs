@@ -43,6 +43,7 @@ public class KeeperAttackPlannerTests
             KeeperWorld.Set(world, Db, new TilePos(15, 10), KeeperWorld.DirtPath);
         }
 
+        RoomLists.Initialize(world, Db);
         world.SetAvailability(Keeper, AvailabilityKind.Spell, CallToArmsRules.SpellId, 3);
         world.Player(Keeper).Mana = 20000;
         return world;

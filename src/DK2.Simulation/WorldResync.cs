@@ -1005,6 +1005,12 @@ public static class WorldResync
             }
         }
 
+        if (changed > 0)
+        {
+            RoomLists.Initialize(world, database);   // the capture holds no room ids: as if the map were loaded
+            world.LevelStartWorkshops.Clear();
+        }
+
         return changed;
     }
 

@@ -71,74 +71,90 @@ public static class RoomLists
         return BridgeRules.IsBridge(drawn.Definition) ? null : drawn;
     }
 
-    internal static void Initialize(WorldState world, GameDatabase database)
+    /// <summary>Replays the level load's inserts (<c>0x0051EC60</c>, <c>0x004EC650</c>): the tiles come row
+    /// by row, and each joins the room of its north, else its west neighbour, or starts one. A tile between
+    /// two rooms merges the west one in behind, whose id is free again for the next room.</summary>
+    public static void Initialize(WorldState world, GameDatabase database)
     {
-        int[] parent = [.. Enumerable.Repeat(-1, world.TileCount)];
-        var positions = new RoomListPosition[world.TileCount];
-        var workshopRoots = new List<int>();
-        int Root(int tile)
+        world.RoomTags.Refill(null);
+        world.LevelStartWorkshops.Clear();
+        var roomOf = new LoadedRoom?[world.TileCount];
+        var workshops = new List<LoadedRoom>();
+        var rooms = new List<LoadedRoom>();
+        LoadedRoom? At(int from, int tile)
         {
-            while (parent[tile] != tile)
-            {
-                parent[tile] = parent[parent[tile]];
-                tile = parent[tile];
-            }
-            return tile;
-        }
-        bool Same(int a, int b)
-        {
-            return b >= 0 && parent[b] >= 0
-            && world.TileAtIndex(a).TerrainId == world.TileAtIndex(b).TerrainId
-            && world.TileAtIndex(a).OwnerPlayerId == world.TileAtIndex(b).OwnerPlayerId;
+            return tile >= 0 && roomOf[tile] is { } room
+                && world.TileAtIndex(from).TerrainId == world.TileAtIndex(tile).TerrainId
+                && world.TileAtIndex(from).OwnerPlayerId == world.TileAtIndex(tile).OwnerPlayerId ? room : null;
         }
 
         for (int i = 0; i < world.TileCount; i++)
         {
-            if (database.RoomByTerrain(world.TileAtIndex(i).TerrainId) is null)
+            ref TileState tile = ref world.TileAtIndex(i);
+            (tile.RoomTag, tile.SlabOrder) = (default, 0);
+            if (database.RoomByTerrain(tile.TerrainId) is not { } definition)
             {
                 continue;
             }
 
-            int north = i - world.Width, west = i % world.Width == 0 ? -1 : i - 1;
             // Only N and W have arrived during a row-major load; native precedence is N/E/S/W.
-            int joined = Same(i, north) ? Root(north) : Same(i, west) ? Root(west) : -1;
-            if (joined < 0)
+            LoadedRoom? north = At(i, i - world.Width), west = At(i, i % world.Width == 0 ? -1 : i - 1);
+            LoadedRoom? joined = north ?? west;
+            if (joined is null)
             {
-                parent[i] = i;
-                positions[i] = Next(world);
-                if (WorkshopTimerRules.IsWorkshop(database.RoomByTerrain(world.TileAtIndex(i).TerrainId)))
+                joined = new LoadedRoom(world.RoomTags.Take(), Next(world));
+                rooms.Add(joined);
+                if (WorkshopTimerRules.IsWorkshop(definition))
                 {
-                    workshopRoots.Add(i);
+                    workshops.Add(joined);
                 }
             }
-            else
-            {
-                parent[i] = joined;
-                if (Same(i, west))
-                {
-                    parent[Root(west)] = joined;
-                }
-            }
-        }
-        var lowest = new Dictionary<int, int>();
-        for (int i = 0; i < parent.Length; i++)
-        {
-            if (parent[i] < 0)
+
+            joined.Chain.Add(i);
+            roomOf[i] = joined;
+            if (west is null || ReferenceEquals(west, joined))
             {
                 continue;
             }
 
-            int root = Root(i);
-            world.TileAtIndex(i).RoomListPosition = positions[root];
-            lowest.TryAdd(root, i);
+            foreach (int moved in west.Chain)
+            {
+                roomOf[moved] = joined;
+            }
+
+            joined.Chain.AddRange(west.Chain);
+            west.Chain.Clear();
+            world.RoomTags.Release(west.Tag);
+        }
+
+        foreach (LoadedRoom room in rooms)
+        {
+            bool rowMajor = true;
+            for (int i = 1; i < room.Chain.Count; i++)
+            {
+                rowMajor &= room.Chain[i - 1] < room.Chain[i];
+            }
+
+            foreach (int i in room.Chain)
+            {
+                ref TileState tile = ref world.TileAtIndex(i);
+                tile.RoomTag = room.Tag;
+                tile.RoomListPosition = room.Position;
+                tile.SlabOrder = rowMajor ? 0 : world.NextSlabOrder++;
+            }
         }
 
         // Each Workshop started a room as it was loaded (0x004F4A60); one a later tile merged into
         // another was freed, its draws spent.
-        world.LevelStartWorkshops.Clear();
-        foreach (int root in workshopRoots)
+        foreach (LoadedRoom workshop in workshops)
         {
-            world.LevelStartWorkshops.Add(Root(root) == root ? lowest[root] : -1);
+            world.LevelStartWorkshops.Add(workshop.Chain.Count == 0 ? -1 : workshop.Chain.Min());
         }
+    }
+
+    private sealed record LoadedRoom(NativeThingTag Tag, RoomListPosition Position)
+    {
+        /// <summary>The tiles in chain order; empty once merged into another room.</summary>
+        public List<int> Chain { get; } = [];
     }
 }

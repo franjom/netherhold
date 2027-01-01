@@ -15,10 +15,10 @@ public sealed class HatedCompanyTests
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte CalmKnightId = 30;
 
-    // A 3x3 Guard Room at (5..7, 3..5) on a 20x20 map; its lowest tile, the phase, is 3 x 20 + 5.
-    private const int Phase = (3 * 20) + 5;
+    // A 3x3 Guard Room at (5..7, 3..5) on a 20x20 map: the level's first room, whose id is the phase.
+    private const int Phase = 1127;
 
-    // The first due turn makes (turn + 65) % 32 zero: turn 31, which is tick 30.
+    // The first due turn makes (turn + 1127) % 32 zero: turn 25, which is tick 24.
     private const int FirstDueTick = HatedCompanySystem.PeriodTurns - (Phase % HatedCompanySystem.PeriodTurns) - 1;
 
     private static (GameDatabase, WorldState) World(RoomTypeId type = RoomTypeId.GuardRoom)
@@ -39,6 +39,7 @@ public sealed class HatedCompanyTests
             }
         }
 
+        RoomLists.Initialize(world, db);
         return (db, world);
     }
 
@@ -70,6 +71,27 @@ public sealed class HatedCompanyTests
 
         Run(db, world, HatedCompanySystem.PeriodTurns);
         Assert.Equal(2 * 150 * HatedCompanySystem.SecondsPerApplication, goblin.Anger[AngerBucket.Treatment]);
+    }
+
+    /// <summary>The phase is the room's id (<c>0x004E8C76</c>, Q1974), not its place on the map.</summary>
+    [Theory]
+    [InlineData(1126, 25)]
+    [InlineData(1096, 23)]
+    public void ARoomsTurnFollowsItsId(ushort tag, int due)
+    {
+        (GameDatabase db, WorldState world) = World();
+        foreach (int tile in RoomIndex.RoomAt(world, db, (4 * world.Width) + 6)!.TileIndices)
+        {
+            world.TileAtIndex(tile).RoomTag = new NativeThingTag(tag);
+        }
+
+        CreatureState goblin = Holder(db, world, Dk2TerrainFixture.GoblinCreatureId);
+        Holder(db, world, Dk2TerrainFixture.KnightCreatureId);
+
+        Run(db, world, due);
+        Assert.Equal(0, goblin.Anger[AngerBucket.Treatment]);
+        Run(db, world, 1);
+        Assert.Equal(150 * HatedCompanySystem.SecondsPerApplication, goblin.Anger[AngerBucket.Treatment]);
     }
 
     [Theory]

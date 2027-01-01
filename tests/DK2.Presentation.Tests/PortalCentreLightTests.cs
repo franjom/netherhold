@@ -169,6 +169,8 @@ public class PortalCentreLightTests
             control.TileAtIndex(i) = world.TileAtIndex(i);
         }
 
+        RoomLists.Initialize(world, db);
+        RoomLists.Initialize(control, controlDb);
         var view = new WorldView(db, 2);
         int before = view.PortalLightTiles(world).Count;
         Assert.Equal(merge ? 0 : 1, before);

@@ -296,6 +296,7 @@ public static class WorldSnapshot
             w.Write(t.WorkshopSmokeTimer);
             w.Write(t.WorkshopLavaBubblingTimer);
             w.Write(t.SlabOrder);
+            w.Write(t.RoomTag.Value);
             w.Write(t.RoomListPosition.Value);
             w.Write(t.RoomSizeChangedTick);
             w.Write(t.RoomKickedTick);
@@ -318,6 +319,12 @@ public static class WorldSnapshot
     {
         w.Write(world.NextSlabOrder);
         w.Write(world.NextRoomListPosition);
+        w.Write(world.RoomTags.Free.Length);
+        foreach (ushort tag in world.RoomTags.Free)
+        {
+            w.Write(tag);
+        }
+
         w.Write(world.NextPlaceClaim);
         w.Write(world.NextTagOrder);
         world.Carry.Write(w);
@@ -1352,6 +1359,18 @@ public static class WorldSnapshot
 
         int nextSlabOrder = r.ReadInt32();
         long nextRoomListPosition = r.ReadInt64();
+        int freeRoomCount = SaveReader.Count(r, "freeRoomCount", sizeof(ushort));
+        if (freeRoomCount > RoomTagPool.Capacity)
+        {
+            throw new InvalidDataException("Invalid free room ids.");
+        }
+
+        ushort[] freeRooms = new ushort[freeRoomCount];
+        for (int i = 0; i < freeRooms.Length; i++)
+        {
+            freeRooms[i] = r.ReadUInt16();
+        }
+
         long nextPlaceClaim = r.ReadInt64();
         int nextTagOrder = r.ReadInt32();
         var carry = CampaignCarry.Read(r);
@@ -1394,6 +1413,7 @@ public static class WorldSnapshot
         world.ActivePlayerOrderSlots = activePlayerOrder;
         world.NextSlabOrder = nextSlabOrder;
         world.NextRoomListPosition = nextRoomListPosition;
+        world.RoomTags.Restore(freeRooms);
         world.NextPlaceClaim = nextPlaceClaim;
         world.NextTagOrder = nextTagOrder;
         world.Carry = carry;
@@ -1455,6 +1475,7 @@ public static class WorldSnapshot
                 WorkshopSmokeTimer = r.ReadInt32(),
                 WorkshopLavaBubblingTimer = r.ReadInt32(),
                 SlabOrder = r.ReadInt32(),
+                RoomTag = new NativeThingTag(r.ReadUInt16()),
                 RoomListPosition = new RoomListPosition(r.ReadInt64()),
                 RoomSizeChangedTick = r.ReadInt64(),
                 RoomKickedTick = r.ReadInt64(),
