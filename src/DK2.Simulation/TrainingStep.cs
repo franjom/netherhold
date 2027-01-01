@@ -284,10 +284,11 @@ public static class TrainingStep
 
     /// <summary>Actions 30 and 31 in the creature's update, before its needs and its state (<c>0x00489A68</c>). Neither
     /// callback (<c>0x00498CA0</c>, <c>0x00498870</c>) asks for the state: a blow begun lands even when the job has
-    /// ended, until a walk or another action ends it (<see cref="CreatureStateMachine.EndAction"/>).</summary>
+    /// ended, until a walk or another action ends it (<see cref="CreatureStateMachine.EndAction"/>), and while the player
+    /// possesses the trainee too: the runner asks for no possession.</summary>
     internal static void PollAction(SimulationContext context, CreatureState trainee)
     {
-        if (trainee.TrainingActionId == 0 || trainee.Possessed)
+        if (trainee.TrainingActionId == 0)
         {
             return;
         }

@@ -772,11 +772,30 @@ public class ImpTests
     [Theory]
     [InlineData(13, false)]
     [InlineData(14, false)]
+    [InlineData(15, false)]
+    [InlineData(16, false)]
+    [InlineData(17, false)]
+    [InlineData(18, false)]
+    [InlineData(19, false)]
+    [InlineData(20, false)]
+    [InlineData(21, false)]
+    [InlineData(22, false)]
     [InlineData(25, false)]
     [InlineData(26, false)]
+    [InlineData(27, false)]
+    [InlineData(30, false)]
+    [InlineData(34, false)]
+    [InlineData(35, false)]
+    [InlineData(36, false)]
+    [InlineData(37, false)]
+    [InlineData(39, false)]
+    [InlineData(40, false)]
+    [InlineData(41, false)]
+    [InlineData(42, false)]
     [InlineData(23, true)]
     [InlineData(24, true)]
     [InlineData(51, true)]
+    [InlineData(52, true)]
     public void LeavingTheWorkGivesUpThePlaceAtTheWall(int state, bool keeps)
     {
         GameDatabase database = Dk2TerrainFixture.Database();
@@ -793,6 +812,7 @@ public class ImpTests
         Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, database), imp, 199, 1));
 
         Assert.Same(keeps ? imp : null, MiningSlots.Holder(world, wall, slot, other.Id));
+        Assert.Equal(keeps ? (wall, slot) : (-1, MiningSlots.None), (imp.TargetTileIndex, imp.WorkSlot));
     }
 
     [Fact]

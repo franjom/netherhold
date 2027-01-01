@@ -77,6 +77,24 @@ public class TrainingCycleTests
         Assert.Equal(walks ? 0 : ObjectReactionRules.StruckProcess, target.ProcessState);
     }
 
+    /// <summary>The action runner asks for no possession (<c>0x00489A68</c>): the blow begun lands for a possessed trainee
+    /// as for any other.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABlowBegunLandsWhetherOrNotThePlayerPossessesTheTrainee(bool possessed)
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup(112);
+        ObjectState target = world.SpawnObject(db, 14, Keeper, 63);
+        StartPendingHit(trainee, target, spell: false);
+        trainee.TrainingActionStartedTick = -CombatRules.TicksOf(db.CreatureById(Vampire).MeleeHitDelay);
+        trainee.Possessed = possessed;
+
+        new GameSimulation(db, world, 42, [new CreatureJobSystem()]).Tick();
+
+        Assert.Equal(ObjectReactionRules.StruckProcess, target.ProcessState);
+    }
+
     /// <summary>Actions run (<c>0x00489A68</c>) before the needs: the blow due on the turn hunger sends the trainee away
     /// still lands.</summary>
     [Fact]
