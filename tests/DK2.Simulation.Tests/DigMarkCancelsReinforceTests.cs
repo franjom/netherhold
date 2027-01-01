@@ -62,6 +62,23 @@ public class DigMarkCancelsReinforceTests
         throw new InvalidOperationException("the Imp never struck a wall to reinforce it");
     }
 
+    /// <summary>An Imp that left for a fight keeps its old wall, whose task another may delete meanwhile
+    /// (<see cref="CreatureState.WallTaskGone"/>); the next wall it takes is a task of its own.</summary>
+    [Fact]
+    public void AStaleDeletedTaskDoesNotEndTheNextWall()
+    {
+        (GameSimulation sim, _) = StartReinforcing();
+        CreatureState imp = sim.World.Creatures[0];
+        for (int i = 0; i < 40 && imp.TargetWork != TileWorkKind.Reinforce; i++)
+        {
+            imp.WallTaskGone = true;
+            sim.Tick(InputFrame.Empty);
+        }
+
+        Assert.Equal(TileWorkKind.Reinforce, imp.TargetWork);
+        Assert.False(imp.WallTaskGone);
+    }
+
     [Fact]
     public void TaggingTheWallBeingReinforced_EndsTheReinforce_AndTheImpDigsIt()
     {

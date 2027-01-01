@@ -294,11 +294,12 @@ public sealed class CreatureMovementSystem : ICreatureUpdateStep
             creature.PosX = x;
             creature.PosY = y;
             // The commit is the position setter (0x0048A457 -> 0x004B5020): a higher floor raises the
-            // creature at once; a lower one leaves it for the next physical pass to drop (Q795). State 6
-            // commits an Imp at height 0 instead (0x00470D32), so it stands on the lower floor at once.
+            // creature at once; a lower one leaves it for the next physical pass to drop (Q795). The
+            // walking states commit an Imp at height 0 instead (6 at 0x00470D32, 7 at 0x004714E0, and 265,
+            // which ours has not, at 0x00476A4F), so it stands on the lower floor at once.
             if (CreaturePhysicsRules.OwnsHeight(creature))
             {
-                bool walkingImp = creature.CreatureTypeId == ImpTypeId && creature.Dk2StateId == StateShadow.TravelToPoint;
+                bool walkingImp = creature.CreatureTypeId == ImpTypeId && creature.Dk2StateId is StateShadow.TravelToPoint or StateShadow.TravelToRoom;
                 CreaturePhysicsRules.SetHeight(context.World, database, creature, walkingImp ? -FloorHeightRules.Ordinary : creature.PosZ);
             }
         }

@@ -210,19 +210,22 @@ public class FloorHeightTests
         Assert.Equal(0, goblin.CreationVelocityZ);
     }
 
-    /// <summary>State 6 commits an Imp's step at height 0 (<c>0x00470D32</c>), which the position setter raises
+    /// <summary>States 6 and 7 commit an Imp's step at height 0 (<c>0x00470D32</c>, <c>0x004714E0</c>), which the position setter raises
     /// to the floor: walking off the bank it stands on the lower floor at once. Another creature's step keeps
     /// its height and leaves the drop to the physical pass.</summary>
     [Theory]
-    [InlineData(Dk2TerrainFixture.ImpCreatureId, true)]
-    [InlineData(Dk2TerrainFixture.GoblinCreatureId, false)]
-    public void AWalkingImpTakesALowerFloorInTheSameStep(byte type, bool atOnce)
+    [InlineData(Dk2TerrainFixture.ImpCreatureId, 6, true)]
+    [InlineData(Dk2TerrainFixture.ImpCreatureId, 7, true)]
+    [InlineData(Dk2TerrainFixture.ImpCreatureId, ImpStates.PickingUpObject, false)]
+    [InlineData(Dk2TerrainFixture.GoblinCreatureId, 6, false)]
+    public void AWalkingImpTakesALowerFloorInTheSameStep(byte type, int state, bool atOnce)
     {
         (GameDatabase db, WorldState world) = Pool();
         CreatureState walker = world.SpawnArrived(db, type, Keeper, new TilePos(5, 8));
         var target = new DK2.Simulation.Steering.Fixed16Vector(CreatureState.CentreOf(5) << 4, CreatureState.CentreOf(6) << 4);
         DK2.Simulation.Steering.RouteWindow.Load(walker.Body, [target], target, 0);
-        CreatureStateMachine.BeginTravel(new StateHookContext(world, db), walker, 6, ImpStates.PickingUpObject);
+        StatePlacement.Place(walker, state);
+        walker.UtilityNewState = ImpStates.PickingUpObject;
         var sim = new GameSimulation(db, world, 1, [new CreatureMovementSystem()]);
 
         bool above = false;

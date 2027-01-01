@@ -1327,7 +1327,6 @@ public sealed partial class ImpTaskSystem
         creature.TargetTileIndex = tileIndex;
         creature.TargetWork = kind;
         creature.SecretDoorTask = false;
-        creature.WallTaskGone = false;
         creature.WorkSlot = workSlot;
         bool routed = creature.IsRouted;
         if (!routed)

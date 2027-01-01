@@ -57,6 +57,36 @@ public sealed class ImpArrivalTests
         tile.Health = sim.Database.TerrainById(Dk2TerrainFixture.ReinforcedWall).MaxHealth;
     }
 
+    /// <summary>A reinforcer still walking, its route unfinished, to a wall tile.</summary>
+    private static CreatureState Reinforcer(GameSimulation sim, PlayerId owner, int wall)
+    {
+        CreatureState imp = sim.World.SpawnCreature(sim.Database, Dk2TerrainFixture.ImpCreatureId, owner, Stand);
+        imp.TargetWork = TileWorkKind.Reinforce;
+        imp.TargetTileIndex = wall;
+        Away(imp);
+        CreatureStateMachine.BeginTravel(new StateHookContext(sim.World, sim.Database), imp, 6, ImpStates.For(TileWorkKind.Reinforce).Entry);
+        return imp;
+    }
+
+    /// <summary>A route two tiles long that no mover walks here.</summary>
+    private static void Away(CreatureState imp)
+    {
+        var far = new Fixed16Vector(CreatureState.CentreOf(1) << 4, CreatureState.CentreOf(2) << 4);
+        RouteWindow.Load(imp.Body, [far], far, 0);
+    }
+
+    private static void Room(GameSimulation sim, RoomTypeId type, int x0, int y0)
+    {
+        for (int y = y0; y < y0 + 3; y++)
+        {
+            for (int x = x0; x < x0 + 3; x++)
+            {
+                RoomRules.Place(sim.Database, ref sim.World.Tile(x, y), sim.Database.Room(type), Keeper);
+            }
+        }
+        Dk2TerrainFixture.FurnishRooms(sim.Database, sim.World);
+    }
+
     /// <summary>A last step that ends within a sixteenth of a tile of the point makes the progress 1.0, with
     /// the route not yet marked finished (<c>0x00470DE1</c>): the walk ends then, and the object is taken on
     /// the turn after.</summary>
@@ -155,6 +185,101 @@ public sealed class ImpArrivalTests
         Assert.Equal(ImpStates.CarryingToLair, imp.UtilityNewState);
     }
 
+    [Fact]
+    public void StateThirtyTakesTheNewestOfTwoObjectsThatBothHaveAPlace()
+    {
+        (GameSimulation sim, _, CreatureState imp) = Start(ImpStates.PickingUpObject);
+        Dk2TerrainFixture.LibraryRoom(sim.World, sim.Database, new TilePos(2, 2), Keeper);
+        int here = sim.World.TileIndex(Stand);
+        ObjectState older = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.SpellBookObjectId, PlayerIds.Neutral, here);
+        ObjectState newer = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.SpellBookObjectId, PlayerIds.Neutral, here);
+        imp.TargetObjectId = older.Id;
+
+        sim.Tick();
+
+        Assert.Equal(newer.Id, imp.CarriedObjectId);
+    }
+
+    [Fact]
+    public void StateFortyTwoTakesTheNewestOfTwoCasualtiesThatBothHaveAPlace()
+    {
+        (GameSimulation sim, _, CreatureState imp) = Start(ImpStates.PickingUpCasualty);
+        foreach (TilePos lair in new TilePos[] { new TilePos(2, 2), new TilePos(3, 3), new TilePos(3, 1) })
+        {
+            RoomRules.Place(sim.Database, ref sim.World.Tile(lair), sim.Database.Room(RoomTypeId.Lair), Keeper);
+        }
+        var bodies = new CreatureState[2];
+        for (int i = 0; i < 2; i++)
+        {
+            bodies[i] = sim.World.SpawnCreature(sim.Database, GoblinId, Keeper, Stand);
+            bodies[i].Health = 0;
+            Assert.True(CreatureDeathRules.Collapse(new StateHookContext(sim.World, sim.Database), bodies[i]));
+        }
+        imp.TargetBodyId = bodies[0].Id;
+
+        sim.Tick();
+
+        Assert.Equal(bodies[1].Id, imp.CarriedCreatureId);
+    }
+
+    /// <summary>State 40 looks only at the things of the Imp's own tile (<c>0x00467934</c>).</summary>
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(2, false)]
+    public void StateFortyTakesNoCorpseFromAnotherTile(int x, bool taken)
+    {
+        (GameSimulation sim, _, CreatureState imp) = Start(ImpStates.PickingUpCorpse);
+        Room(sim, RoomTypeId.Graveyard, 4, 1);
+        CreatureState body = sim.World.SpawnCreature(sim.Database, GoblinId, Keeper, new TilePos(x, 2));
+        CreatureDeathRules.BecomeCorpse(sim.World, sim.Database, body);
+        imp.TargetBodyId = body.Id;
+
+        sim.Tick();
+
+        Assert.Equal(taken ? body.Id : -1, imp.CarriedCreatureId);
+        Assert.Equal(taken ? 6 : ImpStates.TaskSelection, imp.Dk2StateId);
+    }
+
+    /// <summary>A crate goes where its carrier goes, all the way to the blueprint.</summary>
+    [Fact]
+    public void ACrateOnItsWayToABlueprintFollowsItsCarrier()
+    {
+        (GameSimulation sim, _, CreatureState imp) = Start(6);
+        ObjectState crate = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.AlarmCrateObjectId, PlayerIds.Neutral, sim.World.TileIndex(Stand));
+        ObjectCarryRules.TakeHold(imp, crate);
+        imp.UtilityNewState = CrateRules.InstallTrapState;
+        imp.TargetTileIndex = sim.World.TileIndex(new TilePos(2, 2));
+        Away(imp);
+        imp.PosX = CreatureState.CentreOf(2) + 0x123;
+
+        sim.Tick();
+
+        Assert.Equal(6, imp.Dk2StateId);
+        Assert.Equal(sim.World.TileIndex(new TilePos(2, 2)), crate.TileIndex);
+        Assert.Equal(imp.PosX, crate.PosX);
+    }
+
+    /// <summary>State 32 on a tile that is no Workshop asks the helper again, which resumes in 32
+    /// (<c>0x0046E581</c>): the crate goes on to another Workshop.</summary>
+    [Fact]
+    public void ACrateWhoseWorkshopIsGoneIsCarriedOnToAnother()
+    {
+        (GameSimulation sim, _, CreatureState imp) = Start(ImpStates.CarryingStateFor(ObjectFlags.TypeCrate));
+        Room(sim, RoomTypeId.Workshop, 1, 1);
+        SpendTheSeam(sim.World);   // open floor beside the Workshop
+        imp.PosX = CreatureState.CentreOf(Face.X);
+        ObjectState crate = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.AlarmCrateObjectId, PlayerIds.Neutral, sim.World.TileIndex(Face));
+        ObjectCarryRules.TakeHold(imp, crate);
+        imp.TargetTileIndex = sim.World.TileIndex(Face);
+
+        sim.Tick();
+
+        Assert.Equal(6, imp.Dk2StateId);
+        Assert.Equal(ImpStates.CarryingStateFor(ObjectFlags.TypeCrate), imp.UtilityNewState);
+        Assert.Equal(crate.Id, imp.CarriedObjectId);
+        Assert.Equal(RoomTypeId.Workshop, RoomIndex.RoomAt(sim.World, sim.Database, imp.TargetTileIndex)!.Definition.TypeId);
+    }
+
     /// <summary>A casualty that died on the way is no casualty (<c>0x0046E62D</c>): state 42 leaves it and
     /// sets 10.</summary>
     [Fact]
@@ -224,12 +349,9 @@ public sealed class ImpArrivalTests
     {
         (int entry, int work) = ImpStates.For(TileWorkKind.Reinforce);
         (GameSimulation sim, _, CreatureState finisher) = Start(work, TileWorkKind.Reinforce);
-        CreatureState walker = sim.World.SpawnCreature(sim.Database, Dk2TerrainFixture.ImpCreatureId, Keeper, Stand);
-        walker.TargetWork = TileWorkKind.Reinforce;
-        walker.TargetTileIndex = finisher.TargetTileIndex;
-        var far = new Fixed16Vector(CreatureState.CentreOf(1) << 4, CreatureState.CentreOf(2) << 4);
-        RouteWindow.Load(walker.Body, [far], far, 0);
-        CreatureStateMachine.BeginTravel(new StateHookContext(sim.World, sim.Database), walker, 6, entry);
+        CreatureState rival = Reinforcer(sim, Rival, finisher.TargetTileIndex);
+        CreatureState elsewhere = Reinforcer(sim, Keeper, finisher.TargetTileIndex + 1);
+        CreatureState walker = Reinforcer(sim, Keeper, finisher.TargetTileIndex);
         MendTheWall(sim);
 
         for (int i = 0; i < 20 && finisher.Dk2StateId == work; i++)
@@ -239,6 +361,9 @@ public sealed class ImpArrivalTests
 
         Assert.Equal(ImpStates.TaskSelection, finisher.Dk2StateId);
         Assert.Equal(6, walker.Dk2StateId);   // the walk does not look at the task
+        Assert.True(walker.WallTaskGone);
+        Assert.False(rival.WallTaskGone);     // each keeper has its own pool
+        Assert.False(elsewhere.WallTaskGone);
 
         walker.StopMoving();
         sim.Tick();
@@ -313,6 +438,31 @@ public sealed class ImpArrivalTests
         sim.Tick();
 
         Assert.Equal(newer.Id, imp.CarriedObjectId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFetcherLeavesACrateThatIsHeldOverTheTile(bool byTheHand)
+    {
+        (GameSimulation sim, _, CreatureState imp) = Start(CrateRules.FetchTrapCrateState);
+        int here = sim.World.TileIndex(Stand);
+        ObjectState held = sim.World.SpawnObject(sim.Database, Dk2TerrainFixture.AlarmCrateObjectId, PlayerIds.Neutral, here);
+        if (byTheHand)
+        {
+            held.InHand = true;
+        }
+        else
+        {
+            ObjectCarryRules.TakeHold(sim.World.SpawnCreature(sim.Database, GoblinId, Keeper, Stand), held);
+        }
+        imp.TargetObjectId = held.Id;
+        imp.TargetTileIndex = sim.World.TileIndex(new TilePos(2, 2));
+
+        sim.Tick();
+
+        Assert.Equal(-1, imp.CarriedObjectId);
+        Assert.Equal(ImpStates.TaskSelection, imp.Dk2StateId);
     }
 
     /// <summary>State 23 (<c>0x00466660</c>) asks only for the wall's kind-16 entry, which outlives the repair

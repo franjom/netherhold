@@ -259,8 +259,7 @@ public sealed partial class ImpTaskSystem
         _looseTileObjects.Clear();
         foreach (ObjectState candidate in world.Objects)
         {
-            if (candidate.TileIndex == here && candidate.StoredRoomAnchorTileIndex < 0
-                && ObjectCarryRules.IsLoose(context.Database, candidate))
+            if (candidate.TileIndex == here && ObjectCarryRules.IsLoose(context.Database, candidate))
             {
                 _looseTileObjects.Add(candidate);
             }
