@@ -99,6 +99,47 @@ public class CasinoStateTests
         Assert.Equal(JobType.Drink, goblin.CurrentJob);
     }
 
+    /// <summary>A load makes the Casino's furniture anew (<c>0x0050BC9D</c>), so in ours a gambler has lost the piece it
+    /// was turning to or playing at: turning, it chooses again at once; playing, it plays to its end. In DK2 a new piece
+    /// can get the old one's id (Q1880).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGamblerInASavedGameHasLostItsPieceAfterALoadAndChoosesAnother(bool turning)
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, 5);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        CreatureState goblin = Gambler(db, world, new TilePos(3, 2));
+        bool Reached(CreatureState c)
+        {
+            return turning ? c.CasinoFacing && c.Dk2StateId is CasinoStep.AtTheTableState or CasinoStep.AtTheAlcoveState
+                : c.Dk2StateId is CasinoStep.PlayingState or CasinoStep.DrinkingState;
+        }
+
+        for (int i = 0; i < 400 && !Reached(goblin); i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.True(Reached(goblin));
+        Assert.NotNull(world.ObjectById(goblin.CasinoObjectId));
+        GameSimulation loaded = WorldSnapshot.LoadGame(WorldSnapshot.ToBytes(sim), db,
+            [new LevelPlacedCreatureSystem(), new CasinoSystem(), new CreatureMovementSystem(), new CasinoJackpotSystem(), new CreatureJobSystem()]);
+        CreatureState gambler = loaded.World.Creatures.Single(c => c.Id == goblin.Id);
+        Assert.Null(loaded.World.ObjectById(gambler.CasinoObjectId));
+        Assert.Contains(loaded.World.Objects, o => o.AutoPlaced && o.ObjectTypeId is 87 or 59 or 67);
+
+        int before = gambler.Dk2StateId;
+        loaded.Tick();
+        Assert.Equal(!turning, gambler.Dk2StateId == before);
+        HashSet<int> seen = TestWorld.WatchCreatureStates(loaded, gambler, 40 * SimulationTiming.TicksPerSecond);
+        Assert.Contains(CasinoStep.ChoosingState, seen);
+        Assert.True(seen.Contains(CasinoStep.AtTheTableState) || seen.Contains(CasinoStep.AtTheAlcoveState));
+        Assert.Equal(JobType.Drink, gambler.CurrentJob);
+    }
+
     [Fact]
     public void WithOnlyAnAlcoveFreeAGamblerStandsInFrontOfItFacesItDrinksAndChoosesAgain()
     {

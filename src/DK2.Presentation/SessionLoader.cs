@@ -14,8 +14,8 @@ namespace DK2.Presentation;
 /// <summary>Reads a saved session and rebuilds its simulation before the running one is released: the level's records
 /// come from the adapter's level loader (<see cref="CampaignLevelData.Load"/> over the install), the trigger tree is
 /// fresh (<see cref="CampaignSimulationFactory.Triggers"/>) and the world is loaded as DK2 loads a saved game
-/// (<see cref="WorldSnapshot.LoadGame"/>, ADR-0241): the snapshot is restored and every room chain comes back row-major,
-/// so a loaded game's state hash can differ from the saved run's where a room was chained otherwise. The saved progress
+/// (<see cref="WorldSnapshot.LoadGame"/>, ADR-0241): the snapshot is restored, every room chain comes back row-major, the rooms
+/// are listed by their first tile and their furniture is made anew, so a loaded game's state hash differs from the saved run's. The saved progress
 /// (<see cref="Restore"/>) is written to the profile file and not adopted: the next session reads it.</summary>
 public sealed class SessionLoader
 {
