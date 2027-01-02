@@ -83,8 +83,8 @@ Not read: `Graveyard_CreateVampire` (`0x004DD820`) draws on the world seed (`0x0
 
 ## 4. Not mirrored
 
-- The restore: DK2 runs the sweep with world `+0x7239` bit `0x40` set; ours skips it (`levelStart` false), so a restored
-  world never gains a trestle.
+- A checkpoint (`FromBytes`) skips the sweep. A loaded saved game runs it, as DK2 does with world `+0x7239` bit `0x40`
+  set (`WorldSnapshot.LoadGame`, version 708): an interior tile still without a trestle draws again.
 - A door or a room on the tile (the mask's other arms), and a missing definition for object `0x71` (DK2 draws
   `random(4)` and then Object_Create refuses; ours does the same), the object pool failing, and the thing's position and owner fields
   other than the tile and heading.

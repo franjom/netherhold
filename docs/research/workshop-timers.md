@@ -205,4 +205,4 @@ Left where they are, because DK2 does not run them inside `Room_Tick`: the Hatch
 
 **Order of rooms.** Since version 704 the walk sorts by `TileState.RoomBuiltOrder`, newest first, ties
 by lowest tile; a captured room keeps its place. [room-manager-order.md](room-manager-order.md) holds the
-evidence. After a loaded game DK2's order differs (Q2626).
+evidence. A loaded saved game orders them by first tile, the last on the map first (version 708, Q2626).

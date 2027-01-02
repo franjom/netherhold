@@ -5372,6 +5372,8 @@ The stream loader `0x0044F4C0` re-adds every room tile row by row, each to its s
 
 **Amendment (2026-11-16).** `SessionLoader`, which both adapters call, now takes `WorldSnapshot.LoadGame`, so item 2's "nothing in `src/` loads a saved game yet" no longer holds. Unity's runner had used `FromBytes` and step 2f of the Godot migration moved that unchanged. No other `FromBytes` use changed: checkpoints, replays and lockstep stay exact, and none goes through `SessionLoader`. `SlabOrder` is hashed, so a loaded game hashes differently from the saved run once a room tile has a non-zero order; map-placed rooms have order 0. Headless Godot Level1 gives `D7290428D81A902F` at turn 400 whether the game was never saved, saved, or saved and loaded (observed; no test pins the no-room equality). `HashVersion` is unchanged. Tests: `SessionSaveLoadTests.ALoadReChainsEveryRoomRowMajorSoADraggedPrisonsDoorMovesWest` (a Level1 Prison dragged at (4,4)-(8,7): door (7,4) before the save, (5,4) after the load) and `ALoadedLevelEqualsLoadGameOfTheSavedBytesAndTwoLoadsOfTheSameSaveContinueWithIdenticalHashes`; putting `FromBytes` back fails both.
 
+**Amendment (2027-01-02, version 708).** `LoadGame` now does three more things DK2's load does. The rooms are listed by their first tile, the last on the map first, in the tick order and in each keeper's list (`RoomLists.AsLoaded`, Q2626). Each Library kicks its readers and shelves its books again (`0x004EC410`). Then the two parts of the level start that DK2 runs again (`0x0050B48D`) follow on the saved random stream: every room's furniture is made anew and the Hero Lair sweep draws (Q1489). So a loaded game's hash differs from the saved run's as soon as it has a room with furniture; the equality at turn 400 above was measured before this. `FromBytes` stays exact. Not built: the draws and thing ids the re-adding of the tiles itself spends (Q1488, Q1880). Tests: `LoadedRoomsTests`.
+
 ## ADR-0242 — Modern assets re-express the original: preserve design, increase fidelity
 **Date:** 2026-09-26 · **Status:** accepted as a standard; the pipeline is proposed · Docs: `docs/ART_DIRECTION.md`, `docs/ASSET_PIPELINE.md` · **Systems:** art-assets
 
@@ -14842,7 +14844,7 @@ before the rooms. A portal now counts its keeper's creatures and capacity live o
 does, so a second ripe portal sees the first's arrival. Mapping: workshop-timers.md section 8.
 
 **Consequences.** A Workshop draws 4 at its start and 4 to 8 more at every reload. The walk's order is `TileState.RoomBuiltOrder` (version
-704), which a capture keeps. Deviations: the order after a loaded game (Q2626); the
+704), which a capture keeps. Deviations: the
 furniture list lacks the Workshop
 Pillars; the lava-spill sound sits at the object's floor position, not its mesh point, where the effect now stands
 (`EffectPlacement`; the owner is the object's, as DK2's); the map's Workshops draw before its creatures, which DK2's loader may not (Q733). The Torture
@@ -15811,7 +15813,7 @@ computed from the terrain; no byte `+0xC` is stored. `TransferCreatureArrivalTes
   Dungeon maps. Level 4 and the other campaign levels draw nothing.
 - The new objects count in the state hash, so hash and save become 417.
 - Not mirrored:
-  - the sweep on a restored save, which DK2 runs;
+  - (the sweep on a loaded save, which DK2 runs, is built at version 708);
   - a door or a room on the tile, and an object pool that refuses;
   - the seed order of the level start's per-player event 3 against the room rebuilds.
 - Other direct callees reach `random` only through creature creation, trigger actions and the heart's health
@@ -20192,7 +20194,7 @@ ADR-0479, ADR-0668 and ADR-0669.
 health. A world made by hand must call `RoomLists.Initialize` before its rooms are used. What a room's record holds besides the id
 still lies on its tiles.
 
-**Open.** The order rooms tick in after a loaded game (Q2626). How a saved game with two touching
+**After a load** (version 708): the rooms are listed by their first tile, the last on the map first (Q2626). How a saved game with two touching
 rooms loads is decided in ADR-0856.
 
 ## ADR-0856 - a saved game loads two touching rooms whole

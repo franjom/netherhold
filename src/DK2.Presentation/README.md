@@ -21,7 +21,7 @@ The front end's stores and glue: `CampaignProfileStore` (`Load`, `Save`, `Track`
 `HiScoreStore` (its own file, then the install's, then empty), `FrontEndHost` (`OpenCampaign`, `TypeName`,
 `FillPickSlots`, `CreatureFrame`, `MovieGallery`) and `FrontEndStartupGate`.
 Save and load: `SessionContext` (level, mode, return page, played slot, carry; `ApplyCarry`, `PlaySlotOf`), `SessionSaver` (`Save`),
-`SessionLoader` (`Load`, to a `GameSessionRequest` carrying a `SessionResume`; it restores with `WorldSnapshot.LoadGame`, so rooms re-chain row-major as in DK2, ADR-0241) and `GameSessionRequest.Resumed`.
+`SessionLoader` (`Load`, to a `GameSessionRequest` carrying a `SessionResume`; it restores with `WorldSnapshot.LoadGame`, so rooms re-chain row-major, are listed by first tile and get new furniture, as in DK2, ADR-0241) and `GameSessionRequest.Resumed`.
 The level end and its cutscene: `CampaignResultFlow` (`Prepare`, `Update` with a `CampaignResultFrame`, `Prompt`: the carry, the
 statistics once per player, the result once, the win keys, and Space back to the front end), `CampaignCutsceneRunner` (the won
 level's title, speech, pause and movies, over an `ICampaignCutsceneHost`) and `TabletDrawList` over `TabletMesh` (the reward

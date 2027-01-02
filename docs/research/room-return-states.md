@@ -38,8 +38,8 @@ kick at `0x004E4544`).
 during the terrain change (ADR-0710). Other room types and detached calls keep
 the deferred mark adapter. Rebuild/owner stamps and a freed held tile are
 still checked at the holder's next turn (ADR-0406, Q575). The handlers are `RoomEvictRules.BackIn` from `ResearchStep`, `WorkshopStep` and
-`CasinoStep`. Not built: the Library's load slot `+0x11` (ADR-0406), and the books', crates' and
-effect's handling. The neighbour trigger is the common one in play: a wall dug, reinforced or
+`CasinoStep`. The Library's load slot `+0x11` kicks its readers after a load (`RoomLists.AfterRestore`), and its
+books are shelved again with every change (`ResearchTreeRules.Reshelve`, version 708). The neighbour trigger is the common one in play: a wall dug, reinforced or
 claimed beside the room. A jackpot winner leaves the Drink job (ADR-0396), so ours does not evict
 it; DK2's kick reaches every place-holder in the room's list.
 
@@ -88,7 +88,8 @@ it is available, which is this reading.
 **Ours.** `ResearchStep.Cheer` in `ResearchTreeRules.Deliver`, before the item's grant, and 60's arm in
 `ResearchStep`. A kicked place-holder not yet updated this tick (not in
 `SimulationContext.CreaturesUpdatedThisTick`) has `StateEnteredTick` backdated by 1 (ADR-0803); the
-kicker's Age-0 run is not built. The leave from the Research category releases the place. The action's length is the
+kicker runs 60 at Age 0 (version 708: its points are credited at `0x0047B084`, after the count, and its dispatch
+reads the state again at `0x0047727F`), where a running action is left alone. The leave from the Research category releases the place. The action's length is the
 counted clip (`AnimationTimingRules.CountedHoldTicks`), HYPOTHESIS. Not read: whether state 1's handler
 cuts action 35 short.
 

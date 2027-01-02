@@ -134,10 +134,11 @@ search, `0x004E088C`), `ResearchState.cpp:421` ([60's cheer](room-return-states.
 units against total capacity, then checks `HeldPlace.In(library)`. The `research_no_shelf` event
 fires when no Library takes the result (ADR-0803). `Shelve` registers books and `Unshelved` releases
 their membership. `StoredMembershipCapacityBlocksLibraryChoiceUntilUnlinked` covers the production
-capacity gate. Native independent counters, preplaced-book admission and split/merge re-registration
-remain unrepresented; loose floor books are not automatically stored members. Native admission
+capacity gate. Since version 708 a Library that changes, is captured or is loaded lets its stored things go and
+shelves them again (`ResearchTreeRules.Reshelve`, `ChangeHands`, `AdoptFloor`: `0x004E10D0`, `0x004E1830`, `0x004E1890`),
+and libraries are taken down the keeper's room list. Native independent counters remain unrepresented. Native admission
 evidence is in [004E12A0](functions/004E12A0.md). The chooser's other caller `0x004C3CA4` in
-`0x004C3B50` remains unread ([state-category-hooks.md](state-category-hooks.md)).
+`0x004C3B50` finds no room ([004C6CF0](functions/004C6CF0.md)).
 
 **The book on the shelf is the availability.** When a book leaves the keeper's
 possession (`0x004E1590`), the game looks for another book of the same kind and

@@ -350,8 +350,9 @@ marks duplicate books health0. `ImpTaskSystem.Carrying.cs:235` waits for pickup-
 Successful storage returns to task-selection state10. `LibraryBookRemovalSystem` removes health-zero
 books newest-first in the later class2 phase; broader generic object cleanup remains partial.
 
-Stored books receive the common lift4864 without the Special scale override. Their process21 handler
-is recorded at [004A15B0](functions/004A15B0.md), but its execution is not implemented. Legacy book
+Stored books receive the common lift4864 without the Special scale override. Their process 21
+([004A15B0](functions/004A15B0.md)) and a released book's 53 ([004A3D90](functions/004A3D90.md)) run in
+`LibraryBookRules` since version 708. Legacy book
 loose-owner0 handling, full route-backend parity, task-pool edge cases and native visual acceptance
 remain outside this bounded Special correction.
 

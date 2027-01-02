@@ -56,7 +56,8 @@ both enter state193 at67584,83968 at1507. No complete-state parity follows.
 
 Since version 704 `RoomTickSystem` walks the rooms by `TileState.RoomBuiltOrder`, newest first, ties
 by lowest tile. It is saved and hashed, and a captured room keeps its place. Not built: a restore
-adapter for a captured manager chain, and DK2's order after a loaded game (Q2626).
+adapter for a captured manager chain. A loaded saved game lists the rooms by their first tile, the last on the map
+first, in this list and in each keeper's (`RoomLists.AsLoaded`, version 708, Q2626).
 
 ## Scope and evidence
 
