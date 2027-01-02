@@ -116,6 +116,10 @@ public enum PlayerMessageKind : uint
     /// <summary>Type 95: a Reaper's keeper is short of Mana, once ever (<c>0x004B9C6B</c>). Row as 90.</summary>
     ReaperManaLow = 95,
 
+    /// <summary>Type 98: the Saturday-night dance begins (<c>0x0050A8CA</c>). Row <c>0x20F0</c> (<c>0x006A0ED4</c>): 240
+    /// seconds, tab, no duplicates, so the other turns of 00:58:00 add nothing.</summary>
+    SaturdayDance = 98,
+
     /// <summary>Type 87: another player's Heart fell in a skirmish or multiplayer game (<c>0x004DA64A</c>); Data1
     /// one of four lines, Data2 the player it fell to. Row <c>0xE000</c>, list <c>0x006A0AD8</c>: 20 seconds,
     /// duplicates allowed, no default.</summary>
@@ -471,7 +475,8 @@ public sealed partial class PlayerMessageQueue
                 or PlayerMessageKind.JackpotMissed or PlayerMessageKind.JackpotWinnerSlapped => (uint)SimulationTiming.TicksFromSeconds(50),
             PlayerMessageKind.MentorRemark when data1 is >= 1 and <= 27 => (uint)SimulationTiming.TicksFromSeconds(20),
             PlayerMessageKind.CreatureBeingTorturedAway or PlayerMessageKind.CreatureConvertedAway
-                or PlayerMessageKind.CreatureImprisoned or PlayerMessageKind.PrisonerHungry => (uint)SimulationTiming.TicksFromSeconds(240),
+                or PlayerMessageKind.CreatureImprisoned or PlayerMessageKind.PrisonerHungry
+                or PlayerMessageKind.SaturdayDance => (uint)SimulationTiming.TicksFromSeconds(240),
             PlayerMessageKind.PortalAtCreatureLimit or PlayerMessageKind.PortalsAtCreatureLimit => (uint)SimulationTiming.TicksFromSeconds(420),
             PlayerMessageKind.CreatureRebelled or PlayerMessageKind.GraveyardRaised
                 or PlayerMessageKind.OneShotReaperReady or PlayerMessageKind.ReaperManaLow => (uint)SimulationTiming.TicksFromSeconds(50),

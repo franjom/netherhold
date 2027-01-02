@@ -249,6 +249,9 @@ public enum CreatureActivity
 
     /// <summary>States 248 and 249: thrown by one, and landed.</summary>
     Thrown = 46,
+
+    /// <summary>State 158, the Saturday-night dance (<see cref="SaturdayDanceRules"/>).</summary>
+    Dancing = 47,
 }
 
 /// <summary>DK2's creature speed mode (<c>+0x3BB</c>): the definition's walk, run or shuffle speed.</summary>

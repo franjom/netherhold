@@ -33,6 +33,7 @@ public class SimulationSystemsOrderTests
             "KeeperSpellSystem",
             "CreateImpCastSystem",
             "PossessionSystem",
+            "HostClockSystem",
             "FootprintSystem",
             "CreatureUpdateSystem",
             "CreatureUpdateSystem/WorkerPrelude", // 0x0048904E: the gold underfoot before all else (Q1962)
@@ -47,6 +48,7 @@ public class SimulationSystemsOrderTests
             "CreatureUpdateSystem/LavaEscapeStep",
             "CreatureUpdateSystem/GraveyardRiseStep",
             "CreatureUpdateSystem/StunStarterStep",
+            "CreatureUpdateSystem/SaturdayDanceStep",
             "CreatureUpdateSystem/CreatureEatSystem",
             "CreatureUpdateSystem/CreatureSleepSystem",
             "CreatureUpdateSystem/PaydaySystem",
@@ -110,6 +112,7 @@ public class SimulationSystemsOrderTests
             "RoomTickSystem/RoomHealthSystem",
             "RoomTickSystem/BridgeBurnStep",
             "PlayerTriggerSystem",
+            "SaturdayDanceKickSystem",
             "PlayerNotificationSystem",
             "ManaRemovalSystem",
             "RatSpawnSystem",

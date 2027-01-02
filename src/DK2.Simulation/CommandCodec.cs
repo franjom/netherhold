@@ -113,6 +113,8 @@ public static class CommandCodec
             case RevealMapCommand c: Head(w, 31, c); break;
             case ActivateSpecialCommand c: Head(w, 32, c); w.Write(c.ObjectId); w.Write(c.TargetId); break;
             case WithdrawCounterGoldCommand c: Head(w, 33, c); w.Write(c.Amount.Value); break;
+            case HostClockCommand c:
+                Head(w, 57, c); w.Write(c.Weekday); w.Write(c.Hour); w.Write(c.Minute); w.Write(c.Second); break;
             default:
                 throw new NotSupportedException($"{command.GetType().Name} has no journal tag (CommandCodec).");
         }
@@ -207,6 +209,7 @@ public static class CommandCodec
             33 => new WithdrawCounterGoldCommand(player, new GoldAmount(r.ReadInt32())),
             34 => ReadSellWave(r, player),
             35 => new GuiButtonCommand(player, new GuiButtonTarget((GuiButtonCategory)r.ReadByte(), r.ReadByte())),
+            57 => new HostClockCommand(player, r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte()),
             _ => throw new InvalidDataException($"Unknown command tag {tag} in the journal."),
         };
     }

@@ -2795,7 +2795,7 @@ public sealed partial class WorldView
 
     private static bool UsesRawActionAnimation(CreatureState creature)
     {
-        return creature.IdleAction is IdleActionId.Alarm or IdleActionId.CryptRest || CasinoActionRules.IsCasinoAction(creature.IdleAction)
+        return creature.IdleAction is IdleActionId.Alarm or IdleActionId.CryptRest or IdleActionId.Cheer or IdleActionId.Dance || CasinoActionRules.IsCasinoAction(creature.IdleAction)
             || CombatPitSystem.IsSpectatorCheer(creature.CombatPitAction) || SwingsAtTile(creature);
     }
 
@@ -3106,6 +3106,7 @@ public sealed partial class WorldView
             CreatureActivity.Stunned => "stunned",
             CreatureActivity.Celebrating => "celebrating",
             CreatureActivity.CollectingWinnings => "collecting_winnings",
+            CreatureActivity.Dancing => "dancing",
             CreatureActivity.GoingToBody => "going_to_body",
             CreatureActivity.BeingTortured => "being_tortured",
             CreatureActivity.Rescuing => "rescuing",

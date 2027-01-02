@@ -1143,6 +1143,10 @@ public sealed partial class WorldState
 
     public HeartDefeatDisposition HeartDefeatDisposition { get; set; }
 
+    /// <summary>World <c>+0x723A</c> bit 0: the Saturday-night dance is on (<see cref="SaturdayDanceRules"/>), by the last
+    /// clock time the host sent.</summary>
+    public bool SaturdayDance;
+
     /// <summary>The session settings the simulation's database is built under (<see cref="GameDatabase.ForSession"/>).</summary>
     public SessionRules SessionRules { get; internal set; } = SessionRules.Unchanged;
 
@@ -2812,6 +2816,7 @@ public sealed partial class WorldState
     {
         hash.Add(CurrentTick);
         hash.Add(TortureDetails);
+        hash.Add(SaturdayDance ? (byte)1 : (byte)0);
         hash.Add(Width);
         hash.Add(Height);
         hash.Add(FogOfWarEnabled ? (byte)1 : (byte)0);

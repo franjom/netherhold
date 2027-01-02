@@ -269,7 +269,8 @@ public sealed class PlayerNotificationTests
     {
         List<ISimulationSystem> systems = [.. SimulationSystems.Default()];
         int at = systems.FindIndex(s => s is PlayerNotificationSystem);
-        Assert.Equal(systems.FindIndex(s => s is PlayerTriggerSystem) + 1, at);
+        Assert.Equal(systems.FindIndex(s => s is PlayerTriggerSystem) + 2, at);
+        Assert.IsType<SaturdayDanceKickSystem>(systems[at - 1]);   // 0x004B9B36
         Assert.True(at < systems.FindIndex(s => s is ManaRemovalSystem));
         Assert.True(at < systems.FindIndex(s => s is ManaSystem));
     }

@@ -95,6 +95,7 @@ public sealed class MessageTabsViewTests
     [InlineData(PlayerMessageKind.MentorRemark, 27, 1199u)]
     [InlineData(PlayerMessageKind.OneShotReaperReady, 0, 1159u)]
     [InlineData(PlayerMessageKind.ReaperManaLow, 0, 1350u)]
+    [InlineData(PlayerMessageKind.SaturdayDance, 0, 371u)]
     public void ANewMessageAsksTheMentorForItsOwnLineOnce(PlayerMessageKind kind, int data1, uint line)
     {
         WorldState world = MessageWorld();

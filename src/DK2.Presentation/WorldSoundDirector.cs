@@ -68,7 +68,8 @@ public sealed class WorldSoundDirector : ISimulationEventSink
         var place = new Vector3(sound.Position.X.Raw / 4096f, sound.Position.Z.Raw / 4096f, -sound.Position.Y.Raw / 4096f);
         return new SoundRequest(_categories.Of(sound.Category), new SoundId((uint)sound.Event),
             sound.ListenerRelative || sound.Nonpositional ? null : place, sound.Voiced ? VoiceOf(sound.Source) : SoundVoiceId.None,
-            VolumeAnchor: sound.ListenerRelative ? place : null);
+            VolumeAnchor: sound.ListenerRelative && !sound.Nonpositional ? place : null,
+            AtMusicSetting: sound.ListenerRelative && sound.Nonpositional);
     }
 
     /// <summary>A creature's own voice, the one its simulation sounds use: DK2's handle at creature <c>+0x2E</c>.</summary>

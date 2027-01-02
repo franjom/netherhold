@@ -332,6 +332,7 @@ public static class WorldSnapshot
         world.Carry.Write(w);
         w.Write(world.LocalPlayerId.Value);
         w.Write(world.TortureDetails);
+        w.Write(world.SaturdayDance);
         w.Write(world.SecretDoorEntries.Count);
         foreach (KeyValuePair<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry> pair in world.SecretDoorEntries.OrderBy(e => e.Key.Player.Value)
             .ThenBy(e => e.Key.Tile.Y).ThenBy(e => e.Key.Tile.X))
@@ -1378,6 +1379,11 @@ public static class WorldSnapshot
         var carry = CampaignCarry.Read(r);
         byte localPlayer = r.ReadByte();
         uint tortureDetails = r.ReadUInt32();
+        byte saturdayDance = r.ReadByte();
+        if (saturdayDance > 1)
+        {
+            throw SaveReader.Error(r, SaveIncompatibleReason.OutOfRange, "Invalid Saturday dance flag.");
+        }
         int secretDoorEntryCount = SaveReader.Count(r, "secretDoorEntryCount", 29);
         var secretDoorEntries = new Dictionary<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry>();
         for (int i = 0; i < secretDoorEntryCount; i++)
@@ -1421,6 +1427,7 @@ public static class WorldSnapshot
         world.Carry = carry;
         world.LocalPlayerId = new PlayerId(localPlayer);
         world.TortureDetails = tortureDetails;
+        world.SaturdayDance = saturdayDance != 0;
         foreach (KeyValuePair<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry> pair in secretDoorEntries)
         {
             world.SecretDoorEntries.Add(pair.Key, pair.Value);

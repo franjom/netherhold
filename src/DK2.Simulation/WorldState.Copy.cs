@@ -49,6 +49,7 @@ public sealed partial class WorldState
 
         CurrentTick = source.CurrentTick;
         TortureDetails = source.TortureDetails;
+        SaturdayDance = source.SaturdayDance;
         GameMode = source.GameMode;
         HeartDefeatDisposition = source.HeartDefeatDisposition;
         SessionRules = source.SessionRules;

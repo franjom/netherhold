@@ -40,7 +40,7 @@ public enum HumanCommandClass
 public static class HumanCommandPolicy
 {
     /// <summary>Bumped whenever a classification changes; the fuzzer's name carries it.</summary>
-    public const int Version = 9;
+    public const int Version = 10;
 
     /// <summary>Where human input becomes commands, relative to the repository root; every
     /// <c>.cs</c> file below them is scanned, including the shared input rules and adapter input handlers.</summary>
@@ -84,6 +84,8 @@ public static class HumanCommandPolicy
         [typeof(SkipCameraPathCommand)] = HumanCommandClass.OutsidePlay,
         [typeof(RevealMapCommand)] = HumanCommandClass.OutsidePlay,
         [typeof(ContinueAfterResultCommand)] = HumanCommandClass.OutsidePlay,
+        // The host reads the PC's clock (0x0050A850); no person presses anything (version 10).
+        [typeof(HostClockCommand)] = HumanCommandClass.OutsidePlay,
         // The Hand's click on a Casino lever, object 95 (Hand_Click 0x00407BE4, action 0x71; version 8).
         [typeof(PullCasinoLeverCommand)] = HumanCommandClass.Play,
         // The Hand's click on the Prison Door Bar, object 116 (Hand_Click 0x00407C92, action 0x7C).

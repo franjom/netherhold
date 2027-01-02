@@ -155,7 +155,7 @@ public class SaveLoadingBoundsTests
         // 690 adds a tile's room id and, after the slab order and the room list position, the free ids.
         int freeRoomsOffset = tileCountOffset + 4 + (BitConverter.ToInt32(bytes, tileCountOffset) * 152) + sizeof(int) + sizeof(long);
         int freeRooms = BitConverter.ToInt32(bytes, freeRoomsOffset);
-        int countOffset = freeRoomsOffset + sizeof(int) + (freeRooms * sizeof(ushort)) + 20 + sizeof(uint);
+        int countOffset = freeRoomsOffset + sizeof(int) + (freeRooms * sizeof(ushort)) + 20 + sizeof(uint) + sizeof(byte);   // and the Saturday dance's flag
         Assert.Equal(0, BitConverter.ToInt32(bytes, countOffset));
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);

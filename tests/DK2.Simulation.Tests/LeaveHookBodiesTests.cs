@@ -124,7 +124,7 @@ public class LeaveHookBodiesTests
     [Fact]
     public void FearlessUntil_KeepsAHurtCreatureFromWithdrawing_UntilItCloses()
     {
-        // Owner 2: player 1 is Good here, whose heart distance counts as 0 and never withdraws. With no
+        // Owner 2: player 1 is Good here, whose heart distance counts as 0, so its unmarked hero never withdraws. With no
         // heart the distance is measured from tile (1, 1), so (12, 12) is more than five tiles out.
         GameDatabase db = Database();
         WorldState world = TestWorld.World(db);

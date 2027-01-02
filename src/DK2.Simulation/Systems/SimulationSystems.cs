@@ -76,6 +76,7 @@ public static class SimulationSystems
         new KeeperSpellSystem(),
         new CreateImpCastSystem(), // before the thing pass: its shot makes the imp this turn (ADR-0635)
         new PossessionSystem(),
+        new HostClockSystem(), // 0x0050A788: the Saturday-night flag, between the actions and the creatures
     ];
     }
 
@@ -145,6 +146,7 @@ public static class SimulationSystems
             new LavaEscapeStep(), // states 243 and 244: off the lava (Q1963)
             new GraveyardRiseStep(), // state 198: a raised Vampire (Q1085)
             new StunStarterStep(), // state 209: an Imp the Stun Imps special hit (Q1308)
+            new SaturdayDanceStep(), // state 158 (Q571)
             // The state handlers. A creature holds one state, so their order among themselves is
             // only which system owns it. A creature the scan engaged runs its fight state now (ADR-0555).
             eat,
@@ -225,6 +227,7 @@ public static class SimulationSystems
         // The removal countdown reads the stamp and the mana of the last payment before this
         // tick's payment, as DK2's thing update precedes its player update (ADR-0277).
         new PlayerTriggerSystem(), // player root before the player's counters and mana
+        new SaturdayDanceKickSystem(), // 0x004B9B36, before the frame's messages
         new PlayerNotificationSystem(), // 0x004B9F19, before the frame's mana (0x004BB586)
         new ManaRemovalSystem(),
         new RatSpawnSystem(),

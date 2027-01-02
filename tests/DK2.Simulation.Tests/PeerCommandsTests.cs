@@ -21,6 +21,7 @@ public class PeerCommandsTests
         typeof(GrantCreatureLevelCommand), // computer keeper only
         typeof(MintWageCommand), // computer keeper only
         typeof(MoveLocateCacheCommand), // the computer keepers' host
+        typeof(HostClockCommand), // the host's clock; multiplayer has no dance
         typeof(TakeCreatureCommand), // computer keeper only
         typeof(SetKeeperRescuePriorityCommand), // native AI direct write
         typeof(RevealMapCommand), // result screen and cheat

@@ -177,6 +177,22 @@ public sealed class ClassicSoundMixerTests
         Assert.Equal(0f, music.Volume);
     }
 
+    /// <summary>The Heart's dance music has no distance in it and follows the setting (<c>0x004DA01D</c>-<c>0x004DA03C</c>).</summary>
+    [Fact]
+    public async Task TheHeartsMusicIsHeardByTheMusicSettingWhereverTheCameraIs()
+    {
+        (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
+        WorldState world = EmptyWorld();
+        mixer.SetVolumes(master: 100, speech: 100, music: 50, effects: 100, speechOn: true, musicOn: true, effectsOn: true);
+        mixer.ListenerFocus = new Vector3(60f, 0f, 0f);
+        mixer.Play(new SoundRequest(Effects, new SoundId(Parameterized), Voice: new SoundVoiceId(9), AtMusicSetting: true));
+        FakeSource music = Assert.Single(output.Effects);
+        Assert.Equal(63 / 127f, music.Volume, 5);
+        mixer.SetVolumes(master: 100, speech: 100, music: 40, effects: 100, speechOn: true, musicOn: true, effectsOn: true);
+        mixer.FollowVoices(world);
+        Assert.Equal(50 / 127f, music.Volume, 5);
+    }
+
     [Fact]
     public async Task APlacedRequestSoundsAtItsOffsetFromTheListenerAtTheMappingsGain()
     {

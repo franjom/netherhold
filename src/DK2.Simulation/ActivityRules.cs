@@ -161,6 +161,7 @@ public static class ActivityRules
             _ when CasinoStep.IsCasinoState(state) || ResearchStep.IsResearchState(state) || TempleStep.IsTempleState(state)
                 || WorkshopStep.IsWorkshopState(state) => CreatureActivity.AtWork,
             _ when CasinoJackpotRules.IsWinnerState(state) => CreatureActivity.CollectingWinnings,
+            SaturdayDanceRules.DancingState => CreatureActivity.Dancing,
             CrateRules.FetchTrapCrateState or CrateRules.FetchDoorCrateState => CreatureActivity.FetchingObject,
             CrateRules.InstallTrapState or CrateRules.InstallDoorState => CreatureActivity.CarryingObject,
             >= CombatPitRules.ArrivingState and <= CombatPitRules.ThrownOutState => CreatureActivity.PitFighting,

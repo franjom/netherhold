@@ -47,6 +47,21 @@ public sealed class SoundLoopTests
         Assert.Equal(new SoundId(0x316), request.Id);
     }
 
+    /// <summary>The Heart's dance music: no place and no distance, the music setting alone (<c>0x004DA01D</c>).</summary>
+    [Fact]
+    public void AListenerRelativeRequestWithoutAPlacePlaysAtTheMusicSetting()
+    {
+        var director = new WorldSoundDirector();
+        director.Emit(new SimEvent(new GameTick(1), "heart", "thing_sound", "")
+        {
+            ThingSound = new ThingSoundRequest(new SoundSourceId(SoundSourceKind.Room, 9), "ROOM_CASINO", ThingSoundEvent.PartyMusic,
+                default, ListenerRelative: true, Nonpositional: true),
+        });
+
+        Assert.True(director.TryTake(out SoundRequest request));
+        Assert.Equal((null, null, true), (request.World, request.VolumeAnchor, request.AtMusicSetting));
+    }
+
     [Theory]
     [InlineData(0f, 0f, 80)]
     [InlineData(22.5f, 0f, 40)]

@@ -204,6 +204,8 @@ public sealed class HeartFrameStep : IRoomTickStep
             RoomFrame(context, ref player, database[VariableTypeId.DungeonHeartObjectHealth],
                 database[VariableTypeId.DungeonHeartHealthRegenerationPerSecond]);
         }
+
+        SaturdayDanceRules.HeartFrame(context, Name, room);   // 0x004D9F82, which every path above reaches
     }
 
     /// <summary>Every <c>var19 + 1</c> turns (<see cref="PlayerState.HeartRegenCountdown"/>,

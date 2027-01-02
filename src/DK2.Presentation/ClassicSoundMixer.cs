@@ -792,6 +792,7 @@ public sealed class ClassicSoundMixer : IDisposable
         source.Mask = resolver.MaskOf(request.Id);
         source.Admitted = admitted;
         source.FollowAnchor = request.Voice != SoundVoiceId.None ? request.VolumeAnchor : null;
+        source.FollowsMusicSetting = request.Voice != SoundVoiceId.None && request.AtMusicSetting;
         Place(source);
         source.SetVolume(EffectGain(source));
         // A group whose flag word has bit 0x08 repeats on its own (repeat count 9999, 0x0060CDB0), until its thing's next
@@ -816,6 +817,10 @@ public sealed class ClassicSoundMixer : IDisposable
         if (request.VolumeAnchor is Vector3 near)
         {
             SetAnchoredVolume(source, near);
+        }
+        else if (request.AtMusicSetting)
+        {
+            SetParameter(source, AnchoredVolume.ParameterId, (byte)_musicPercent);
         }
 
         source.Engine.Play(clip, repeat);
@@ -1005,6 +1010,7 @@ public sealed class ClassicSoundMixer : IDisposable
         source.Flat = primary.Flat;
         source.HeldOffset = primary.HeldOffset;
         source.FollowAnchor = null;
+        source.FollowsMusicSetting = false;
         source.Item = node.Item;
         source.Parameters = default;
         source.ItemGain = SoundPlayers.Gain(node.Volume) ?? source.ItemGain;
@@ -1171,6 +1177,10 @@ public sealed class ClassicSoundMixer : IDisposable
             {
                 SetAnchoredVolume(source, anchor);
             }
+            else if (source.FollowsMusicSetting)
+            {
+                SetParameter(source, AnchoredVolume.ParameterId, (byte)_musicPercent);
+            }
 
             VoiceLocator.Fate fate = VoiceLocator.Locate(world, voice, out float x, out _, out float z);
             if (fate == VoiceLocator.Fate.Gone)
@@ -1265,6 +1275,8 @@ public sealed class ClassicSoundMixer : IDisposable
         public SoundItem? Item { get; set; }
         public SoundParameters Parameters { get; set; }
         public Vector3? FollowAnchor { get; set; }
+        /// <summary>Its volume is the music setting, wherever the camera is (<see cref="SoundRequest.AtMusicSetting"/>).</summary>
+        public bool FollowsMusicSetting { get; set; }
         public float DistanceGain { get; set; }
         /// <summary>The volume-class mask of the event its sound came from (<see cref="SoundEvent.Mask"/>).</summary>
         public byte Mask { get; set; }

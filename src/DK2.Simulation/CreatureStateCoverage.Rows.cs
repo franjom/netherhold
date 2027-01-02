@@ -171,7 +171,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(155, typeof(CasinoJackpotRules), nameof(CasinoJackpotRules.SeekingTheGoldState)));
         rows.Add(Built(156, typeof(CasinoJackpotRules), nameof(CasinoJackpotRules.ArrivedState)));
         rows.Add(Built(157, typeof(CasinoJackpotRules), nameof(CasinoJackpotRules.CollectingState)));
-        rows.Add(Unbuilt(158, "entered only while the host clock reads Saturday 00:58-00:59 (0x0050A850, 0x004C5780); needs the clock as a recorded input; to be built (owner, 2027-01-01): room-return-states.md §3, Q571"));
+        rows.Add(Built(158, typeof(SaturdayDanceRules), nameof(SaturdayDanceRules.DancingState)));
         rows.Add(Unreachable(159, "STRONGLY INFERRED: no entry by any scan; its handler 0x00463320 cheers on an own Hero Gate Front End: room-return-states.md §8"));
         rows.Add(Unreachable(160, "ADR-0223: no shipped creature holds StealSpells, job 14 (steal-gold.md §8)"));
         rows.Add(Unreachable(161, "ADR-0223: no shipped creature holds StealSpells, job 14 (steal-gold.md §8)"));

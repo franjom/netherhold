@@ -1298,6 +1298,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         for (int i = 0; i < ticks.Count; i++)
         {
             InputFrame input = TickInput(ticks, i);
+            // A watched run is the harness's game, which has no clock.
+            if (_watched == null)
+            {
+                input = HostClock.Added(input, simulation.World, _viewer, DateTime.Now);
+            }
+
             long tick = simulation.World.CurrentTick.Value;
             _journal.BeforeTick(tick, input, simulation);
             try

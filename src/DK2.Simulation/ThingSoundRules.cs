@@ -218,6 +218,7 @@ public enum ThingSoundEvent : ushort
 /// <paramref name="ViewerOnlyFor"/> names the owner of a request DK2 makes only for the local player's own
 /// thing (the heart's opening): the view plays it only when that player is the viewer.
 /// <paramref name="ListenerRelative"/> marks a request DK2 makes at the camera's point with a volume set from the distance to <paramref name="Position"/> (the Casino party's music, <c>0x004D63D0</c>): playback is nonspatial and the player scales it.
+/// With <paramref name="Nonpositional"/> too, the volume is the music setting at any distance (the Heart's, <c>0x004DA01D</c>).
 /// <paramref name="Stop"/> marks the request that is not a sound: DK2's stop command on the thing's handle (slot <c>+0x38</c>, command <c>0x0066C77C</c>), which ends the voice the thing owns (<see cref="ThingSoundRules.Stop"/>); category and event are unused.
 /// <paramref name="Alternating"/> marks a request DK2 gates on a global counter that nothing else reads (the chicken's
 /// step, <c>0x006E4FD4</c>): the listener keeps the counter, tests bit 0 and then adds one, for every such request it is
