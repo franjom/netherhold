@@ -142,6 +142,12 @@ public static class CreatureStateMachine
         creature.SwingTargetKind = Combat.FightTargetKind.None;
         creature.ActionUntilTick = 0;
         TunnelRules.CancelSwing(creature);
+        // A recoil cut short, by a freeze say (0x0048CB97), keeps its clip until the late chooser replaces it that turn
+        // (0x0048BE50). Left on, it would cut the next slap's recoil short. A begin takes the mark off again.
+        if (creature.ActionArtSlot == SlapRules.ReactionArtSlot)
+        {
+            creature.LateChooserOwnsArt = true;
+        }
     }
 
     /// <summary><see cref="EndAction"/> as a native begin's replacement makes it (<c>0x004966A0</c>): only the action

@@ -396,6 +396,39 @@ public class SlapStateTests
         return (new GameSimulation(db, world, seed: 7, HandAndCreatures()), goblin, enemy);
     }
 
+    /// <summary>A freeze ends the recoil's action (0x0048CB97) and the late chooser replaces its clip (0x0048C647), whichever turn
+    /// of the recoil it falls on: after the thaw a slap plays the whole recoil.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void ASlapAfterAFreezeMidRecoilPlaysItWhole(int turnsIntoTheRecoil)
+    {
+        GameDatabase db = WithStandingArt(Db());
+        WorldState world = Open(db);
+        CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(9, 9));
+        StatePlacement.Place(goblin, CreatureStateMachine.Idle);
+        long freezeAt = turnsIntoTheRecoil;
+        bool froze = false;
+        var freeze = new Probe(context =>
+        {
+            if (context.Tick.Value == freezeAt)
+            {
+                froze = Combat.StatusEffectRules.Freeze(context, goblin, db.CreatureById(Goblin), 20);
+            }
+        });
+        var sim = new GameSimulation(db, world, seed: 7, [freeze, .. HandAndCreatures()]);
+
+        sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
+        sim.Run(40);
+        Assert.True(froze);
+        Assert.Equal(0, goblin.FrozenTicks);
+
+        int hold = AnimationTimingRules.CountedHoldTicks(db.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
+        Assert.Equal(hold - 1, RecoilTurns(sim, goblin));
+    }
+
     /// <summary>The hand and the whole creature update, in the declared order.</summary>
     private static ISimulationSystem[] HandAndCreatures()
     {
