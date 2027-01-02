@@ -263,7 +263,7 @@ ADR-0240 records the chain order. §9 says what was built.
   `RoomBuildSystem` admits input early; `RoomBuildWaveSystem` drains after keeper
   mana and before research, advances one diagonal per turn, tests placement and
   gold, emits creation effects at attempted tiles, and exits on slot completion.
-  Successful wave tiles reconcile furniture before emitting their effects.
+  A successful wave tile makes its room's furniture again before emitting its effects.
   Slots, queue stamps and accumulated cost survive hashes and checkpoints.
   `BuildRoomCommand.At` retains immediate computer/scenario builder behavior
   without the player wave's creation effect. `SellRoomCommand.Rect` normalises its corners and

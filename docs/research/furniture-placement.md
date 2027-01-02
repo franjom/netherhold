@@ -64,7 +64,7 @@ the home position:
 | type | arm | inset toward the wall | other |
 |---|---|---|---|
 | 8 Torture Wheel | `0x004EEB27` | `0x7C0` | `+0x99 = 0x800`; process state `0x1E` |
-| 29 Training Target | `0x004EEBE2` | `0x700` | `+0xD4 = +0xD8 = Random_Next(0x1000)` on the **simulation stream** (world `+0x15A0`, `0x004EECBF`); [draw built for neighbor work at 437](training-target-rebuild.md); phase fields, startup, room-tile changes and capture merges remain unmirrored |
+| 29 Training Target | `0x004EEBE2` | `0x700` | `+0xD4 = +0xD8 = Random_Next(0x1000)` on the **simulation stream** (world `+0x15A0`, `0x004EECBF`); [draw built for neighbor work at 437](training-target-rebuild.md); the draw is made at every rebuild since version 704; the phase fields are not kept |
 | 58 Library Book | `0x004EECEB` | `0x700` | `+0xD4/+0xD8/+0xDC = 0` |
 | 62 Torture Coals, 63 Torture Water | `0x004EED89` | `0x480` | 62 gets process state `0x28`; see below |
 | 67 Bar Table | `0x004EEAA9` | `0x700` | |
@@ -75,7 +75,7 @@ Side s moves the point by (0, −d), (+d, 0), (0, +d), (−d, 0). After the arm,
 0` and `+0x99 = 0x800` for a wheel, else 0. A Coals or Water also gets a second object, a
 Torture Wheel (8) created at the tile centre with the same heading, `+0x99 = 0x800`, process
 state `0x1E`, moved `0x7C0` toward the wall, and `+0x14C = 1` beside Coals, 0 beside Water.
-`AutoFurnitureSystem` keeps that companion as a real device; the view suppresses its
+`RoomFurniture.Rebuild` places that companion as a real device; the view suppresses its
 decorative fallback when the simulation device exists.
 
 Process state `0x1E` is `0x004A1C60` (table slot `0x006E4D94`, written at `0x0049EA10`). Every
@@ -113,7 +113,7 @@ can pass several (a one-tile-wide room).
 | Crypt (26) | `0x004D8CB0` | 142 Crypt Bell | the first chain tile with all eight neighbours Crypt floor slots; centre; stored at room `+0x49..+0x4F` | not written | 0 |
 
 Each coop also gets `+0x14A = Random_Next(4) << 9` on the **simulation stream** (world
-`+0x15A0`, source line `0xBB`, `0x004DE4E4`): one draw per coop created; ours makes it in `HatcheryRules.RebuildCoops` and keeps no field (ADR-0672).
+`+0x15A0`, source line `0xBB`, `0x004DE4E4`): one draw per coop created; ours makes it in `RoomFurniture.Rebuild` and keeps no field (ADR-0672).
 
 ## 5. Room pillars (`0x004EF1F0`)
 

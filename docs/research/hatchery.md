@@ -275,7 +275,7 @@ The default `ObjectMovementSystem` interleaves coop and egg processes with
 Chickens and Rats, using shipped integer art timing (ADR-0699). Standalone
 `HatcherySystem` hosts retain their own object walk. Laying is checked every turn against the room's
 last-generated stamp; an attempted lay stamps the turn even on refusal. Coops
-are placed by `HatcheryRules.RebuildCoops` on a room change, not by the system
+are placed by `RoomFurniture.Rebuild` when the room is made again, not by the system
 (ADR-0672). Startup and room-change clock handling are described in [hatchery-startup.md](hatchery-startup.md#built-scope).
 `HatcheryRules.Flock` counts the chickens anchored in the room for capacity;
 eggs consume none. Full rooms use the coop branch below the owner's free-range
@@ -296,15 +296,12 @@ constants. Scenario `scenarios/rooms/a_hatchery_lays_and_hatches.yaml`.
 
 ## Known exceptions
 
-- `ChickensGenerated` retains a removal/sale reset gap (Q1346; section 3).
-  Growth and construction merge retention is built; conversion remains Q1343.
 - The nine-tile truncation to 7 rather than 8 (§4), reproduced.
 - The rebuild in §2 is built (ADR-0672): the coops are deleted and placed
   again, with new ids in chain order and one simulation-stream roll each, at the
   level start, on every tile change and after work on a neighbouring tile. Not
-  mirrored: the coop's angle (the view computes it), an object-create failure,
-  the rebuild on a restored save and the conversion's merge (ADR-0672,
-  Consequences).
+  mirrored: the coop's angle (the view computes it), an object-create failure and
+  the rebuild on a restored save (ADR-0672, Consequences).
 
 ## Open questions
 

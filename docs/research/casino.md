@@ -295,8 +295,8 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
 
 - At hash/save 598 the lever command and gambling/settlement read the persisted room
   setting, `TileState.CasinoSetting`; lever `Setting` is its display projection.
-  Growth/merge retain the joined room's byte, reconstruction resets it, and furniture
-  reconciliation synchronizes both new and retained levers. Admission, idle filtering and
+  Growth/merge retain the joined room's byte, reconstruction resets it, and each furniture
+  rebuild makes a new lever carrying the room's setting. Admission, idle filtering and
   the synthetic multi-lever result are in [00513E50](functions/00513E50.md) and [004D69D0](functions/004D69D0.md).
 
 - `CasinoStep` runs 145–151 and 153, `CasinoJackpotRules` the jackpot, the party update and

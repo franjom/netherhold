@@ -221,7 +221,7 @@ capture's log, turns 1401-1900 (the log ends there). The result is in
 Q772 (past turn 1900: draws match through 2334 at hash 524; turn 2335 draw 1 differs, Q853), Q773 (five creatures with small position
 offsets and no draw affected) and Q774 (state words that differ in representation: held
 78, a collapsed creature's health countdown, Imp 440's states 10 and 22), besides
-Q764 to Q767 and Q733(d). Build only behavior supported
+Q764 to Q767. Build only behavior supported
 by the binary or a capture; do not tune rules to outcome averages.
 
 The controlled prefix does not establish full-state or Heart-outcome parity.

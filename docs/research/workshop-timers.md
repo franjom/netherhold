@@ -116,10 +116,7 @@ room. Within a Workshop the order is the hated-company step (it draws nothing), 
 
 ## 6. What ours does and where it differs
 
-- `RoomTickSystem` runs each room's steps before the next room's (section 8).
-  Its shared owner-list ordinal does not fully mirror the independent manager
-  order; the [Q733(d) control](room-manager-order.md) records the measured
-  draw-order consequence. The general manager-order adapter remains unbuilt.
+- `RoomTickSystem` runs each room's steps before the next room's, in the manager's order (section 8).
 - A level's own Workshops are constructed when a simulation starts, row by row as the map loads, before
   creatures: the four draws each, merged rooms included. UNKNOWN: whether DK2's loader makes rooms before
   or after its creatures; it sets the seed to 1 first (`0x00513870`).
@@ -179,7 +176,7 @@ handler returns 1 (the table's handlers read here), so a room's border and healt
   `HatcherySystem` retains only synthetic-data hatching before `TrapSystem`
   (object class list 2 of `0x004B7830`, after the shots, before the traps). The coops are not the handler's: Room_Rebuild's Hatchery arm
   (`0x004DE220`, hatchery.md section 2) places them at room-change time, one `random(4) << 9` draw each; ours does
-  the same in `HatcheryRules.RebuildCoops` (ADR-0672).
+  the same in `RoomFurniture.Rebuild` (ADR-0672).
 - **Heart.** `0x004D9A60` is the Heart's whole handler and has no draw site of its own: only `0x004D9690`'s sparkle
   draws. `HeartFrameStep` runs the opening, regeneration and ruin at the Heart's turn. `Room_Ruin`'s Heart arm
   (`0x004E9130`) only toggles `+0x9A` bit 0 and recodes tiles. `Heart_OnDestroyed` (`0x004DA560`) draws, but its only
@@ -206,6 +203,6 @@ Left where they are, because DK2 does not run them inside `Room_Tick`: the Hatch
 `CasinoLeverSystem` (a command), the verdict tail of `DungeonHeartSystem` (player frame), `PrisonSystem`,
 `TempleSacrificeSystem` and `GraveyardSystem` (tile and creature hooks).
 
-**Order of rooms.** The production sort remains `RoomListPosition` descending,
-then lowest tile descending (as `RoomLists.Of`). The [independent manager-order
-control](room-manager-order.md) owns Q733(d)'s current evidence and implementation limits.
+**Order of rooms.** Since version 704 the walk sorts by `TileState.RoomBuiltOrder`, newest first, ties
+by lowest tile; a captured room keeps its place. [room-manager-order.md](room-manager-order.md) holds the
+evidence. After a loaded game DK2's order differs (Q2626).

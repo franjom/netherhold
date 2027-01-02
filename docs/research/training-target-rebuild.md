@@ -21,16 +21,17 @@ furniture rebuilt. The wall Target arm draws4096 on the world stream at
 RoomManager.cpp:2177, call004EECCB, writing the value to object+D4/+D8.
 The draw occurs even when replacement furniture has the same slot and type.
 
-The436 callback mirrors only Hatchery rebuilds; reconciliation keeps a
-Training Room's existing objects. This omits both the replacement and draw.
+At 436 ours mirrored only Hatchery rebuilds and kept a Training Room's existing
+objects, which omitted both the replacement and the draw.
 
-## Bounded implementation scope
+## Implementation scope
 
-Neighbor-work Training Room rebuilds are built at hash/save 437 (ADR-0705). Startup,
-room additions/removals and capture merges retain their known Target gaps.
-The native object animation phase is not represented by this bounded rule;
-the implementation mirrors the placement draw and furniture lifecycle.
-No captured-turn condition or future seed/input is an implementation rule.
+`RoomFurniture.Rebuild` makes the draw at every rebuild: neighbor work (437,
+ADR-0705), and since version 704 the level start, a tile add, a sale and a capture
+merge (Q1348; [auto-placed-furniture.md](auto-placed-furniture.md) section 6).
+Not built: the object's native animation phase, and the rebuild from a moving
+thing's wall hit. No captured-turn condition or future seed/input is an
+implementation rule.
 
 The prior436 baseline and its488-draw prefix through1435 are in
 [library-capacity-draws.md](library-capacity-draws.md#built-at436-adr-0704).

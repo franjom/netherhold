@@ -106,26 +106,22 @@ the five arms can count every `RoomDef.ObjectIds[0..5]` object they consult.
 
 ## 6. Implementation boundary
 
-`AutoFurnitureSystem` deterministically reconciles room-owned objects after
-room construction. It currently owns:
+`RoomFurniture` (version 704) deletes a room's auto-placed objects and makes all of them again as
+one act (`Room_DeleteAutoPlacedObjects` `0x004E6BC0`, `Room_Rebuild` `0x004EDFC0`), where DK2
+does (Q1348):
 
-- the generic floor pass;
-- the generic wall pass, at tile-level precision;
-- the Temple Hand;
-- nothing of the Hatchery's coops: `HatcheryRules.RebuildCoops` places them on a
-  room change and the system leaves them alone (ADR-0672).
+- a tile added, once after all touching rooms are absorbed (`0x004ED2A9`/`0x004ED2CF`);
+- each piece left by a sale (`0x004ED6BF`/`0x004ED6ED`);
+- each room a capture absorbs (`0x004ECA86`/`0x004ECAB0`);
+- work on a neighbouring tile of a pillared or special-walled room (`0x004ECE4B`/`0x004ECE78`);
+- the level start (`0x0050BC85`/`0x0050BC9D`), player by player down each room list.
 
-The `AutoPlaced` bit is snapshot and hash state. Any non-held object with the
-right owner, tile and type satisfies a slot, including keeper-, creature- and
-level-placed objects, so reconciliation never stacks an automatic duplicate on
-it. Only unmatched auto-placed objects are removed. Held objects are excluded
-defensively because their tile index is stale; shipped furniture cannot be held
-(Q196). A desired object absent from the definition table is skipped rather
-than letting this per-tick maintenance path abort the simulation.
+The order is the type's own pieces, the floor slots, then the wall slots, each down the slab
+chain. A wall Training Target draws `random(4096)` (`0x004EECCB`), a coop `random(4)` and a crypt
+its place. The Casino lever and the Temple Hand take the first fitting tile down the chain. No pass
+reconciles furniture each turn. Only objects carrying the `AutoPlaced` bit (snapshot and hash
+state) are deleted; a held object is left, and a type absent from the definition table is skipped.
 
-Still open: preserving the construction-order phase, and building the
-presentation offsets and the decorative passes (Guard Posts, Workshop and room
-pillars, Temple candlesticks), which `furniture-placement.md` reads. None of
-those decorative objects enters the five furniture capacity arms. Portal
-attraction remains on its existing boolean rule as the next separate
-implementation step.
+Still open: the kept wall-slot phase (Q1374) and the decorative passes (Guard Posts, Workshop and
+room pillars, Temple candlesticks), which `furniture-placement.md` reads. None of those decorative
+objects enters the five furniture capacity arms.

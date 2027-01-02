@@ -13,11 +13,11 @@ Portal choice first. See the [preceding control](hatchery-pillar-steering.md).
 
 The completed1400 manager chain has14 rooms. Heart1124 precedes Portal1125;
 its global links differ from the owning player's chain, where Portal1125
-precedes Lair1116. The recorded map has125 room slabs. Modern's shared
-`RoomListPosition` gives the Portal12 and Heart4, so the descending room-tick
-sort visits the Portal first. The player's list stamp is not a substitute
-for the manager's independent order. This is the existing Q733(d) limit,
-now exposed by this bounded draw comparison.
+precedes Lair1116. The recorded map has125 room slabs. At 441 the shared
+`RoomListPosition` gave the Portal12 and Heart4, so the descending room-tick
+sort visited the Portal first. The player's list stamp is not a substitute
+for the manager's independent order. This is Q733(d), exposed by
+this bounded draw comparison; version 704 builds the order (below).
 
 STRONGLY INFERRED from fresh whole reads of
 [the room walk](functions/004EC450.md) and [allocation](functions/004EC490.md):
@@ -52,12 +52,17 @@ Five comparison actors (439,441,447,449,455) each match108/108 state/XY samples
 from1400 through1507;438 matches92/108. Native and modern new Warlock437
 both enter state193 at67584,83968 at1507. No complete-state parity follows.
 
+## Ours
+
+Since version 704 `RoomTickSystem` walks the rooms by `TileState.RoomBuiltOrder`, newest first, ties
+by lowest tile. It is saved and hashed, and a captured room keeps its place. Not built: a restore
+adapter for a captured manager chain, and DK2's order after a loaded game (Q2626).
+
 ## Scope and evidence
 
 Production remains hash/save441 and its pin0x12CF3D1067315450. No simulation,
 snapshot, scenario or test changes and no new gameplay rule are delivered.
-A general restore adapter and independent construction-only manager ordinal
-remain open; the wrapper is an experiment, not their implementation.
+The wrapper was an experiment.
 The [Library arrival-chain control](library-arrival-chain.md) traces that
 historical movement boundary to the earlier destination selection; it retains
 the separate component and general restore limits.

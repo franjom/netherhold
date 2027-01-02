@@ -3190,9 +3190,9 @@ mask, search the repo for the offset before searching the binary.**
 **Consequences.** No state field and no stored quantity changed; the pin stands.
 Defeat loses its candidate flag and needs a new one (Q93, Q207).
 
-## ADR-0146 — Auto furniture is reconciled from room shape
+## ADR-0146 — Auto furniture is derived from room shape
 
-**Date:** 2026-09-11 · **Status:** accepted · Q89, Q270
+**Date:** 2026-09-11 · **Status:** accepted · amended 2027-01-02, hash 704 · Q89, Q270
 
 **Context.** DK2 attraction needs room `TotalCapacity`, but that value counts
 room-owned furniture rather than geometry. The simulation had no way to
@@ -3200,20 +3200,22 @@ distinguish such furniture from objects placed by creatures, the level, or a
 keeper. Binary evidence for the implemented placement subset is recorded once
 in `auto-placed-furniture.md`.
 
-**Decision.** Add a hashed and snapshotted `ObjectState.AutoPlaced` bit. After
-room construction each tick, derive the desired generic floor and wall furniture,
-Temple Hand, and Hatchery coops from current room shapes, then reconcile only
-objects bearing that bit. Object type choice uses DK2's coordinate-stable
-selector, not the simulation RNG.
+**Decision.** Add a hashed and snapshotted `ObjectState.AutoPlaced` bit. Derive
+the generic floor and wall furniture and each type's own pieces from the room's
+shape, and touch only objects bearing that bit. Object type choice uses DK2's
+coordinate-stable selector. Since version 704 `RoomFurniture` deletes a room's
+pieces and makes all of them again at DK2's call sites (Q1348), with DK2's draws;
+nothing reconciles them each turn
+([auto-placed-furniture.md](research/auto-placed-furniture.md) section 6).
 
 Room instances remain derived views. Storing a second furniture list on them
 would duplicate world-object state and need invalidation whenever room tiles
-change. Reconciliation preserves keeper-, creature-, and level-placed objects,
+change. A rebuild leaves keeper-, creature- and level-placed objects,
 even at an identical tile and type.
 
 **Boundary.** Wall placement requires both `Solid` and `AllowRoomWalls`; the binary's
-extra grid test is its cached `Solid` classification. Sorted tiles stand in for
-its linked-list phase. Object rotation, sub-tile offsets, and room-specific
+extra grid test is its cached `Solid` classification. The wall phase is taken
+down the slab chain (ADR-0243). Object rotation, sub-tile offsets, and room-specific
 decorative passes remain open. The five known capacity arms are exposed;
 portal attraction is separate work.
 
@@ -4292,7 +4294,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 **Context.** ADR-0187 built the Casino in its default mode only. The owner confirmed that a Casino holds a lever that switches it between generous and not generous, and that the stingy takings drop beneath it. The binary agrees on each point. The lever is object 95, *Casino Pay Out Adjuster*, placed by the room's set-up `0x004D6ED0`, and it is toggled by the command handler `0x00513E50`. The room's four-second update settles gold at the lever through `0x004D7180`.
 
 **Decision.**
-1. **The lever is furniture.** `AutoFurnitureRules.CasinoLeverTile` is the set-up's rule: the first room tile whose three northern neighbours are not the room. The lever stands on it, and the rule walks tiles in index order.
+1. **The lever is furniture.** `AutoFurnitureRules.CasinoLeverTile` is the set-up's rule: the first room tile whose three northern neighbours are not the room. The lever stands on it, and the rule walks the slab chain (version 704, Q1014).
 2. **The room owns its setting.** `TileState.CasinoSetting` persists room `+0x4A` on its lowest tile; `ObjectState.Setting` is the lever display projection. `PullCasinoLeverCommand` admits an owned room object and toggles only when a room lever is idle; see [the toggle record](research/functions/004D69D0.md).
 3. **`CasinoRules`** gives both settings' numbers. The update hook reads the setting of the room a gambler stands in: stingy is +100 anger to buckets 5, 0 and 3 and 8 out of the purse (`PurseRules.Spend`, `0x0048AF50`).
 4. **`CasinoSystem`** settles every four game seconds, per gambler. Stingy puts 32 onto a pile at the lever, uncapped. Generous pays 4, from that pile first and then the keeper's treasury, as far as it goes.
@@ -9746,14 +9748,12 @@ the furniture, the Graveyard's crypt pass first (`0x004DD5C0`, `0x004DD9B0`): a 
 (object 75) at its centre, which is no floor slot, and the Vampire rises there (Q579). In play the
 tile-change slot (`0x004DD750`) takes in the dead bodies on its tiles not yet its owner's, and
 laying a body makes it the owner's, so one a sale releases is never taken back nor carried again
-(new field `CreatureState.BodyOwnerPlayerId`; wrong, noted 2026-12-30: a freed room makes its bodies neutral again, `0x004DD3B0`, Q2442). `PlaceCrypts` and `AdoptCorpses` run from
-`AutoFurnitureSystem`. The owner confirms the 3x3's one corpse, the rot after about a minute and
+(new field `CreatureState.BodyOwnerPlayerId`; wrong, noted 2026-12-30: a freed room makes its bodies neutral again, `0x004DD3B0`, Q2442). `PlaceCrypts` runs from
+`RoomFurniture.Rebuild` and `AdoptCorpses` from `SlabChain.Added` (version 704). The owner confirms the 3x3's one corpse, the rot after about a minute and
 the Vampire only after enough have rotted. Levels 1-3 replay unchanged.
 
 **Consequences.** Levels 1-3 replay exactly as ADR-0416 left them. A 3x3 Graveyard holds one corpse at a time; the burial scenarios now use a 4x3
-and a 7x3. Deviates: ours keeps no stone's `+0x14A`, which only a level-placed corpse sets; the
-crypt's draw is made where ours rebuilds furniture, after the turn's other systems, once a turn
-per changed Graveyard, where DK2 draws in each tile's change; ours adopts in creature order, DK2 tile
+and a 7x3. Deviates: ours keeps no stone's `+0x14A`, which only a level-placed corpse sets; ours adopts in creature order, DK2 tile
 by tile; the first-placed crypt is our lowest object id; ours sets the corpse on the slot's centre, where
 DK2 sets y to the tile's quarter; a pick-up whose walk fails tries the next Graveyard in DK2
 (state 40) and abandons in ours; ours counts one place per lying corpse where states 40 and 41 read
@@ -14837,9 +14837,8 @@ frame moved into the walk; the eggs', coops' and chickens' object steps end the 
 before the rooms. A portal now counts its keeper's creatures and capacity live on every pick, as `0x004DBF90`
 does, so a second ripe portal sees the first's arrival. Mapping: workshop-timers.md section 8.
 
-**Consequences.** A Workshop draws 4 at its start and 4 to 8 more at every reload. Deviations: a captured room
-takes a new list position, where DK2's manager list does not move it; coops are placed once a second by
-ours, with no draw, where Room_Rebuild places them at room change with one draw each (`0x004DE220`); the
+**Consequences.** A Workshop draws 4 at its start and 4 to 8 more at every reload. The walk's order is `TileState.RoomBuiltOrder` (version
+704), which a capture keeps. Deviations: the order after a loaded game (Q2626); the
 furniture list lacks the Workshop
 Pillars; the lava-spill sound sits at the object's floor position, not its mesh point, where the effect now stands
 (`EffectPlacement`; the owner is the object's, as DK2's); the map's Workshops draw before its creatures, which DK2's loader may not (Q733). The Torture
@@ -15742,7 +15741,7 @@ absent after both pairs, so action 35's start drew nothing there.
 
 ## ADR-0672: a Hatchery's coops are placed again on every rebuild, with a draw each
 
-**Date:** 2026-11-05. **Status:** accepted · amended 2026-11-20: wall deterioration now reaches the rebuild. Builds Q733(f). Hash/save 416. · **Systems:** rooms
+**Date:** 2026-11-05. **Status:** accepted · amended 2026-11-20: wall deterioration now reaches the rebuild; 2027-01-02: `RoomFurniture` does every rebuild. Builds Q733(f). Hash/save 416. · **Systems:** rooms
 
 **Context.** `Room_Rebuild` (`0x004EDFC0`) runs after its caller deletes the room's auto-placed objects.
 Its Hatchery arm, `Hatchery_PlaceCoops` (`0x004DE220`), places `min(Size/6, 36)` coops along the slab
@@ -15758,14 +15757,14 @@ is called:
 with no draw. The native Level 4 draw log has the site as six clusters of four draws in 500 turns: a
 two-coop Hatchery refreshed twice by a dug wall.
 
-**Decision.** `HatcheryRules.RebuildCoops` deletes the room's auto-placed coops, places them along
-`CoopTiles` and draws `random(4)` after each. It runs:
-- from `SlabChain.Added` and `Removed`, before the Chicken adoption (ADR-0652);
-- from `InitializeLevelStart`;
-- through `AfterNeighbourWork`, from `TileWorkSystem`, `TremorRules` and the reinforcement fill.
+**Decision.** A rebuild deletes the room's auto-placed coops, places them along
+`CoopTiles` and draws `random(4)` after each. Since version 704 it is `RoomFurniture.Rebuild`, run:
+- from `SlabChain.Added` and `Removed`, before the Chicken adoption (ADR-0652), and once for each room a capture absorbs;
+- from `RoomFurniture.InitializeLevelStart`;
+- through `RoomFurniture.AfterNeighbourWork`, from `TileWorkSystem`, `TremorRules`, `SpecialSystem` and the reinforcement fill.
 
-`ReownCoops` handled transfers; since hash 610 `RoomHealthRules.ReownAutoPlacedObjects` re-owns every auto-placed object
-of a transferred room, coops included (record 004E5650). `HatcherySystem` and `AutoFurnitureSystem` no longer touch coops.
+A transfer re-owns every auto-placed object of a room since hash 610 (`RoomHealthRules.ReownAutoPlacedObjects`,
+record 004E5650). `HatcherySystem` does not touch coops.
 
 **Consequences.**
 - Coops get new ids in chain order on every rebuild, so the full room's random coop launch picks as
@@ -15776,8 +15775,6 @@ of a transferred room, coops included (record 004E5650). `HatcherySystem` and `A
   - the coop's simulation-side heading;
   - an object-create failure;
   - the rebuild on a restored save;
-  - other rooms' neighbour rebuilds, which draw nothing;
-  - the conversion merge;
   - a moving thing's wall hit (`0x004B2575`); walls that decay on their own (`0x004BB6D0`) reach it since 2026-11-20 through `SpecialSystem.Work`;
   - the level start's per-player interleave with event 3.
 
@@ -15812,10 +15809,6 @@ computed from the terrain; no byte `+0xC` is stored. `TransferCreatureArrivalTes
 - Not mirrored:
   - the sweep on a restored save, which DK2 runs;
   - a door or a room on the tile, and an object pool that refuses;
-  - the Training Target (object 29) draw of `Room_Rebuild`'s wall pass, `random(0x1000)` on the world stream per
-    wall target (call `0x004EECCB`, line 0x881), made at each rebuild of a Training Room including the level start.
-    Ours places wall targets by reconciliation in `AutoFurnitureSystem`, so it needs ADR-0672's rebuild model for
-    every room type;
   - the seed order of the level start's per-player event 3 against the room rebuilds.
 - Other direct callees reach `random` only through creature creation, trigger actions and the heart's health
   routine; no further level-start draw was read. Indirect calls were not followed, and
@@ -16731,7 +16724,7 @@ Guard Room capacity extra and existing room-routing approximations remain
 outside this change. Q712 still requires further comparison.
 
 ## ADR-0705 - rebuild Training furniture after neighbor work
-**Date:** 2026-11-06 | **Status:** accepted | **Systems:** creatures, rooms, simulation-core
+**Date:** 2026-11-06 | **Status:** accepted · amended 2027-01-02, hash 704 | **Systems:** creatures, rooms, simulation-core
 
 **Context.** `training-target-rebuild.md` ties the1436 missing Target draw
 to a completed adjacent reinforcement already timed correctly in both runs.
@@ -16741,9 +16734,9 @@ N/E/S/W work-refresh loop. Replace their auto-placed furniture, floor then
 wall in chain order, and draw4096 per wall Target on the shared world stream.
 Each neighboring room tile causes its own rebuild; do not coalesce calls.
 
-**Consequences.** Hash/save437, no new saved state. Scope is neighbor work:
-startup, room-tile changes and capture merges remain separate gaps. The
-native object animation phase is not retained by this bounded rule.
+**Consequences.** Hash/save437, no new saved state. Since version 704 the level
+start, room-tile changes and capture merges draw too (Q1348). The native object
+animation phase is not retained.
 
 ## ADR-0706 - retain the keeper-frame refresh clock
 **Date:** 2026-11-07 | **Status:** accepted | **Systems:** simulation-core
@@ -20191,7 +20184,7 @@ ADR-0479, ADR-0668 and ADR-0669.
 health. A world made by hand must call `RoomLists.Initialize` before its rooms are used. What a room's record holds besides the id
 still lies on its tiles.
 
-**Open.** A merged Graveyard's crypts (Q1343); the order in which the manager ticks rooms (Q733). How a saved game with two touching
+**Open.** The order rooms tick in after a loaded game (Q2626). How a saved game with two touching
 rooms loads is decided in ADR-0856.
 
 ## ADR-0856 - a saved game loads two touching rooms whole
