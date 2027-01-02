@@ -384,6 +384,24 @@ public class SlapStateTests
         Assert.Equal(enemy.Id, goblin.FightTargetId);
     }
 
+    /// <summary>The scan's exemption is for 77 alone (0x0045EA27): a creature slapped at its work, in 67, still takes the enemy
+    /// beside it.</summary>
+    [Fact]
+    public void ACreatureSlappedAtWorkIsStillScannedForAFight()
+    {
+        (GameSimulation sim, CreatureState goblin, CreatureState enemy) = BesideAFrozenEnemy();
+        Room(sim.Database, sim.World, RoomTypeId.Workshop, 8, 8);
+        StatePlacement.Place(goblin, WorkshopStep.ChoosingState + 2);   // 65, at work
+        goblin.HeldPlace = new RoomPlace((9 * sim.World.Width) + 9, RoomCapacityRules.Units);
+
+        sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
+        Assert.Equal((SlapRules.WorkshopState, 0), (goblin.Dk2StateId, goblin.FightTargetId));
+        goblin.FightProcessCounter = 9;   // the throttle's period is over, so the next turn of the recoil scans
+        sim.Tick();
+
+        Assert.Equal(enemy.Id, goblin.FightTargetId);
+    }
+
     private static (GameSimulation Sim, CreatureState Goblin, CreatureState Enemy) BesideAFrozenEnemy()
     {
         GameDatabase db = WithStandingArt(Db());

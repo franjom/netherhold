@@ -157,7 +157,8 @@ public static class SlapRules
     /// <summary><c>0x0046F1F0</c>, a turn of 67, 77 or 120. On the slap's own turn, DK2's <c>Age</c> 1 (raised before the call,
     /// <c>0x00477022</c>) and ours 0, a running action ends and action 19 begins with its clip (<c>0x0046F21D</c>,
     /// keep-or-install). The keep decides what a slap during the reaction does: the clip plays on, and the cry <c>0xC5</c> is asked
-    /// only of a clip that starts or has just wrapped (<see cref="ActionAnimationClock.BeginSoundDue"/>). The clip decides the end: the first
+    /// only of a clip that starts or has just wrapped (<see cref="ActionAnimationClock.BeginSoundDue"/>). A slap on the turn the recoil ends keeps a clip still marked as wrapped, so it
+    /// cries and recoils for one turn only: suspected DK2 defect DK2-284, kept (ADR-0783). The clip decides the end: the first
     /// turn its poll (<c>0x00496AA0</c>) sees the wrap the advance (<c>0x004B3C10</c>) set, the action ends, one turn after the
     /// wrap. The <c>ActionUntilTick</c> field is a finite marker that no Begin, poll or advance reads (the native reaction has
     /// no finite deadline); an off-state that leaves the creature with no ending action (a possessor's leave to idle) retains it
