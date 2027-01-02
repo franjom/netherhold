@@ -14,7 +14,8 @@
 - If a Qwen run ends at `finish=length`, check the [configured client output limit](../tools/qwen/README.md#configured-output-limit).
 - IDE1006 requires camelCase for local constants too; use `authoredCreatureId` in supplied C# fixtures.
 - Supervisor edits in a running Qwen worktree enter its strict scope check; wait until `delegate.py run` returns and `result.json` is collected before editing.
-- Submit the structured Qwen worker report before waiting for trusted validation: the runner starts validation only after that handback.
+- Run supervisor preflight from a guarded checkout with `python -B` or `PYTHONDONTWRITEBYTECODE=1`; imported `__pycache__`/`.pyc` files can cause an ignored-file guard refusal.
+- Qwen reserved summaries require status `completed`, `blocked` or `failed`, plus string arrays `changes`, `tests`, `unresolved_issues`; put the literal JSON in every brief and authorize the report only at phase end. Writing it starts trusted validation. An invalid report has no cycle receipt and cannot be removed to evade the resume-preservation guard.
 - Before locking a Qwen draft, verify the edit succeeded and its changes are present; readiness messages have arrived before file writes.
 - Finish Qwen worker revisions before external supervised builds: changed ignored build artifacts can block SDK resume attestation; preserve the rejection rather than bypassing the guard.
 - Before judging whether a Qwen worker followed its brief, verify [complete brief delivery](../tools/qwen/README.md#complete-brief-delivery); parse Task metadata JSON before comparing criteria, since Unicode escapes can make literal matching fail despite complete delivery.
@@ -105,7 +106,6 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - A tile's terrain, owner, ruin bit and Secret Door bit count their changes (`TileState.KeyWriteCount`) and the room sweep, the structure mask and the navigation check trust the count. Code that changes those without the setters (a tile array copied over another, a whole `TileState` assigned from another tile, `Unsafe`) must call `TileState.NoteBulkKeyWrite()`, or those caches answer from stale tiles (`TileKeyCacheTests`).
 - `TerrainChunkScheduler` uploads chunks within a 4 ms wall-clock budget, so a faster build splits a multi-chunk rebuild across frames differently (Level7 frame 122 differed from HEAD with nothing rendered differently). Compare Movie Maker captures across builds with `FlushBudgetMilliseconds = 0` in both trees.
 
-- Qwen handback `changes`, `tests` and `unresolved_issues` must be string arrays; malformed summaries can consume a cycle before preserving its report. Resume only after copying and SHA-verifying the exact previous report at the original workflow/cycle/worker-report.json; do not reset the attempt budget.
 
 ## Shell and files
 - Two sessions share one index: `git rm` stages at once, and another session's plain `git commit` takes it (a probe commit took another session's staged deletions and was redone). Delete with `rm` and commit by path (`git commit -- <paths>`).

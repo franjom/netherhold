@@ -83,7 +83,7 @@ the category operation failed; a return of one means it remains valid.
 | `0x0047B2D0` | Training update | At the level cap it returns 1 at once: no experience, no charge, no countdown step. Below it, adds level-scaled `ExpPerSecondTraining` every tick. Once per second (`+0xB3`) it checks the keeper can pay 5: if not, message 55 and failure; if so, it charges 5 at the creature's tile (`0x004BA420`), and every fourth charge calls `0x0050FB70` with 20, the floating "−20" (re-read 2026-10-01; this row said 20 gold every fourth check). |
 | `0x0047B430` | Torture enter | Claims, then initializes `+0xAC`. |
 | `0x0047B4A0` | Torture leave | Switches off an Electric Chair's sparks and shows the device again (presentation); unless `TortureVoluntary` (`+0x3EA` bit 14), zeroes `DroppedToDoJobId` (state `+0x6E`); clears bit 14; releases. Built but the presentation: ADR-0322 (`leave-hook-bodies.md` §3). |
-| `0x0047B590` | Torture update | Once per second, adds variable 19 to creature `+0x4F6`, applies definition `TortureHpChange` (`+0x79F`) as health, and, when the station's `+0x1D` names the creature, applies definition **`TortureMoodChange` (`+0x7A1`)** to anger bucket 5 with selector 8. Thus the anger amount is per creature, not a global. At the level-scaled `TortureTimeToConvert` threshold it either kills on the variable-234 roll (shipped zero) or calls the conversion helper. |
+| `0x0047B590` | Torture update | On its act branch, adds variable 19 to creature `+0x4F6`, applies definition `TortureHpChange` (`+0x79F`) as health, and, when the station's `+0x1D` names the creature, applies definition **`TortureMoodChange` (`+0x7A1`)** to anger bucket 5 with selector 8. Thus the anger amount is per creature, not a global. At the level-scaled `TortureTimeToConvert` threshold it either kills on the variable-234 roll (shipped zero) or calls the conversion helper. |
 | `0x0047B740` | Prison enter | **STRONGLY INFERRED** (re-read 2026-10-01): the lookup and claim of §3.5; any refusal returns 0 with nothing else done, so no seed and **no event 7**. Once the claim takes, it seeds `+0xAB` from variable 19, fires creature trigger event 7 on the captive itself (`ECX` = state `+0x8`, pushes `7, 0, 0`), and returns 1. The claim's overcrowding message `0x2A` is on its success path, so 7 fires there too. Built: ADR-0311. |
 | `0x0047B7C0` | Prison update | Every 17 ticks, and only for a creature with nonzero level-scaled `HungerFill` and a room id, applies `4 x PrisonModifyCreatureHealthPerSecond` (-12) and **`ModifyAngerInCompanyOfHatedCreaturesPerSecond` (+150)** to bucket 0 with selector 9. |
 | `0x0047B8C0` | Temple enter | Initializes `+0xAF` and claims. |
@@ -173,7 +173,7 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   a tile of it, then places it and sets **131**; otherwise it returns 0, which is idle.
   **131** (`0x00484590`) animates, and goes to 136 if the device is gone. 132 is a stub
   returning 0; 133 and 135 reset the animation and return 0.
-- **The hook** `0x0047B590`, every fifth turn. It adds variable 19 to `+0x4F6`
+- **The hook** [0047B590](functions/0047B590.md) adds variable 19 to `+0x4F6`
   (`TorturedDuration`) and applies `TortureHpChange` through `0x004B2CE0`. When the
   chamber's owner is the creature's own it applies `TortureMoodChange` to bucket 5 with
   selector 8, so a captive's mood never moves. An enemy that is dead (vtable `+0x28`)
@@ -367,12 +367,12 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   variable 19, then variable 135 to buckets 5, 0 and 3, selector 9; it always returns 1.
 - **What is built, per slot,** is `CategoryHooks.Slots` (ADR-0308); its divergences are the
   owner's decision under Q402.
-- **Every countdown hook fires every v19 + 1 turns, from entry** (Q424). Casino
+- **The recorded countdown model** is v19 + 1 turns (Q424). Casino
   `0x0047AD75`, Spectating `0x0047AA73`, Training `0x0047B368` and Torture `0x0047B596`
   each test the byte, decrement and return while it is nonzero, and at zero reload and
-  act. The enter hooks seed it with variable 19 (four). So the effect lands on the fifth
-  turn after entry and every fifth turn after that, and Prison's `4 × v19` reload makes it
-  every seventeenth. The Temple's `+0xAF` (`0x0047B970`, seeded by `0x0047B8C0`) is the
+  act. The enter hooks seed it with variable 19 (four). For entry-relative first-act phase
+  and Q2063 fixture limits, see [0047B590](functions/0047B590.md). Prison's `4 × v19` reload
+  is recorded as every seventeenth turn. The Temple's `+0xAF` (`0x0047B970`, seeded by `0x0047B8C0`) is the
   same. **Built** (ADR-0192): one countdown per creature, seeded when `SetState` runs an
   enter hook, so a walk inside one category keeps it.
 

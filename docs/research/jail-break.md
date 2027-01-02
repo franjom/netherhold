@@ -107,10 +107,10 @@ per creature it releases, and on the no-door path only when a rim tile is found.
    14, and the captive is its own side's creature again.
 2. No attached room: return 1.
 3. No door: a random rim tile, resuming 121.
-4. On the door tile: 1, then a walk resuming 87. This is unreachable, since the door is off the
-   floor.
+4. On the door tile: 1, then a walk resuming 87. See [004739E0](functions/004739E0.md)
+   for the current origin limit.
 5. On the tile south of the door: a walk to the door's centre resuming 121. Taken, `Activation` and
-   `DoorOpen` are turned on if off.
+   `DoorOpen` are turned on if off. The accepted-step dropped-job correction is scoped in [004739E0](functions/004739E0.md).
 6. Anywhere else on the floor: a random point of the tile south of the door, resuming 121.
 
 ## 7. Ours
@@ -130,7 +130,7 @@ per creature it releases, and on the no-door path only when a rim tile is found.
   - the door objects and their frames;
   - the shut when the room's tiles change (`0x004E2B7E`);
   - message `0x42`, the redraw, and the bar's states 46/47 (the view draws the bar at the pose of its placement, last frame for a locked Prison, and keeps it across toggles; HYPOTHESIS, Q974);
-  - the `0x68`/`0x6C` option choice: ours asks `0x6C` for its three walks (DK2 has a fourth, `0x80` on the door tile, unreachable) (it asked `0x80` until
+  - the `0x68`/`0x6C` option choice: ours asks `0x6C` for its three walks (DK2 has a fourth, `0x80` on the door tile; see the origin limit in [004739E0](functions/004739E0.md)) (it asked `0x80` until
     2026-12-03, which cannot cross a shipped Prison's cell edge; the fixture's Prison had no wall).
 
 
