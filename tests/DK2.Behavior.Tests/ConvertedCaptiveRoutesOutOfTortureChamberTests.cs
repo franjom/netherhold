@@ -118,7 +118,7 @@ public class ConvertedCaptiveRoutesOutOfTortureChamberTests
         List<PlayerDef> players = GameDatabaseLoader.LoadCampaignPlayers(install, "Level6a")!;
         var world = WorldState.FromMap(db, map, players.Select(p => p.PlayerId), fogOfWarEnabled: false);
         ThingProjection.Place(world, db, GameDatabaseLoader.LoadCampaignThings(install, "Level6a")!);
-        var sim = new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem()]);
         sim.Tick();
         return (sim, world);
     }

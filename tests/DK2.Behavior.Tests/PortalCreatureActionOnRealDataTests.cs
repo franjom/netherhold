@@ -69,7 +69,7 @@ public class PortalCreatureActionOnRealDataTests
             }
         }
 
-        var simulation = new GameSimulation(db, world, 99, [new AutoFurnitureSystem()]);
+        var simulation = new GameSimulation(db, world, 99, [new LevelPlacedCreatureSystem()]);
         simulation.Run(635);
         RoomInstance[] owned = [.. RoomIndex.Build(world, db).Where(r => r.OwnerPlayerId == 3)];
         Assert.True(PortalRules.CanComeFromPortal(warlock, db.Room(RoomTypeId.Portal)));

@@ -81,7 +81,7 @@ public class RatTests
             }
         }
 
-        var simulation = new GameSimulation(db, world, 42, [new RatSpawnSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(db, world, 42, [new RatSpawnSystem()]);
         for (int i = 0; i < 1000; i++)
         {
             simulation.Tick();

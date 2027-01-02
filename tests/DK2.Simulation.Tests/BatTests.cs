@@ -57,7 +57,7 @@ public class BatTests
     {
         WorldState world = World();
         Paint(world, RoomTypeId.Graveyard, 1, 1, width, height);
-        var simulation = new GameSimulation(Db, world, 42, [new RatSpawnSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(Db, world, 42, [new RatSpawnSystem()]);
         simulation.Run(1500);
 
         Assert.Equal(bats, Bats(world));
@@ -75,7 +75,7 @@ public class BatTests
         var world = WorldState.FromMap(Db, Dk2TerrainFixture.Map(20, 20), [0, PlayerIds.Good, PlayerIds.Neutral, Keeper, rival]);
         Paint(world, RoomTypeId.Graveyard, 1, 1, 3, 3);
         Paint(world, RoomTypeId.Graveyard, 8, 8, 3, 3, rival);
-        new GameSimulation(Db, world, 42, [new RatSpawnSystem()]).Run(1000);
+        Dk2TerrainFixture.HandFurnished(Db, world, 42, [new RatSpawnSystem()]).Run(1000);
         Assert.Equal([Keeper, rival], world.Objects.Select(o => o.OwnerPlayerId).Order());
     }
 
@@ -86,7 +86,7 @@ public class BatTests
     {
         WorldState world = World();
         Paint(world, RoomTypeId.Graveyard, 1, 1, 6, 6, owner);
-        var simulation = new GameSimulation(Db, world, 42, [new RatSpawnSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(Db, world, 42, [new RatSpawnSystem()]);
         simulation.Run(500);
         Assert.Equal(0, Bats(world));
         Assert.Equal(new SimRandom(42).SaveState(), simulation.Rng.SaveState());
@@ -116,7 +116,7 @@ public class BatTests
             }
 
             expected.NextInt(100);
-            var simulation = new GameSimulation(Db, world, seed, [new RatSpawnSystem()]);
+            GameSimulation simulation = Dk2TerrainFixture.HandFurnished(Db, world, seed, [new RatSpawnSystem()]);
             simulation.Tick();
 
             Assert.Equal(expected.SaveState(), simulation.Rng.SaveState());
@@ -135,7 +135,7 @@ public class BatTests
         ObjectState bat = world.SpawnObject(Db, BatRules.BatObjectId, Keeper, world.TileIndex(new TilePos(3, 3)));
         bat.PosZ = 0x1C00;
         Assert.Equal(240, Db[VariableTypeId.GravityConstant]);
-        var simulation = new GameSimulation(Db, world, 3, [new ObjectMovementSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(Db, world, 3, [new ObjectMovementSystem()]);
         for (int t = 0; t < 20; t++)
         {
             simulation.Tick();
@@ -181,7 +181,7 @@ public class BatTests
         Paint(world, RoomTypeId.Graveyard, 1, 1, 12, 12);
         ObjectState bat = world.SpawnObject(Db, BatRules.BatObjectId, Keeper, world.TileIndex(new TilePos(6, 6)));
         Assert.Equal((CreatureState.CentreOf(6), CreatureState.CentreOf(6)), (bat.PosX, bat.PosY));
-        var simulation = new GameSimulation(Db, world, 3, [new ObjectMovementSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(Db, world, 3, [new ObjectMovementSystem()]);
         var tiles = new HashSet<int>();
         int fastest = 0;
         for (int t = 0; t < 299; t++)

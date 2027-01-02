@@ -54,7 +54,7 @@ public sealed class DropRoomStateTests
 
     private static GameSimulation Simulation(GameDatabase db, WorldState world, ListEventSink sink, bool stored = false)
     {
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
             [new HandSystem { StoredCommandPickups = stored }, new CreatureStatusSystem(), new CreatureMovementSystem(),
                 new TortureSystem(), new CreatureJobSystem()]);
         sim.ObserveWith(sink);
@@ -350,7 +350,7 @@ public sealed class DropRoomStateTests
 
     private static (GameSimulation, ListEventSink) Production(GameDatabase db, WorldState world)
     {
-        var sim = new GameSimulation(db, world, seed: 42, SimulationSystems.Default());
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42, SimulationSystems.Default());
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
         return (sim, sink);

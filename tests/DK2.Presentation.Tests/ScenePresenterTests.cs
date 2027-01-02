@@ -314,21 +314,30 @@ public class ScenePresenterTests
             GameDatabaseLoader.LoadCampaignMap(install, "Level8")!, [0, 1, 2, 3, 4]);
         var target = new RecordingTarget();
         var presenter = new ScenePresenter(new WorldView(db), AssetProviderChain.Standard(), target);
+        var simulation = new GameSimulation(db, world, 7, []);   // the level start furnishes the rooms
         presenter.Present(world);
         target.Clear();
         int maximum = db[VariableTypeId.DungeonHeartObjectHealth];
         world.Player(4).HeartHealth = maximum / 2;
-        var simulation = new GameSimulation(db, world, 7, []);
         simulation.Tick();
         presenter.Present(world);
-        Assert.Equal(1, target.ObjectUpdates);
+        AssertOnlyTheHeartAndTheTurningWheels(target);
         Assert.Equal(0, target.Updates);
         target.Clear();
         world.Player(4).HeartHealth = maximum;
         simulation.Tick();
         presenter.Present(world);
-        Assert.Equal(1, target.ObjectUpdates);
+        AssertOnlyTheHeartAndTheTurningWheels(target);
         Assert.Equal(0, target.Updates);
+    }
+
+    /// <summary>The Torture Chamber's four wheels turn every turn; nothing else but the Heart changed.</summary>
+    private static void AssertOnlyTheHeartAndTheTurningWheels(RecordingTarget target)
+    {
+        string[] updates = [.. target.Calls.Where(c => c.StartsWith("update-object ", StringComparison.Ordinal))];
+        Assert.Equal(4, updates.Count(c => c.EndsWith("object.torture_wheel.mesh", StringComparison.Ordinal)));
+        Assert.EndsWith("object.dungeon_heart.mesh",
+            Assert.Single(updates, c => !c.EndsWith("object.torture_wheel.mesh", StringComparison.Ordinal)));
     }
 
     [InstallFact]

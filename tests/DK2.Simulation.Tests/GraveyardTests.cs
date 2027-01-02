@@ -215,7 +215,7 @@ public class GraveyardTests
 
     private static void Furnish(GameDatabase db, WorldState world)
     {
-        new GameSimulation(db, world, 7, [new AutoFurnitureSystem()]).Tick(InputFrame.Empty);
+        new GameSimulation(db, world, 7, [new LevelPlacedCreatureSystem()]).Tick(InputFrame.Empty);
     }
 
     private static int[] Objects(WorldState world, RoomInstance room, int first, int last)
@@ -262,20 +262,24 @@ public class GraveyardTests
     }
 
     [Fact]
-    public void AGraveyardBuiltInPlayOverANeutralCorpseTakesItIn_Likely()
+    public void AGraveyardBuiltOverTheDeadTakesInTheBodyItsLastTileBringsAndOnlyOwnsTheOneBeforeItHadAPlace()
     {
-        // Its tile-change slot offers a dead body whose owner word is not the room's to
-        // Room_AddCorpse (0x004DD750), which makes it the room owner's. A dead body starts neutral.
+        // Every tile laid runs the tile-change slot: a dead body whose owner word is not the room's becomes the room
+        // owner's (0x004DD7D7), then is offered to Room_AddCorpse, which wants a place. The body under the middle joins
+        // before the room has a floor slot, and is never offered again (0x004DD7CC).
         (GameDatabase db, WorldState world) = Setup(Corpse(200));
-        CreatureState corpse = world.SpawnCreature(db, CorpseId, Keeper, new TilePos(3, 3));
+        CreatureState early = world.SpawnCreature(db, CorpseId, Keeper, new TilePos(3, 3));
+        CreatureDeathRules.BecomeCorpse(world, db, early);
+        CreatureState corpse = world.SpawnCreature(db, CorpseId, Keeper, new TilePos(4, 4));
         CreatureDeathRules.BecomeCorpse(world, db, corpse);
-        var sim = new GameSimulation(db, world, 7, [new AutoFurnitureSystem()]);
+        var sim = new GameSimulation(db, world, 7, [new LevelPlacedCreatureSystem()]);
         sim.Tick(InputFrame.Empty);
         Grow(db, world, 2, 2, 3);
         sim.Tick(InputFrame.Empty);
 
-        Assert.Equal((3 * world.Width) + 3, corpse.GraveyardSlot);
+        Assert.Equal((4 * world.Width) + 4, corpse.GraveyardSlot);
         Assert.Equal((PlayerId)Keeper, corpse.BodyOwnerPlayerId);
+        Assert.Equal((-1, (PlayerId)Keeper), (early.GraveyardSlot, early.BodyOwnerPlayerId));
     }
 
     [Fact]
@@ -284,7 +288,7 @@ public class GraveyardTests
         // Held, the body became the keeper's; the sale frees it, and the piece's slot skips a body
         // its owner already owns, as the corpse selections skip any body not neutral.
         (GameDatabase db, WorldState world) = Setup(Corpse(200));
-        var sim = new GameSimulation(db, world, 7, [new AutoFurnitureSystem()]);
+        var sim = new GameSimulation(db, world, 7, [new LevelPlacedCreatureSystem()]);
         sim.Tick(InputFrame.Empty);
         Grow(db, world, 2, 2, 5);
         sim.Tick(InputFrame.Empty);
@@ -312,7 +316,7 @@ public class GraveyardTests
         // Room_Rebuild runs on a change (0x004ED1A0 and its siblings), not every turn.
         (GameDatabase db, WorldState world) = Setup(Corpse(200));
         var draws = new Counting();
-        var sim = new GameSimulation(db, world, new SimRandom(draws), [new AutoFurnitureSystem()]);
+        var sim = new GameSimulation(db, world, new SimRandom(draws), [new LevelPlacedCreatureSystem()]);
         sim.Tick(InputFrame.Empty);
         Grow(db, world, 2, 2, 5);
         sim.Tick(InputFrame.Empty);

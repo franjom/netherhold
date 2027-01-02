@@ -23,7 +23,9 @@ public static class AutoFurnitureRules
     /// (<see cref="GraveyardRules.PlaceCrypts"/>), and <c>Room_IsFloorSlot</c> refuses its cell.</summary>
     public const byte CryptObjectId = 75;
 
-    /// <summary>Builds the ordered furniture specification for one room.</summary>
+    /// <summary>A room's furniture in the order DK2 makes it: its type's own pieces, the floor slots and the wall
+    /// slots, each down the slab chain (<c>0x004EE079</c>, <c>0x004EE7E1</c>), a Torture device's wheel straight after it
+    /// (<c>0x004EEEC0</c>).</summary>
     public static void DesiredFurniture(
         WorldState world, GameDatabase database, RoomInstance room,
         List<(int TileIndex, byte ObjectTypeId)> into)
@@ -69,6 +71,7 @@ public static class AutoFurnitureRules
         List<int> slots = s_slots ??= [];
         slots.Clear();
         FloorSlots(world, room, slots);
+        slots.Sort((a, b) => a == b ? 0 : SlabChain.Before(world, a, b) ? -1 : 1);
 
         // The Graveyard's crypts are its own pass's (0x004DD5C0), placed before this one on a rebuild;
         // here they are kept where they stand, and their cells are no floor slots for the stones.
@@ -100,21 +103,19 @@ public static class AutoFurnitureRules
                 int x = tile % world.Width;
                 int y = tile / world.Width;
                 int choice = CoordinateChoice(x, y, choiceCount);
-                into.Add((tile, room.Definition.ObjectIds[choice]));
+                Add(room, tile, room.Definition.ObjectIds[choice], into);
             }
         }
 
         AddWallFurniture(world, database, room, roomTiles, into);
-        if (room.Definition.TypeId == RoomTypeId.TortureChamber)
+    }
+
+    private static void Add(RoomInstance room, int tile, byte type, List<(int TileIndex, byte ObjectTypeId)> into)
+    {
+        into.Add((tile, type));
+        if (room.Definition.TypeId == RoomTypeId.TortureChamber && type is 62 or 63)
         {
-            int count = into.Count;
-            for (int i = 0; i < count; i++)
-            {
-                if (into[i].ObjectTypeId is 62 or 63)
-                {
-                    into.Add((into[i].TileIndex, TortureRules.WheelObjectId));
-                }
-            }
+            into.Add((tile, TortureRules.WheelObjectId));
         }
     }
 
@@ -222,7 +223,7 @@ public static class AutoFurnitureRules
         foreach (int tile in slots)
         {
             int choice = CoordinateChoice(tile % world.Width, tile / world.Width, choiceCount);
-            into.Add((tile, room.Definition.ObjectIds[choice + 3]));
+            Add(room, tile, room.Definition.ObjectIds[choice + 3], into);
         }
     }
 
@@ -385,7 +386,7 @@ public static class AutoFurnitureRules
     private static int TempleHandTile(
         WorldState world, RoomInstance room)
     {
-        foreach (int tile in room.Tiles)
+        foreach (int tile in SlabChain.Order(world, room))   // the first in the chain (0x004F13D3)
         {
             if (!IsSurroundedByRoom(world, room, world.TilePosition(tile)))
             {
@@ -527,8 +528,8 @@ public static class AutoFurnitureRules
     /// (north-west, north, north-east) it does not. For a Casino that predicate is the
     /// floor-furniture slot: an interior slab of the room's checkerboard parity. So a Casino
     /// needs an interior, 3×3 at least, and the lever is the first slot of its top interior
-    /// row (owner, 2026-09-24). Ours walks the slots in index order; DK2's chain order is not
-    /// read (<c>state-category-hooks.md</c> §3.1).</summary>
+    /// row (owner, 2026-09-24). <paramref name="slots"/> come in chain order
+    /// (<c>0x004D6EDC</c>, <c>0x004D6FA5</c>).</summary>
     public static int CasinoLeverTile(WorldState world, List<int> slots)
     {
         var slotSet = new HashSet<int>(slots);

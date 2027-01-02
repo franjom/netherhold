@@ -59,7 +59,7 @@ public class CasinoTests
     {
         var sim = new GameSimulation(db, world, seed: 42,
         [
-            new AutoFurnitureSystem(),
+            new LevelPlacedCreatureSystem(),
             new CasinoLeverSystem(),
             new CasinoSystem(),
             new CreatureMovementSystem(),
@@ -169,7 +169,7 @@ public class CasinoTests
         ObjectState second = world.SpawnObject(db, AutoFurnitureRules.CasinoLeverObjectId,
             Keeper, Index(world, new TilePos(3, 2)));
         second.AutoPlaced = true;
-        var sim = new GameSimulation(db, world, seed: 42, [new CasinoLeverSystem()]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42, [new CasinoLeverSystem()]);
 
         Pull(sim, Keeper);
 
@@ -241,7 +241,7 @@ public class CasinoTests
         var target = new TilePos(3, 2);
         ObjectState other = world.SpawnObject(db, 3, Keeper, world.TileIndex(target));
         other.AutoPlaced = true;
-        var sim = new GameSimulation(db, world, seed: 42, [new CasinoLeverSystem()]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42, [new CasinoLeverSystem()]);
 
         sim.Tick(InputFrame.Of(new PullCasinoLeverCommand(Keeper, target)));
 
@@ -249,7 +249,7 @@ public class CasinoTests
     }
 
     [Fact]
-    public void AMergeUpdatesARetainedLeversDisplayFromTheJoinedRoom()
+    public void AMergeMakesANewLeverShowingTheJoinedRoomsSetting()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -262,7 +262,7 @@ public class CasinoTests
         }
         GameSimulation sim = Simulation(db, world);
         sim.Run(1);
-        ObjectState retained = world.Objects.Single(o => o.ObjectTypeId == AutoFurnitureRules.CasinoLeverObjectId
+        ObjectState old = world.Objects.Single(o => o.ObjectTypeId == AutoFurnitureRules.CasinoLeverObjectId
             && o.TileIndex == world.TileIndex(LeverAt));
         Pull(sim, Keeper);
         ref TileState joining = ref world.Tile(4, 2);
@@ -273,19 +273,19 @@ public class CasinoTests
 
         sim.Tick();
 
-        Assert.Same(retained, Lever(world));
+        Assert.NotEqual(old.Id, Lever(world).Id);
         Assert.Equal(CasinoRules.Generous, world.Tile(1, 1).CasinoSetting);
-        Assert.Equal(CasinoRules.Generous, retained.Setting);
+        Assert.Equal(CasinoRules.Generous, Lever(world).Setting);
     }
 
     [Fact]
-    public void RemovingARimTileResetsARetainedLeversDisplay()
+    public void RemovingARimTileMakesANewLeverWithItsDisplayReset()
     {
         GameDatabase db = Db;
         WorldState world = World(db, 5, 5);
         GameSimulation sim = Simulation(db, world);
         sim.Run(1);
-        ObjectState retained = Lever(world);
+        ObjectState old = Lever(world);
         Pull(sim, Keeper);
         ref TileState leaving = ref world.Tile(5, 5);
         byte before = leaving.TerrainId;
@@ -294,8 +294,8 @@ public class CasinoTests
 
         sim.Tick();
 
-        Assert.Same(retained, Lever(world));
-        Assert.Equal(CasinoRules.Generous, retained.Setting);
+        Assert.NotEqual(old.Id, Lever(world).Id);
+        Assert.Equal(CasinoRules.Generous, Lever(world).Setting);
         Assert.Equal(CasinoRules.Generous, world.Tile(1, 1).CasinoSetting);
     }
 
@@ -307,9 +307,11 @@ public class CasinoTests
         GameSimulation sim = Simulation(db, world);
         sim.Run(1);
         Pull(sim, Keeper);
-        world.RemoveObject(Lever(world).Id);
-
-        sim.Tick();
+        ref TileState joining = ref world.Tile(4, 1);   // a tile laid beside it makes the lever again
+        byte before = joining.TerrainId;
+        PlayerId owner = joining.OwnerPlayerId;
+        RoomRules.Place(db, ref joining, db.Room(RoomTypeId.Casino), Keeper);
+        SlabChain.Changed(world, db, world.TileIndex(new TilePos(4, 1)), before, owner);
 
         Assert.Equal(CasinoRules.Stingy, Lever(world).Setting);
         Assert.Equal((byte)0, Lever(world).ProcessState);

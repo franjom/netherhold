@@ -50,7 +50,7 @@ public sealed class CreatureJobTests
     private static GameSimulation Simulation(
         GameDatabase db, WorldState world, ListEventSink? sink = null)
     {
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
         [
             new CreatureMovementSystem(),
             new CreatureJobSystem(),
@@ -669,7 +669,7 @@ public sealed class CreatureJobTests
         Fund(world, 10_000);
 
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
         [
             new CreatureMovementSystem(),
             new CreatureJobSystem(),
@@ -679,7 +679,7 @@ public sealed class CreatureJobTests
 
         Assert.Equal(CreatureActivity.AtWork, goblin.Activity);
         int state = goblin.Dk2StateId, resume = goblin.UtilityNewState;
-        new GameSimulation(db, world, seed: 42, [new CreatureEatSystem()]).Tick();
+        Dk2TerrainFixture.HandFurnished(db, world, seed: 42, [new CreatureEatSystem()]).Tick();
         Assert.Equal(state, goblin.Dk2StateId);
         Assert.Equal(resume, goblin.UtilityNewState);
     }

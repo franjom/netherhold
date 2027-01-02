@@ -150,10 +150,6 @@ public sealed class RoomBuildSystem : ISimulationSystem
                         return;
                     }
                     bool built = PlacePaidTile(context, playerId, pos, room, announce: context.Tick != wave.QueuedTick);
-                    if (built)
-                    {
-                        new AutoFurnitureSystem().Execute(context);
-                    }
                     EmitConstructionEffect(context, playerId, pos);
                     wave = wave with { AccumulatedCost = unchecked((ushort)(wave.AccumulatedCost + cost)) };
                     slot = wave;

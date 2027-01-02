@@ -54,7 +54,7 @@ public sealed class IdleFallbackTests
 
     private static (GameSimulation, ListEventSink) Simulation(GameDatabase db, WorldState world)
     {
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
             [new CombatPitSystem(), new CreatureMovementSystem(), new CreatureJobSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);

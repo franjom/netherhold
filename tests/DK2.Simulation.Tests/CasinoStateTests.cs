@@ -57,7 +57,7 @@ public class CasinoStateTests
     {
         return new GameSimulation(db, world, seed: 42,
         [
-            new AutoFurnitureSystem(), new CasinoSystem(), new CreatureMovementSystem(), new CasinoJackpotSystem(),
+            new LevelPlacedCreatureSystem(), new CasinoSystem(), new CreatureMovementSystem(), new CasinoJackpotSystem(),
             new CreatureJobSystem(), .. extra,
         ]);
     }
@@ -145,7 +145,7 @@ public class CasinoStateTests
             world.Tile(i, 6).TerrainId = Dk2TerrainFixture.ReinforcedWall;
         }
 
-        new GameSimulation(db, world, seed: 42, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, seed: 42, [new LevelPlacedCreatureSystem()]).Tick();
         RoomInstance room = Casino(db, world);
         foreach (ObjectState table in world.Objects.Where(o => o.ObjectTypeId is 87 or 59 or 67 or 68).ToList())
         {
@@ -155,7 +155,7 @@ public class CasinoStateTests
         world.SpawnObject(db, CasinoStep.AlcoveObjectId, Keeper,
             room.TileIndices.First(t => AutoFurnitureRules.WallSide(world, db, room, t) == 2)).AutoPlaced = true;
         CreatureState goblin = Gambler(db, world, new TilePos(3, 3));
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
             [new CasinoSystem(), new CreatureMovementSystem(), new CasinoJackpotSystem(), new CreatureJobSystem()]);
 
         HashSet<int> seen = TestWorld.WatchCreatureStates(sim, goblin, 10 * SimulationTiming.TicksPerSecond);
@@ -287,7 +287,7 @@ public class CasinoStateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db, 5);
-        new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, seed: 1, [new LevelPlacedCreatureSystem()]).Tick();
         CreatureState winner = Gambler(db, world, new TilePos(1, 1));
         winner.CasinoBigWinnerSlappedCount = 7;
         CreatureState other = Gambler(db, world, new TilePos(3, 3));
@@ -396,7 +396,7 @@ public class CasinoStateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db, 3);
-        new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, seed: 1, [new LevelPlacedCreatureSystem()]).Tick();
         CreatureState broke = Gambler(db, world, new TilePos(1, 1), purse: 0);
         CreatureDef definition = db.CreatureById(GoblinId);
         Assert.NotNull(JobRules.Refused(world, db, definition, broke, JobType.Drink));
@@ -670,7 +670,7 @@ public class CasinoStateTests
         goblin.ActionUntilTick = long.MaxValue;
         (goblin.WaitPosX, goblin.WaitPosY) = (goblin.PosX, goblin.PosY);
         var sink = new ListEventSink();
-        var sim = new GameSimulation(db, world, seed: 42, [new CreatureJobSystem()]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42, [new CreatureJobSystem()]);
         sim.ObserveWith(sink);
 
         for (int i = 0; i < 100; i++)
@@ -701,7 +701,7 @@ public class CasinoStateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db, 5);
-        new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, seed: 1, [new LevelPlacedCreatureSystem()]).Tick();
         ObjectState table = world.Objects.First(o => o.ObjectTypeId == CasinoStep.RouletteTableObjectId);
         ObjectState[] wheels = [.. world.Objects.Where(o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId)];
         ObjectState[] own = [.. wheels.Where(w => w.TileIndex == table.TileIndex)];
@@ -716,7 +716,7 @@ public class CasinoStateTests
         goblin.CasinoObjectId = table.Id;
         goblin.ActionUntilTick = long.MaxValue;
         var sink = new ListEventSink();
-        var sim = new GameSimulation(db, world, seed: 42, [new ObjectMovementSystem(), new CreatureJobSystem()]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42, [new ObjectMovementSystem(), new CreatureJobSystem()]);
         sim.ObserveWith(sink);
         var spun = new HashSet<int>();
         for (int turn = 0; turn < 400; turn++)
@@ -756,7 +756,7 @@ public class CasinoStateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db, 5);
-        var sim = new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]);
+        var sim = new GameSimulation(db, world, seed: 1, [new LevelPlacedCreatureSystem()]);
         sim.Tick();
         int[] first = [.. world.Objects.Where(o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId).Select(o => o.Id)];
         Assert.Equal(2 * world.Objects.Count(o => o.ObjectTypeId == CasinoStep.RouletteTableObjectId), first.Length);
@@ -771,10 +771,11 @@ public class CasinoStateTests
 
         foreach (int tile in Casino(db, world).TileIndices.ToArray())
         {
+            byte before = world.TileAtIndex(tile).TerrainId;
             world.TileAtIndex(tile).TerrainId = Dk2TerrainFixture.ClaimedPath;
+            SlabChain.Changed(world, db, tile, before, PlayerIds.Neutral);
         }
 
-        sim.Run(2);
         Assert.DoesNotContain(world.Objects, o => o.ObjectTypeId == CasinoStep.RouletteWheelObjectId);
     }
 

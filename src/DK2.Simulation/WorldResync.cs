@@ -977,6 +977,7 @@ public static class WorldResync
     private static int ApplyTiles(WorldState world, GameDatabase database, ResyncState state)
     {
         int changed = 0;
+        bool rooms = false;
         for (int y = 0; y < world.Height; y++)
         {
             for (int x = 0; x < world.Width; x++)
@@ -989,6 +990,7 @@ public static class WorldResync
             if (tile.TerrainId != terrain || (owner != 0 && tile.OwnerPlayerId != owner))
                 {
                     changed++;
+                    rooms |= database.RoomByTerrain(tile.TerrainId) is not null || database.RoomByTerrain(terrain) is not null;
                 }
 
                 tile.TerrainId = terrain;
@@ -1018,7 +1020,27 @@ public static class WorldResync
         }
 
         world.RoomTags.Refill(used);
+        if (rooms)
+        {
+            Refurnish(world, database);
+        }
+
         return changed;
+    }
+
+    /// <summary>The rooms of a dump stand furnished. Made with a stream of their own: the game drew for them already,
+    /// and a dump does not say where a crypt stands.</summary>
+    private static void Refurnish(WorldState world, GameDatabase database)
+    {
+        RoomFurniture.Delete(world, [.. Enumerable.Range(0, world.TileCount)]);
+        var rng = new SimRandom(1);
+        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        {
+            if ((room.Definition.Flags & RoomFlags.Buildable) == RoomFlags.Buildable)
+            {
+                RoomFurniture.Rebuild(world, database, room, rng);
+            }
+        }
     }
 
     /// <summary>Ours off the floor, DK2's on: a pile is where a fetch and a mining slot look.</summary>

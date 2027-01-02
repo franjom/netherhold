@@ -49,7 +49,7 @@ public class PaydayTests
     private static GameSimulation Simulation(
         GameDatabase db, WorldState world, ListEventSink? sink = null)
     {
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
             [new CreatureMovementSystem(), new PaydaySystem()]);
         if (sink is not null)
         {
@@ -970,7 +970,7 @@ public class PaydayTests
     private static GameSimulation WithAnger(
         GameDatabase db, WorldState world, ListEventSink? sink = null)
     {
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
             [new CreatureMovementSystem(), new CreatureAngerSystem(), new PaydaySystem(), new CreatureNeedsSystem(jobs: new CreatureJobSystem())]);
         if (sink is not null)
         {

@@ -179,7 +179,7 @@ public sealed class LibraryStorageTests
         RoomRules.Place(db, ref world.Tile(10, 6), db.Room(RoomTypeId.Treasury), Keeper);
         RoomRules.Place(db, ref world.Tile(11, 6), db.Room(RoomTypeId.DungeonHeart), Keeper);
         GoldStore.Deposit(world, db, Keeper, 10000);
-        var sim = new GameSimulation(db, world, 17,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, 17,
             [new RoomBuildSystem(), new RoomSellSystem(), new Probe(c => Assert.False(ResearchTreeRules.Shelve(c, Keeper, box)))]);
         sim.Run(17);
         PlayerCommand command = selling
@@ -270,7 +270,7 @@ public sealed class LibraryStorageTests
 
     private static GameSimulation Simulation(GameDatabase database, WorldState world, Action<SimulationContext> action)
     {
-        return new GameSimulation(database, world, new SimRandom(new Dk2Lcg(17)), [new Probe(action)]);
+        return Dk2TerrainFixture.HandFurnished(database, world, new SimRandom(new Dk2Lcg(17)), [new Probe(action)]);
     }
 
     private sealed class Probe : ISimulationSystem

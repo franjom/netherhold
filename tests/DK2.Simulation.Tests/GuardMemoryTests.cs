@@ -36,7 +36,7 @@ public sealed class GuardMemoryTests
         LairRules.PlaceBed(world, db, guard, world.TileIndex(new TilePos(1, 1)));
         guard.DroppedToDoJob = JobType.Guard;
         var events = new ListEventSink();
-        var sim = new GameSimulation(db, world, 42, [new HandSystem(), new CreatureJobSystem()]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, 42, [new HandSystem(), new CreatureJobSystem()]);
         sim.ObserveWith(events);
         sim.Run(2);
         Assert.Equal(JobType.Guard, guard.CurrentJob);

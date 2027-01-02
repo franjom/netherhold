@@ -101,7 +101,7 @@ public static class ReinforcementRules
             // (0x004533C0) rebuilds a Hatchery beside the wall (ADR-0672).
             if (tile.TerrainId != before)
             {
-                HatcheryRules.AfterNeighbourWork(world, context.Database, wall.Y * world.Width + wall.X, context.Rng);
+                RoomFurniture.AfterNeighbourWork(world, context.Database, wall.Y * world.Width + wall.X, context.Rng);
             }
 
             if (changed)

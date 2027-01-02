@@ -114,7 +114,8 @@ public sealed class GameSimulation
         _context = new SimulationContext(database, world, rng, NullEventSink.Instance);
         if (levelStart)
         {
-            HatcheryRules.InitializeLevelStart(world, database, rng);
+            HatcheryRules.InitializeLevelStart(world, database);
+            RoomFurniture.InitializeLevelStart(world, database, rng);
         }
 
         if (levelStart)

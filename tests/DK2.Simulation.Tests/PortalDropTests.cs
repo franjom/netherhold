@@ -92,7 +92,7 @@ public sealed class PortalDropTests
         creature.PosY = CreatureState.CentreOf(6);
         creature.Flags |= LevelPlacedCreatureRules.PlacedAsDropped;
         creature.Dk2StateId = DropLandingRules.LandingState;
-        var placed = new GameSimulation(sim.Database, sim.World, 1, [new AutoFurnitureSystem(), new CreatureStatusSystem(), new CreatureJobSystem()]);
+        var placed = new GameSimulation(sim.Database, sim.World, 1, [new LevelPlacedCreatureSystem(), new CreatureStatusSystem(), new CreatureJobSystem()]);
         placed.Tick();
         Assert.Equal(197, creature.Dk2StateId);
         placed.Tick();
@@ -112,7 +112,7 @@ public sealed class PortalDropTests
         creature.PosY = CreatureState.CentreOf(6);
         creature.Flags |= LevelPlacedCreatureRules.PlacedAsDropped;
         creature.Dk2StateId = DropLandingRules.LandingState;
-        var placed = new GameSimulation(sim.Database, sim.World, 1, [new AutoFurnitureSystem(), new CreatureStatusSystem(), new CreatureJobSystem()]);
+        var placed = new GameSimulation(sim.Database, sim.World, 1, [new LevelPlacedCreatureSystem(), new CreatureStatusSystem(), new CreatureJobSystem()]);
         placed.Tick();
         Assert.Equal(firstState, creature.Dk2StateId);
         Assert.Contains(creature, sim.World.Creatures);

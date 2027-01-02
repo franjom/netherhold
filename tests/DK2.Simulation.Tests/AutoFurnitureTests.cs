@@ -44,7 +44,7 @@ public class AutoFurnitureTests
         WorldState world = World(database);
         PaintRectangle(database, world, RoomTypeId.Library, 4, 4, 4, 4);
 
-        new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]).Tick();
 
         Assert.Equal(
             [Index(world, 5, 5), Index(world, 6, 5), Index(world, 5, 6), Index(world, 6, 6)],
@@ -112,25 +112,28 @@ public class AutoFurnitureTests
     }
 
     [Fact]
-    public void FurnitureIsReconciledAfterTheRoomShapeChanges()
+    public void ASaleThatLeavesNoSlotTakesTheRoomsOwnPieceAndLeavesAnother()
     {
         GameDatabase database = Database();
         WorldState world = World(database);
         PaintRectangle(database, world, RoomTypeId.Library, 4, 4, 3, 3);
-        var simulation = new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]);
+        var simulation = new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]);
         simulation.Tick();
 
         ObjectState placedByKeeper = world.SpawnObject(
             database, Dk2TerrainFixture.BookCaseObjectId, Keeper, Index(world, 5, 5));
-        RoomRules.Unmake(database, ref world.Tile(4, 4));
-        simulation.Tick();
+        ref TileState sold = ref world.Tile(4, 4);
+        byte terrain = sold.TerrainId;
+        PlayerId owner = sold.OwnerPlayerId;
+        RoomRules.Unmake(database, ref sold);
+        SlabChain.Changed(world, database, Index(world, 4, 4), terrain, owner);
 
         Assert.Same(placedByKeeper, Assert.Single(world.Objects));
         Assert.False(placedByKeeper.AutoPlaced);
     }
 
     [Fact]
-    public void ExistingNonAutoFurnitureSatisfiesTheSlotWithoutAStackedDuplicate()
+    public void ARoomPlacesItsPieceWhateverElseStandsOnTheSlot()
     {
         GameDatabase database = Database();
         WorldState world = World(database);
@@ -141,25 +144,29 @@ public class AutoFurnitureTests
         (int tile, byte type) = Assert.Single(desired);
         ObjectState existing = world.SpawnObject(database, type, Keeper, tile);
 
-        new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]).Tick();
 
-        Assert.Same(existing, Assert.Single(world.Objects));
+        Assert.Contains(existing, world.Objects);   // 0x004EE11A asks only whether the tile is a slot
         Assert.False(existing.AutoPlaced);
+        Assert.Single(world.Objects, o => o.AutoPlaced && o.ObjectTypeId == type && o.TileIndex == tile);
     }
 
     [Fact]
-    public void HeldObjectsAreSkippedThoughFurnitureCanNeverBeHeld()
+    public void ARebuildLeavesAHeldObjectThoughFurnitureCanNeverBeHeld()
     {
         GameDatabase database = Database();
         WorldState world = World(database);
         PaintRectangle(database, world, RoomTypeId.Library, 4, 4, 3, 3);
-        var simulation = new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]);
+        var simulation = new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]);
         simulation.Tick();
         ObjectState held = Assert.Single(world.Objects);
         held.InHand = true;
         world.Player(Keeper).Hand.Add(HandItem.Of(held));
+        ref TileState sold = ref world.Tile(4, 4);
+        (byte terrain, PlayerId owner) = (sold.TerrainId, sold.OwnerPlayerId);
+        RoomRules.Unmake(database, ref sold);
 
-        simulation.Tick();
+        SlabChain.Changed(world, database, Index(world, 4, 4), terrain, owner);
 
         Assert.Same(held, world.ObjectById(held.Id));
         Assert.Equal(held.Id, Assert.Single(world.Player(Keeper).Hand).Id);
@@ -181,7 +188,7 @@ public class AutoFurnitureTests
         PaintRectangle(database, world, RoomTypeId.Library, 4, 4, 3, 3);
 
         Exception? exception = Record.Exception(() =>
-            new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]).Tick());
+            new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]).Tick());
 
         Assert.Null(exception);
         Assert.Empty(world.Objects);
@@ -193,7 +200,7 @@ public class AutoFurnitureTests
         GameDatabase database = Database();
         WorldState world = World(database);
         PaintRectangle(database, world, RoomTypeId.Library, 4, 4, 4, 4);
-        new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]).Tick();
         RoomInstance room = Assert.Single(RoomIndex.Build(world, database));
 
         Assert.True(AutoFurnitureRules.TryTotalCapacity(world, room, out int capacity));
@@ -226,11 +233,11 @@ public class AutoFurnitureTests
         GameDatabase database = Database();
         WorldState world = World(database);
         PaintRectangle(database, world, RoomTypeId.Library, 4, 4, 3, 3);
-        var simulation = new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]);
+        var simulation = new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]);
         simulation.Tick();
 
         GameSimulation restored = WorldSnapshot.FromBytes(
-            WorldSnapshot.ToBytes(simulation), database, [new AutoFurnitureSystem()]);
+            WorldSnapshot.ToBytes(simulation), database, [new LevelPlacedCreatureSystem()]);
 
         Assert.True(Assert.Single(restored.World.Objects).AutoPlaced);
         Assert.Equal(simulation.StateHash(), restored.StateHash());
@@ -247,7 +254,7 @@ public class AutoFurnitureTests
             world.Tile(x, 3).TerrainId = Dk2TerrainFixture.ReinforcedWall;
         }
 
-        new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]).Tick();
 
         ObjectState[] wallObjects = [.. world.Objects.Where(o => o.ObjectTypeId == 68)];
         Assert.Equal([Index(world, 5, 4), Index(world, 7, 4)],
@@ -269,7 +276,7 @@ public class AutoFurnitureTests
             world.Tile(x, 3).TerrainId = Dk2TerrainFixture.ReinforcedWall;
         }
 
-        new GameSimulation(database, world, 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(database, world, 1, [new LevelPlacedCreatureSystem()]).Tick();
 
         Assert.DoesNotContain(world.Objects, o => o.ObjectTypeId == 68);
     }

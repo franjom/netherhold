@@ -91,7 +91,7 @@ public partial class TorturerTests
     private static GameSimulation Simulation(
         GameDatabase db, WorldState world, ListEventSink? sink = null, TriggerTree? triggers = null)
     {
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
         [
             new HandSystem(),
             new CreatureMovementSystem(),

@@ -23,7 +23,7 @@ public class SimulationSystemsOrderTests
             "ThingSaleSystem",
             "RoomBuildSystem",
             "BlueprintSystem",
-            "AutoFurnitureSystem",
+            "LevelPlacedCreatureSystem",
             "TempleSacrificeSystem",
             "GraveyardSystem",
             "CasinoLeverSystem",

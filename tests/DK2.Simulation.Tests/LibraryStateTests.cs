@@ -60,7 +60,7 @@ public class LibraryStateTests
 
     private static GameSimulation Simulation(GameDatabase db, WorldState world, params ISimulationSystem[] extra)
     {
-        return new GameSimulation(db, world, seed: 42, [new AutoFurnitureSystem(), new CreatureMovementSystem(), new CreatureJobSystem(), .. extra]);
+        return new GameSimulation(db, world, seed: 42, [new LevelPlacedCreatureSystem(), new CreatureMovementSystem(), new CreatureJobSystem(), .. extra]);
     }
 
     private static CreatureState Researcher(GameDatabase db, WorldState world, TilePos at, int state = ResearchStep.ChoosingState)
@@ -102,14 +102,14 @@ public class LibraryStateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db, 3);
-        new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        Dk2TerrainFixture.HandFurnished(db, world, seed: 1, [new LevelPlacedCreatureSystem()]).Tick();
         foreach (ObjectState o in world.Objects.Where(o => o.ObjectTypeId is ResearchStep.BookObjectId or ResearchStep.BookCaseObjectId).ToList())
         {
             world.RemoveObject(o.Id);
         }
 
         CreatureState it = Researcher(db, world, new TilePos(2, 2));
-        var sim = new GameSimulation(db, world, seed: 42, [new CreatureMovementSystem(), new CreatureJobSystem()]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42, [new CreatureMovementSystem(), new CreatureJobSystem()]);
 
         HashSet<int> seen = TestWorld.WatchCreatureStates(sim, it, 40 * SimulationTiming.TicksPerSecond);
 
@@ -140,7 +140,7 @@ public class LibraryStateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db, 5);
-        new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, seed: 1, [new LevelPlacedCreatureSystem()]).Tick();
         CreatureState it = Researcher(db, world, new TilePos(3, 3));
         ObjectState? first = null, second = null;
         var sim = new GameSimulation(db, world, seed: 1, [new Probe(context =>
@@ -164,7 +164,7 @@ public class LibraryStateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db, 5);
-        new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, seed: 1, [new LevelPlacedCreatureSystem()]).Tick();
         CreatureState it = Researcher(db, world, new TilePos(3, 3));
         ObjectState? first = null, held = null, again = null;
         var sim = new GameSimulation(db, world, seed: 1, [new Probe(context =>
@@ -316,7 +316,7 @@ public class LibraryStateTests
     {
         GameDatabase db = Db();
         WorldState world = World(db, 5);
-        new GameSimulation(db, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, seed: 1, [new LevelPlacedCreatureSystem()]).Tick();
         CreatureState it = Researcher(db, world, new TilePos(1, 3), ResearchStep.ReadingShortState);
         it.ActionUntilTick = long.MaxValue;
         (it.WaitPosX, it.WaitPosY) = (it.PosX, it.PosY);

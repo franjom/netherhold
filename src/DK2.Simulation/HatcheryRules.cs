@@ -34,7 +34,7 @@ public static class HatcheryRules
         };
     }
 
-    internal static void InitializeLevelStart(WorldState world, GameDatabase database, SimRandom? rng = null)
+    internal static void InitializeLevelStart(WorldState world, GameDatabase database)
     {
         foreach (RoomInstance room in RoomIndex.Build(world, database))
         {
@@ -46,19 +46,6 @@ public static class HatcheryRules
             ref TileState clock = ref world.TileAtIndex(room.TileIndices[0]);
             clock.HatcheryLastGeneratedTick = world.CurrentTick.Value;
             clock.HatcheryStartupIntervalTicks = SimulationTiming.TicksFromSeconds(StartupIntervalSeconds(room.TileCount));
-        }
-
-        // Level_InitTriggersAndStart then rebuilds, per active player and down its room list, each room
-        // whose definition is Buildable (+0x43D bit 0x80, 0x0050BC7A): a Hatchery places its coops (ADR-0672).
-        foreach (PlayerId player in world.ActivePlayerOrder)
-        {
-            foreach (RoomInstance room in RoomLists.Of(world, database, player))
-            {
-                if (room.Definition.TypeId == RoomTypeId.Hatchery && ((room.Definition.Flags & RoomFlags.Buildable) == RoomFlags.Buildable))
-                {
-                    RebuildCoops(world, database, room, rng);
-                }
-            }
         }
     }
 
@@ -216,7 +203,7 @@ public static class HatcheryRules
     /// tile) that holds no coop of its own and lies at least √3 tiles from every coop taken
     /// so far. So a 5×5 room's four stand on a 2×2 grid inside the rim (owner, 2026-10-09).
     /// <para>May return fewer than <see cref="CoopCount"/>: a thin room has few interior tiles.
-    /// <see cref="RebuildCoops"/> places them and makes the per-coop draw.</para></summary>
+    /// <see cref="RoomFurniture.Rebuild"/> places them and makes the per-coop draw.</para></summary>
     public static void CoopTiles(WorldState world, RoomInstance hatchery, List<int> into)
     {
         if (into is null)
@@ -299,7 +286,7 @@ public static class HatcheryRules
     /// <summary>Brings this room's coops up to what its size entitles it to, and says how
     /// many it added: a fixture's way to furnish a room it painted directly, with no draw and
     /// a coop already on a wanted tile left alone. The game places coops through
-    /// <see cref="RebuildCoops"/> instead (ADR-0672).</summary>
+    /// <see cref="RoomFurniture.Rebuild"/> instead (ADR-0672).</summary>
     public static int PlaceCoops(
         WorldState world, GameDatabase database, RoomInstance hatchery)
     {
@@ -318,80 +305,6 @@ public static class HatcheryRules
             added++;
         }
         return added;
-    }
-
-    /// <summary><c>Hatchery_PlaceCoops</c> (<c>0x004DE220</c>), the Hatchery's arm of <c>Room_Rebuild</c>
-    /// (<c>0x004EDFC0</c>), after the rebuild has deleted the room's auto-placed objects: a coop on each of
-    /// <see cref="CoopTiles"/>, in slab-chain order, each followed by one draw of <c>random(4)</c> on the
-    /// world stream into the coop's <c>+0x14A</c> (Hatchery.cpp line 187, <c>0x004DE4E4</c>; nothing reads
-    /// it, so ours keeps no field). The coop's heading uses local seeds only (the view's
-    /// <see cref="AutoFurnitureRules.Choice"/>). Returns how many it placed (ADR-0672).</summary>
-    internal static int RebuildCoops(WorldState world, GameDatabase database, RoomInstance hatchery, SimRandom? rng)
-    {
-        RemoveAutoPlacedCoops(world, hatchery.TileIndices);
-        var tiles = new List<int>();
-        CoopTiles(world, hatchery, tiles);
-        foreach (int index in tiles)
-        {
-            world.SpawnObject(database, CoopObjectId, hatchery.OwnerPlayerId, index).AutoPlaced = true;
-            rng?.NextInt(4);
-        }
-        return tiles.Count;
-    }
-
-    /// <summary>The Hatchery and Training subset of <c>Room_RefreshAfterNeighbourWork</c>
-    /// (<c>0x004ECDB0</c>): visits N/E/S/W, rebuilding each qualifying neighbor's furniture,
-    /// including repeated visits to the same room (ADR-0672, ADR-0705). Training requires
-    /// SpecialWalls; a Hatchery has pillars. Work that changes terrain calls this, and a
-    /// successful dig calls it again. See training-target-rebuild.md for bounded scope.
-    /// Not built: spontaneous wall decay or a moving thing's wall hit.</summary>
-    internal static void AfterNeighbourWork(WorldState world, GameDatabase database, int tileIndex, SimRandom rng)
-    {
-        int x = tileIndex % world.Width, y = tileIndex / world.Width;
-        ReadOnlySpan<(int Dx, int Dy)> sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
-        foreach ((int dx, int dy) in sides)
-        {
-            if (!world.Contains(x + dx, y + dy))
-            {
-                continue;
-            }
-
-            int neighbour = ((y + dy) * world.Width) + x + dx;
-            RoomTypeId? type = database.RoomByTerrain(world.TileAtIndex(neighbour).TerrainId)?.TypeId;
-            if (type is not (RoomTypeId.Hatchery or RoomTypeId.TrainingRoom))
-            {
-                continue;
-            }
-
-            if (RoomIndex.RoomAt(world, database, neighbour) is not { } room)
-            {
-                continue;
-            }
-
-            if (type == RoomTypeId.Hatchery)
-            {
-                RebuildCoops(world, database, room, rng);
-            }
-            else if ((room.Definition.Flags & RoomFlags.SpecialWalls) != 0)
-            {
-                TrainingFurnitureRules.Rebuild(world, database, room, rng);
-            }
-        }
-    }
-
-    /// <summary><c>Room_DeleteAutoPlacedObjects</c> (<c>0x004E6BC0</c>) and <c>Room_OnFreed</c>
-    /// (<c>0x004E39C0</c>) for a Hatchery: every coop the room placed on <paramref name="tiles"/> goes.</summary>
-    internal static void RemoveAutoPlacedCoops(WorldState world, IEnumerable<int> tiles)
-    {
-        ISet<int> set = tiles as ISet<int> ?? new HashSet<int>(tiles);
-        for (int i = world.Objects.Count - 1; i >= 0; i--)
-        {
-            ObjectState thing = world.Objects[i];
-            if (thing.ObjectTypeId == CoopObjectId && thing.AutoPlaced && set.Contains(thing.TileIndex))
-            {
-                world.RemoveObject(thing.Id);
-            }
-        }
     }
 
     /// <summary>A coop the room did not place stands here (<c>Cell_FindObjectOfType</c>

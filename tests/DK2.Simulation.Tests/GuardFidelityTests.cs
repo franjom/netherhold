@@ -174,7 +174,7 @@ public sealed class GuardFidelityTests
         StatePlacement.Place(creature, DropLandingRules.GettingUpState);
         creature.StateEnteredTick = -1;
         var status = new CreatureStatusSystem();
-        var sim = new GameSimulation(db, world, 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, 42,
             [new CreatureUpdateSystem(status, status.Recovery, new CreatureSleepSystem(), new CombatPitSystem(), new CreatureJobSystem())]);
 
         sim.Tick();

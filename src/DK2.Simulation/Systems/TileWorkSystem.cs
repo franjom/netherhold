@@ -84,14 +84,14 @@ public sealed class TileWorkSystem : ISimulationSystem
                 // beside the tile places its coops again each time (ADR-0672).
                 if (result.Outcome is TileWorkOutcome.Destroyed or TileWorkOutcome.Transformed && before != tile.TerrainId)
                 {
-                    HatcheryRules.AfterNeighbourWork(world, context.Database, order.TileIndex, context.Rng);
+                    RoomFurniture.AfterNeighbourWork(world, context.Database, order.TileIndex, context.Rng);
                 }
 
                 if (result.Outcome == TileWorkOutcome.Destroyed
                     && (order.Strike & TileWorkStrike.WallAttack) == 0
                     && order.Kind is TileWorkKind.Dig or TileWorkKind.DigOwnWall or TileWorkKind.DigEnemyWall)
                 {
-                    HatcheryRules.AfterNeighbourWork(world, context.Database, order.TileIndex, context.Rng);
+                    RoomFurniture.AfterNeighbourWork(world, context.Database, order.TileIndex, context.Rng);
                 }
 
             }

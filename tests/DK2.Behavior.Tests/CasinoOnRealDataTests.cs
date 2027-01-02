@@ -33,10 +33,9 @@ public class CasinoOnRealDataTests
             }
         }
         var at = new TilePos(8, 8);
-        ObjectState lever = world.SpawnObject(db, AutoFurnitureRules.CasinoLeverObjectId,
-            PlayerIds.FirstKeeper, world.TileIndex(at));
-        lever.AutoPlaced = true;
         var sim = new GameSimulation(db, world, seed: 42, [new CasinoLeverSystem(), new ObjectReactionSystem()]);
+        ObjectState lever = Assert.Single(world.Objects, o => o.ObjectTypeId == AutoFurnitureRules.CasinoLeverObjectId);
+        Assert.Equal(at, world.TilePosition(lever.TileIndex));
         var pull = InputFrame.Of(new PullCasinoLeverCommand(PlayerIds.FirstKeeper, at));
 
         byte[] settings = [CasinoRules.Stingy, CasinoRules.Generous];

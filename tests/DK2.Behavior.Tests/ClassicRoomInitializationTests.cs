@@ -20,7 +20,7 @@ public class ClassicRoomInitializationTests
     public void AWalkingBodyRecordsASlideContactWithTheFloorTortureWheel()
     {
         (GameDatabase db, WorldState world) = LevelEight();
-        new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]).Run(1);
+        new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem()]).Run(1);
         ObjectState wheel = world.Objects.Single(o => o.ObjectTypeId == 8
             && o.TileIndex == 13 * world.Width + 12);
         var navigation = new WorldSteering(db, world);
@@ -47,7 +47,7 @@ public class ClassicRoomInitializationTests
     public void AWalkingDwarfGoesAroundTheFloorWheelOnItsWayAcrossTheRoom()
     {
         (GameDatabase db, WorldState world) = LevelEight();
-        new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]).Run(1);
+        new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem()]).Run(1);
         foreach (CreatureState creature in world.Creatures.ToArray())
         {
             world.RemoveCreature(creature.Id);
@@ -152,7 +152,7 @@ public class ClassicRoomInitializationTests
         CreatureState[] captives = [.. world.Creatures.Where(c => c.Tile.X == 17 && c.Tile.Y is 21 or 22)];
         Assert.Equal(2, captives.Length);
         int[] health = [.. captives.Select(c => c.Health)];
-        new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]).Run(1);
+        new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem()]).Run(1);
         for (int i = 0; i < captives.Length; i++)
         {
             Assert.True(PrisonRules.IsImprisoned(captives[i]));
@@ -169,7 +169,7 @@ public class ClassicRoomInitializationTests
         CreatureState[] victims = [.. world.Creatures.Where(c => (c.Flags & 0x40) != 0
             && db.RoomByTerrain(world.Tile(c.Tile).TerrainId)?.TypeId == RoomTypeId.TortureChamber)];
         Assert.Equal(3, victims.Length);
-        var simulation = new GameSimulation(db, world, 1, [new AutoFurnitureSystem(), new TortureSystem()]);
+        var simulation = new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem(), new TortureSystem()]);
         simulation.Tick();
         Assert.All(victims, c => Assert.Equal(TortureRules.StrappingState, c.Dk2StateId));
         simulation.Tick();
@@ -190,7 +190,7 @@ public class ClassicRoomInitializationTests
     public void WorkshopWallMachinesStandAtTheBinaryWallInset()
     {
         (GameDatabase db, WorldState world) = LevelEight();
-        new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]).Run(1);
+        new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem()]).Run(1);
         int checkedMachines = 0;
         foreach (RoomInstance room in RoomIndex.Build(world, db).Where(r => r.Definition.TypeId == RoomTypeId.Workshop))
         {
@@ -224,7 +224,7 @@ public class ClassicRoomInitializationTests
         CreatureState victim = world.Creatures.First(c => c.Tile == new TilePos(12, 10) && (c.Flags & 0x40) != 0);
         PlayerId owner = world.Tile(victim.Tile).OwnerPlayerId;
         world.ChangeCreatureOwner(victim, owner);
-        new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]).Run(1);
+        new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem()]).Run(1);
         Assert.True(TortureRules.IsBeingTortured(victim));
         Assert.Equal(PrisonRules.NoPrison, victim.PrisonOwnerPlayerId);
     }

@@ -77,7 +77,7 @@ public class TortureTests
     private static GameSimulation Simulation(
         GameDatabase db, WorldState world, ListEventSink? sink = null, TriggerTree? triggers = null)
     {
-        var sim = new GameSimulation(db, world, seed: 42,
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42,
         [
             new HandSystem(),
             new CreatureMovementSystem(),
@@ -247,7 +247,7 @@ public class TortureTests
         victim.Dk2StateId = DropLandingRules.LandingState;
         victim.TriggerId = EventCounterTree.Root;
         var sim = new GameSimulation(db, world, seed: 42,
-            [new AutoFurnitureSystem(), new TortureSystem()], EventCounterTree.For(CreatureTriggerEvent.Tortured));
+            [new LevelPlacedCreatureSystem(), new TortureSystem()], EventCounterTree.For(CreatureTriggerEvent.Tortured));
 
         sim.Tick();
 

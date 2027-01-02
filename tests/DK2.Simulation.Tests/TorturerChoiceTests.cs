@@ -117,7 +117,7 @@ public sealed class TorturerChoiceTests
     private static (Choice Choice, ListEventSink Sink) Choose(GameDatabase db, WorldState world, CreatureState mistress, ulong seed = 42)
     {
         var choice = new Choice(mistress);
-        var sim = new GameSimulation(db, world, seed, [choice]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed, [choice]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
         sim.Tick();

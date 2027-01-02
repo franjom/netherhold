@@ -83,6 +83,38 @@ public class WorldResyncTests
         Assert.Equal(100, sim.World.Player(rival).TerrainManaGainCapBonus);
     }
 
+    /// <summary>A 5x5 Graveyard of the dump's stands furnished, its crypt included, without moving the stream; the same
+    /// dump again changes no room and no piece; one without the room leaves none.</summary>
+    [Fact]
+    public void AnImportedRoomStandsFurnishedWithoutADraw()
+    {
+        GameSimulation sim = StartWithRival();
+        ResyncState empty = State(sim.World, []), state = State(sim.World, []);
+        for (int i = 0; i < 25; i++)
+        {
+            int index = 3 * (((5 + (i / 5)) * sim.World.Width) + 5 + (i % 5));
+            state.Tiles[index] = Dk2TerrainFixture.GraveyardTerrain;
+            state.Tiles[index + 1] = Keeper;
+            state.Tiles[index + 2] = 3000;
+            empty.Tiles[index] = Dk2TerrainFixture.ClaimedPath;
+        }
+
+        (ulong S0, ulong S1, ulong S2, ulong S3) before = sim.Rng.SaveState();
+
+        WorldResync.Apply(sim, state, _ => null, ResyncParts.Tiles);
+
+        int[] pieces = [.. sim.World.Objects.Where(o => o.AutoPlaced).Select(o => o.Id)];
+        Assert.Equal(9, pieces.Length);
+        Assert.Single(sim.World.Objects, o => o.ObjectTypeId == AutoFurnitureRules.CryptObjectId);
+        Assert.Equal(before, sim.Rng.SaveState());
+
+        WorldResync.Apply(sim, state, _ => null, ResyncParts.Tiles);
+        Assert.Equal(pieces, sim.World.Objects.Where(o => o.AutoPlaced).Select(o => o.Id));
+
+        WorldResync.Apply(sim, empty, _ => null, ResyncParts.Tiles);
+        Assert.DoesNotContain(sim.World.Objects, o => o.AutoPlaced);
+    }
+
     private static ResyncState WithPlayerState(WorldState world, int status, int health, bool ruined = false)
     {
         JsonNode state = JsonNode.Parse(JsonSerializer.Serialize(State(world, [])))!;

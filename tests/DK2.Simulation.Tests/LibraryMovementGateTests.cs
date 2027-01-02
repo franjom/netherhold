@@ -47,7 +47,7 @@ public sealed class LibraryMovementGateTests
     public void ReturningToTheChooserDoesNotStepAlongTheRetainedRoute()
     {
         (GameDatabase? db, WorldState? world, CreatureState? reader) = Reader();
-        new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem()]).Tick();
         StatePlacement.Place(reader, ResearchStep.ReturningState);
         reader.StateEnteredTick = -2;
         Fixed16Vector position = reader.Body.Pos;

@@ -78,7 +78,7 @@ public sealed class WorkshopTimerTests
 
     private static GameSimulation Sim(GameDatabase db, WorldState world, params ISimulationSystem[] systems)
     {
-        return new GameSimulation(db, world, new SimRandom(new Dk2Lcg(1)), systems);
+        return Dk2TerrainFixture.HandFurnished(db, world, new SimRandom(new Dk2Lcg(1)), systems);
     }
 
     private static GameSimulation TimerSim(GameDatabase db, WorldState world, out ListEventSink sink)
@@ -519,7 +519,7 @@ public sealed class WorkshopTimerTests
 
         var world = WorldState.FromMap(db, new LevelMap(24, 24, tiles), [(byte)0, PlayerIds.Neutral, Keeper]);
 
-        GameSimulation sim = Sim(db, world);
+        var sim = new GameSimulation(db, world, new SimRandom(new Dk2Lcg(1)), []);
 
         var oracle = new Oracle(1);
         int[][] draws = [[.. Enumerable.Range(0, 4).Select(_ => oracle.Next(4 * Ticks))], [.. Enumerable.Range(0, 4).Select(_ => oracle.Next(4 * Ticks))]];

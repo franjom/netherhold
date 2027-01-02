@@ -168,7 +168,7 @@ public class DropCombatTests
             Assert.NotNull(TortureRules.FreeDeviceAt(world, db, world.TileIndex(Landing), creature.Id));
         }
 
-        new GameSimulation(db, world, 7, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, 7, [new LevelPlacedCreatureSystem()]).Tick();
         Assert.Equal(builtDoor ? 199 : terrain == Dk2TerrainFixture.PortalTerrain ? 197 : TortureRules.StrappingState,
             creature.Dk2StateId);
         Assert.Equal(builtDoor ? FightTargetKind.Door : FightTargetKind.None, creature.FightTargetKind);
@@ -226,7 +226,7 @@ public class DropCombatTests
         CreatureState creature = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, Landing);
         creature.Flags |= LevelPlacedCreatureRules.PlacedAsDropped;
         StatePlacement.Place(creature, DropLandingRules.LandingState);
-        new GameSimulation(db, world, 7, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(db, world, 7, [new LevelPlacedCreatureSystem()]).Tick();
         Assert.Equal(FightTargetKind.Door, creature.FightTargetKind);
         Assert.Equal(world.Doors[0].Id, creature.AttackingId);
     }

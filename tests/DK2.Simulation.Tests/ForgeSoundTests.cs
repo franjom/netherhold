@@ -66,7 +66,7 @@ public sealed class ForgeSoundTests
 
     private static (ListEventSink Events, long Began) Run(GameDatabase db, WorldState world, CreatureState it)
     {
-        var sim = new GameSimulation(db, world, seed: 42, [new CreatureMovementSystem(), new CreatureJobSystem()]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42, [new CreatureMovementSystem(), new CreatureJobSystem()]);
         var events = new ListEventSink();
         sim.ObserveWith(events);
         long began = -1;

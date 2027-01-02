@@ -312,7 +312,6 @@ public static class SlabChain
         if (room?.TypeId == RoomTypeId.Workshop)
         {
             WorkshopTimerRules.Place(world, chain, fields.Workshop);
-            CrateRules.Rehome(world, database, chain, owner, context);
         }
 
         if (room?.TypeId == RoomTypeId.Hatchery)
@@ -326,15 +325,27 @@ public static class SlabChain
 
             head.HatcheryLastGeneratedTick = fields.HatcheryStamp;
             head.ChickensGenerated = fields.HatcheryCount;
-            // The room's auto-placed objects are deleted and Room_Rebuild places the coops again, before
-            // Room_OnTilesChanged (ADR-0672), whose slot +0x09 then adopts the birds on its tiles.
-            HatcheryRules.RemoveAutoPlacedCoops(world, chain);
-            if (RoomIndex.RoomAt(world, database, chain[0]) is { } grown)
-            {
-                HatcheryRules.RebuildCoops(world, database, grown, world.RoomConstructionRandom);
-            }
+        }
 
-            ChickenMovementRules.AdoptOnChain(world, database, chain);
+        // The room's furniture is deleted and placed again before Room_OnTilesChanged (0x004ED2A9-0x004ED2D8),
+        // whose slot +0x09 then takes in the crates, birds and bodies on its tiles.
+        RoomInstance? grown = RoomIndex.RoomAt(world, database, chain[0]);
+        if (grown is not null)
+        {
+            RoomFurniture.Rebuild(world, database, grown, world.RoomConstructionRandom);
+        }
+
+        switch (room?.TypeId)
+        {
+            case RoomTypeId.Workshop:
+                CrateRules.Rehome(world, database, chain, owner, context);
+                break;
+            case RoomTypeId.Hatchery:
+                ChickenMovementRules.AdoptOnChain(world, database, chain);
+                break;
+            case RoomTypeId.Graveyard when grown is not null:
+                GraveyardRules.AdoptCorpses(world, grown);
+                break;
         }
 
         // A Treasury's slot +0x09 banks its floor gold, an absorbed room's store emptied first (ADR-0669).
@@ -342,9 +353,9 @@ public static class SlabChain
         if (room?.TypeId == RoomTypeId.CombatPit)
         {
             CombatPitRoomStep.Place(world, chain, fields.Pit);
-            if (context is not null && RoomIndex.RoomAt(world, database, chain[0]) is { } grownPit)
+            if (context is not null && grown is not null)
             {
-                Systems.CombatPitSystem.Reset(context, grownPit);
+                Systems.CombatPitSystem.Reset(context, grown);
             }
         }
     }
@@ -563,11 +574,8 @@ public static class SlabChain
         {
             door |= world.TileAtIndex(tile).PrisonDoor;
         }
-        // Room_OnFreed deletes the auto-placed objects; each piece's Room_Rebuild places its coops (ADR-0672).
-        if (room.TypeId == RoomTypeId.Hatchery)
-        {
-            HatcheryRules.RemoveAutoPlacedCoops(world, [.. old, tileIndex]);
-        }
+        // Room_OnFreed deletes the auto-placed objects; each piece's Room_Rebuild places its own (ADR-0672).
+        RoomFurniture.Delete(world, [.. old, tileIndex]);
 
         // A freed room's store was emptied with it (0x004D9670); each piece banks what lies on it (0x004ED76C).
         foreach (Piece piece in pieces)

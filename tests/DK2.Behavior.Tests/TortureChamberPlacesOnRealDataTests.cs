@@ -55,7 +55,7 @@ public class TortureChamberPlacesOnRealDataTests
                 continue;
             }
 
-            new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]).Tick();
+            new GameSimulation(db, world, 1, [new LevelPlacedCreatureSystem()]).Tick();
             foreach (RoomInstance room in RoomIndex.Build(world, db).Where(r => r.Definition.TypeId == RoomTypeId.TortureChamber))
             {
                 chambers++;

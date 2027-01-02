@@ -292,7 +292,7 @@ internal static class KeeperKnowledgeCommand
             }
         }
 
-        new GameSimulation(database, world, seed: 1, [new AutoFurnitureSystem()]).Tick();
+        new GameSimulation(database, world, seed: 1, [new LevelPlacedCreatureSystem()]).Tick();
 
         int index = (y0 * world.Width) + x0;
         RoomInstance room = RoomIndex.Build(world, database).Single(r => r.TileIndices.Contains(index));

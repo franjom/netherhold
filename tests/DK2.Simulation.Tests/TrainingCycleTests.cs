@@ -442,7 +442,7 @@ public class TrainingCycleTests
         trainee.TrainingActionStartedTick = 0;
         trainee.TrainingTargetObjectId = target.Id;
         trainee.ActionUntilTick = 100;
-        var sim = new GameSimulation(db, world, 42, TrainingPipeline());
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, 42, TrainingPipeline());
         for (int i = 0; i < 20 && target.ProcessState != 18; i++)
         {
             sim.Tick();

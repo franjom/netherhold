@@ -175,7 +175,7 @@ public static partial class TremorRules
             // The applier's neighbour refresh (0x00453221): a Hatchery beside the wall places its coops again (ADR-0672).
             if (tile.TerrainId != before)
             {
-                HatcheryRules.AfterNeighbourWork(world, context.Database, world.TileIndex(at), context.Rng);
+                RoomFurniture.AfterNeighbourWork(world, context.Database, world.TileIndex(at), context.Rng);
             }
 
             if (tile.TerrainId != before)

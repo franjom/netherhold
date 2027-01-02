@@ -794,7 +794,7 @@ public static class RoomNeedRules
     /// (<c>0x004F1F10</c>), any interior tile for a Casino (<c>0x004D6ED0</c>); a Temple's is always 0.</summary>
     /// <remarks>DK2 stores the flag when the pass runs, at a rebuild; ours reads the furniture now.
     /// The same in practice: the player cannot place this furniture, which follows the room's size
-    /// (owner, 2026-10-05), and <see cref="Systems.AutoFurnitureSystem"/> changes it only with the shape.</remarks>
+    /// (owner, 2026-10-05), and <see cref="RoomFurniture.Rebuild"/> changes it only with the room.</remarks>
     public static bool IsEquipped(WorldState world, RoomInstance room)
     {
         return room.Definition.TypeId switch

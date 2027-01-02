@@ -84,10 +84,10 @@ public class JobRoomFinderMessageTests
     /// <summary>Lets <paramref name="ticks"/> pass, then asks the finder for a goblin at (2, 2).</summary>
     private static PlayerMessage? Seek(WorldState world, RoomTypeId wants, int ticks = 30, byte creatureType = GoblinId)
     {
-        new GameSimulation(Db, world, 1, []).Run(ticks);
+        Dk2TerrainFixture.HandFurnished(Db, world, 1, []).Run(ticks);
         CreatureState seeker = world.SpawnCreature(Db, creatureType, Keeper, new TilePos(2, 2));
         PlayerMessage? posted = null;
-        new GameSimulation(Db, world, 1, [new Probe(c =>
+        Dk2TerrainFixture.HandFurnished(Db, world, 1, [new Probe(c =>
             posted = RoomNeedRules.NoJobRoomFor(c, seeker, Db.CreatureById(seeker.CreatureTypeId), wants))]).Tick();
         return posted;
     }
@@ -154,7 +154,7 @@ public class JobRoomFinderMessageTests
         }
 
         CreatureState goblin = world.SpawnCreature(database, GoblinId, Keeper, from);
-        var simulation = new GameSimulation(database, world, 1, [new CreatureJobSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new CreatureJobSystem()]);
         for (int i = 0; i < 200 && goblin.CurrentJob != job; i++)
         {
             simulation.Tick();
@@ -470,7 +470,7 @@ public class JobRoomFinderMessageTests
     {
         CreatureState seeker = world.SpawnCreature(Db, GoblinId, Keeper, new TilePos(2, 2));
         RoomInstance? found = null;
-        new GameSimulation(Db, world, new SimRandom(draws), [new Probe(c =>
+        Dk2TerrainFixture.HandFurnished(Db, world, new SimRandom(draws), [new Probe(c =>
             found = RoomNeedRules.FindLibrary(c, seeker, Db.CreatureById(GoblinId), out _))]).Tick();
         return found;
     }

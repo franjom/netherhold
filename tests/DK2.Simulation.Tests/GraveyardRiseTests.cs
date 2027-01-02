@@ -21,7 +21,7 @@ public sealed class GraveyardRiseTests
     public void ABodyThatRotsInAGraveyardRaisesAVampireThatRisesFirst()
     {
         (GameDatabase db, WorldState world) = Open(hasClip: true);
-        new GameSimulation(db, world, 7, [new AutoFurnitureSystem()]).Tick();   // the tombstones
+        new GameSimulation(db, world, 7, [new LevelPlacedCreatureSystem()]).Tick();   // the tombstones
         CreatureState corpse = world.SpawnCreature(db, CorpseId, Keeper, new TilePos(3, 3));
         CreatureDeathRules.BecomeCorpse(world, db, corpse);
         Assert.True(GraveyardRules.TryLay(world, db, corpse, (3 * world.Width) + 3));

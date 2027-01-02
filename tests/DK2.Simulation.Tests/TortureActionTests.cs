@@ -48,7 +48,7 @@ public sealed class TortureActionTests
     public void DeviceStateStartsAndRetainsItsCallbackActionAfterTheClipEnds(byte deviceType, int action, byte slot)
     {
         (GameDatabase database, WorldState world, CreatureState creature, _) = Setup(deviceType);
-        var simulation = new GameSimulation(database, world, 1, [new TortureSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new TortureSystem()]);
         simulation.Tick();
         Assert.Equal(action, CreatureCurrentAction.IndexOf(creature, database.CreatureById(creature.CreatureTypeId), simulation.CurrentTick));
         Assert.Equal(slot, creature.ActionArtSlot);
@@ -66,7 +66,7 @@ public sealed class TortureActionTests
         creature.Dk2StateId = 1;
         creature.IdleAction = (IdleActionId)action;
         creature.ActionAnimationFlags = ActionAnimationFlags.Complete;
-        var simulation = new GameSimulation(database, world, 1, [new CreatureExperienceSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new CreatureExperienceSystem()]);
         simulation.Tick();
         Assert.Equal((IdleActionId)action, creature.IdleAction);
         Assert.Equal(30, device.ProcessState);
@@ -80,7 +80,7 @@ public sealed class TortureActionTests
     public void ChairPulseDrawsOnceAtAgeZeroAndResetsHalfwayThroughTheCycle()
     {
         (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(61);
-        var simulation = new GameSimulation(database, world, 1, [new TortureSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new TortureSystem()]);
         simulation.Tick();
         var expectedRandom = SimRandom.Restore(simulation.Rng.SaveState());
         byte expectedVariant = (byte)expectedRandom.NextInt(6);
@@ -135,7 +135,7 @@ public sealed class TortureActionTests
         (GameDatabase database, WorldState world, CreatureState creature, _) = Setup(61, alternateNamed: true);
         world.TortureDetails = gate;
         var sink = new ListEventSink();
-        var simulation = new GameSimulation(database, world, 2, [new TortureSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 2, [new TortureSystem()]);
         simulation.ObserveWith(sink);
         simulation.Tick();
         var expectedRandom = SimRandom.Restore(simulation.Rng.SaveState());
@@ -165,7 +165,7 @@ public sealed class TortureActionTests
         creature.Dk2StateId = 1;
         creature.IdleAction = IdleActionId.TortureWheel;
         var sink = new ListEventSink();
-        var simulation = new GameSimulation(database, world, 1, [new CreatureExperienceSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new CreatureExperienceSystem()]);
         simulation.ObserveWith(sink);
         simulation.Tick();
         Assert.Equal(30, device.ProcessState);
@@ -181,7 +181,7 @@ public sealed class TortureActionTests
         world.Tile(creature.Tile).OwnerPlayerId = creature.OwnerPlayerId;
         creature.Dk2StateId = 1;
         creature.IdleAction = IdleActionId.TortureWheel;
-        var simulation = new GameSimulation(database, world, 1, [new CreatureExperienceSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new CreatureExperienceSystem()]);
         simulation.Run(3);
         Assert.Equal(IdleActionId.TortureWheel, creature.IdleAction);
         Assert.DoesNotContain(world.Messages.Entries, message => message.Kind == PlayerMessageKind.CreatureBeingTorturedAway);
@@ -192,7 +192,7 @@ public sealed class TortureActionTests
     {
         (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(61);
         world.TortureDetails = 2;
-        var simulation = new GameSimulation(database, world, 1, [new TortureSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new TortureSystem()]);
         simulation.Run(7);
         ulong hash = simulation.StateHash();
         creature.TortureActionStartedTick = new GameTick(1);
@@ -263,7 +263,7 @@ public sealed class TortureActionTests
     public void LeavingTheChairClearsItsPulseButRetainsTheLastVisualVariantAndAction()
     {
         (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(61);
-        var simulation = new GameSimulation(database, world, 1, [new TortureSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new TortureSystem()]);
         simulation.Run(2);
         byte variant = creature.TortureVisualVariant;
         Assert.True(device.TortureChairPulse);
@@ -290,7 +290,7 @@ public sealed class TortureActionTests
     {
         (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(8);
         device.TileIndex++;
-        var simulation = new GameSimulation(database, world, 1,
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1,
             [new BeginBeforeCreatureSweepSystem(creature, device), new CreatureExperienceSystem()]);
         simulation.Tick();
         Assert.Equal(IdleActionId.TortureWheel, creature.IdleAction);
@@ -308,7 +308,7 @@ public sealed class TortureActionTests
         device.TileIndex++;
         creature.Dk2StateId = 1;
         creature.IdleAction = IdleActionId.TortureWheel;
-        var simulation = new GameSimulation(database, world, 1, [new CreatureExperienceSystem()]);
+        GameSimulation simulation = Dk2TerrainFixture.HandFurnished(database, world, 1, [new CreatureExperienceSystem()]);
         simulation.Tick();
         Assert.Single(world.Messages.Entries, message => message.Kind == PlayerMessageKind.CreatureBeingTorturedAway);
         Assert.Equal(IdleActionId.None, creature.IdleAction);

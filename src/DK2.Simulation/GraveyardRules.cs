@@ -280,9 +280,8 @@ public static class GraveyardRules
     /// (<c>0x004DD9B0</c>, in slab-chain order, <c>random(count)</c> on the world stream) and standing a
     /// crypt (object 75) there. A placed crypt is no floor slot, so a 5x5 gets one, at its centre, and
     /// its second try finds none; anything smaller than a 3x3 block of slots gets none.</summary>
-    public static void PlaceCrypts(SimulationContext context, RoomInstance graveyard)
+    public static void PlaceCrypts(WorldState world, GameDatabase database, RoomInstance graveyard, SimRandom rng)
     {
-        WorldState world = context.World;
         foreach (ObjectState crypt in world.Objects
                      .Where(o => o.ObjectTypeId == AutoFurnitureRules.CryptObjectId && graveyard.Contains(o.TileIndex)).ToList())
         {
@@ -307,13 +306,13 @@ public static class GraveyardRules
                 continue;
             }
 
-            int at = candidates[context.Rng.NextInt(candidates.Count)];
-            if (context.Database.ObjectById(AutoFurnitureRules.CryptObjectId) is null)
+            int at = candidates[rng.NextInt(candidates.Count)];
+            if (database.ObjectById(AutoFurnitureRules.CryptObjectId) is null)
             {
                 continue;
             }
 
-            world.SpawnObject(context.Database, AutoFurnitureRules.CryptObjectId, graveyard.OwnerPlayerId, at).AutoPlaced = true;
+            world.SpawnObject(database, AutoFurnitureRules.CryptObjectId, graveyard.OwnerPlayerId, at).AutoPlaced = true;
         }
     }
 
@@ -344,9 +343,8 @@ public static class GraveyardRules
     /// <remarks>DK2 walks the chain and each tile's things, so when places run out the bodies taken
     /// can differ from ours, in creature order. DK2's <c>+0x24</c> would first take a body out of
     /// another room; a tile of this room lies in no other, so ours skips that.</remarks>
-    public static void AdoptCorpses(SimulationContext context, RoomInstance graveyard)
+    public static void AdoptCorpses(WorldState world, RoomInstance graveyard)
     {
-        WorldState world = context.World;
         foreach (CreatureState c in world.Creatures)
         {
             if (!CreatureDeathRules.IsCorpse(c) || c.BodyOwnerPlayerId == graveyard.OwnerPlayerId)

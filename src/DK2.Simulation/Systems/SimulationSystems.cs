@@ -53,9 +53,7 @@ public static class SimulationSystems
         new ThingSaleSystem(), // the hand's press on a door or trap in sell mode
         new RoomBuildSystem(),
         new BlueprintSystem(),
-        // Room-owned objects are rebuilt after the room shape changes and before
-        // movement or attraction can observe it (Q270).
-        new AutoFurnitureSystem(),
+        new LevelPlacedCreatureSystem(), // the first tick's landings, once the rooms stand furnished
         // Persistent Temple histories follow the derived room's anchor after all
         // room mutations for this tick have settled (ADR-0149).
         new TempleSacrificeSystem(),

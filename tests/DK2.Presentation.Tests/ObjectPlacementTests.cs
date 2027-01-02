@@ -103,7 +103,7 @@ public class ObjectPlacementTests
     public void ARouletteTablesTwoWheelsAreDrawnWhereTheyStand()
     {
         Room room = Carve(RoomTypeId.Casino, 7, 7);
-        new GameSimulation(room.Database, room.World, 1, [new AutoFurnitureSystem()]).Run(1);
+        new GameSimulation(room.Database, room.World, 1, [new LevelPlacedCreatureSystem()]).Run(1);
         ObjectState table = room.World.Objects.First(o => o.ObjectTypeId == CasinoStep.RouletteTableObjectId);
         ObjectState[] wheels = [.. room.World.Objects.Where(o => o.ObjectTypeId == 30 && o.TileIndex == table.TileIndex)];
         Assert.Equal(2, wheels.Length);

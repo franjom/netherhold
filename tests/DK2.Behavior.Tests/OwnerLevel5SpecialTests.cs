@@ -57,9 +57,9 @@ public sealed class OwnerLevel5SpecialTests
         // Q1773 aligns weak creatures' recharge parity, shifting spell casts.
         // Combat and RNG then diverge; Thieves interrupt this carrier's haul.
         Assert.Equal(5000, result.TicksRun);
-        Assert.Equal(new GameTick(3139), pickedUp);
-        Assert.Equal(12, carrier);
-        Assert.Equal(new GameTick(3198), stored);
+        Assert.Equal(new GameTick(3186), pickedUp);
+        Assert.Equal(11, carrier);
+        Assert.Equal(new GameTick(3246), stored);
         Assert.NotNull(finalBox);
         Assert.Equal(128, finalBox.ObjectTypeId);
         Assert.Equal(PlayerIds.FirstKeeper, finalBox.OwnerPlayerId);

@@ -307,7 +307,7 @@ public sealed class SpecialSystem : ISimulationSystem
         }
 
         tile.FreshlyDug = false;
-        HatcheryRules.AfterNeighbourWork(world, database, index, context.Rng);
+        RoomFurniture.AfterNeighbourWork(world, database, index, context.Rng);
         var at = new TilePos(index % world.Width, index / world.Width);
         if (result.Outcome == TileWorkOutcome.Transformed)
         {

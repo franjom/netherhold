@@ -151,7 +151,7 @@ public sealed class HatcherySystem : ISimulationSystem
         GameDatabase database = context.Database;
 
         // Coops are not placed here: Room_Rebuild places them at the level's start and whenever the
-        // room's tiles change (HatcheryRules.RebuildCoops, ADR-0672).
+        // room's tiles change (RoomFurniture.Rebuild, ADR-0672).
 
         // The clock lives on the room's lowest tile, because a room here is
         // derived and cannot hold state of its own (TileState.HatcheryLastGeneratedTick).

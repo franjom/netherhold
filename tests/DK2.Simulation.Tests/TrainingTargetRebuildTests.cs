@@ -58,7 +58,7 @@ public sealed class TrainingTargetRebuildTests
 
         Dk2TerrainFixture.FurnishRooms(db, world);
         var draws = new Draws();
-        var sim = new GameSimulation(db, world, new SimRandom(draws), [new TileWorkSystem(), new AutoFurnitureSystem()]);
+        var sim = new GameSimulation(db, world, new SimRandom(draws), [new TileWorkSystem(), new LevelPlacedCreatureSystem()]);
         draws.Bounds.Clear();
         return (db, world, draws, sim);
     }
@@ -109,7 +109,7 @@ public sealed class TrainingTargetRebuildTests
     {
         (GameDatabase? db, WorldState? world, Draws? draws, GameSimulation _) = Setup();
         Paint(db, world, RoomTypeId.Hatchery, 2, 1);
-        var sim = new GameSimulation(db, world, new SimRandom(draws), [new TileWorkSystem(), new AutoFurnitureSystem()]);
+        var sim = new GameSimulation(db, world, new SimRandom(draws), [new TileWorkSystem(), new LevelPlacedCreatureSystem()]);
         draws.Bounds.Clear();
         Reinforce(world, new TilePos(3, 4), 1000);
         sim.Tick();

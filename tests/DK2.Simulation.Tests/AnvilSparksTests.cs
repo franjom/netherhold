@@ -99,7 +99,7 @@ public sealed class AnvilSparksTests
     private static (List<(long Tick, ViewEffectRequest Request)> Sparks, long Entered, ListEventSink Events) Run(
         GameDatabase db, WorldState world, CreatureState it)
     {
-        var sim = new GameSimulation(db, world, seed: 42, [new CreatureMovementSystem(), new CreatureJobSystem()]);
+        GameSimulation sim = Dk2TerrainFixture.HandFurnished(db, world, seed: 42, [new CreatureMovementSystem(), new CreatureJobSystem()]);
         var events = new ListEventSink();
         sim.ObserveWith(events);
         long entered = -1;

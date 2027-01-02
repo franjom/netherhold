@@ -813,9 +813,24 @@ internal static class Dk2TerrainFixture
         return thing;
     }
 
-    /// <summary>What <see cref="DK2.Simulation.Systems.AutoFurnitureSystem"/> places, placed
-    /// once: every room's own furniture, auto-placed. For tests whose rooms are big enough to
-    /// get some and whose simulation does not run that system.</summary>
+    /// <summary>A simulation over a world whose rooms the test has furnished itself: a world in the middle of a level, so
+    /// the level start does not clear the rooms and place its own furniture.</summary>
+    public static GameSimulation HandFurnished(
+        GameDatabase db, WorldState world, ulong seed, IEnumerable<ISimulationSystem>? systems = null,
+        TriggerTree? triggers = null)
+    {
+        return GameSimulation.Resume(db, world, new SimRandom(seed), systems, triggers);
+    }
+
+    /// <inheritdoc cref="HandFurnished(GameDatabase, WorldState, ulong, IEnumerable{ISimulationSystem}?, TriggerTree?)"/>
+    public static GameSimulation HandFurnished(
+        GameDatabase db, WorldState world, SimRandom rng, IEnumerable<ISimulationSystem>? systems = null)
+    {
+        return GameSimulation.Resume(db, world, rng, systems);
+    }
+
+    /// <summary>What <c>RoomFurniture.Rebuild</c> places at a level start, without its draws: every
+    /// room's own furniture, auto-placed. For a world furnished before its simulation is made.</summary>
     public static void FurnishRooms(GameDatabase database, WorldState world)
     {
         var pieces = new List<(int TileIndex, byte ObjectTypeId)>();
