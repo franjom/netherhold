@@ -7158,7 +7158,7 @@ lines stay as they are, and the scenarios with traps change hash only. Measured 
 all 41 event logs and worlds byte-identical; Levels 1 and 2 identical per seed (20/20; 7/20,
 seeds 3, 6, 7, 9, 10, 16, 18). `TrapsFireOnRealDataTests`: 649 traps fire, 653 run the gate (Level 9's four hero
 Guard Posts, all reporting to one hero Guard Room). The alarm's own loop routes the Imp the
-reverse way (Q517), left for its owner. Not built: `state+0x3C` (Q391), the post's effect.
+reverse way (Q517), left for its owner. The post's effect remains unbuilt; the Q1044 Angry admission check is mirrored (see [004A84E0](research/functions/004A84E0.md)).
 
 ## ADR-0326 — A trap's upkeep, its no-mana message, and the shots that damage it
 **Date:** 2026-10-02 · **Status:** accepted · advances ADR-0321 · Research: `traps.md` §3, §9, §10; `shots.md` §4a; Q59

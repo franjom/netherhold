@@ -75,7 +75,7 @@ by the class constructor `0x004B28D0` (`0x004B28F5`), which also links the class
 4. Under construction, being disarmed or dead: skip to step 8 (`0x004A8C6B`).
 5. Guard Post (`0x800`): on turns whose sum with the trap's id has bit 3 set, `+0x113` :=
    the owner's nearest Guard Room (`0x004C61C0(9)`) and the first enemy in reach is reported
-   to it (guard-room.md §6); then on to step 6.
+   to it (guard-room.md §6; the bounded Angry-responder correction is in [004A84E0](functions/004A84E0.md)); then on to step 6.
 6. **Turn** (flag `0x80`, §6). The idle effect (`+0xB5`, `+0x84`, `+0x103`); presentation.
 7. **Recharge gate:** at or after `+0xFF`, the selector (§5) answers a creature or nothing.
    Nothing: charge := 0. A creature: charge + 1 (a byte), a sound, and once charge ≥ the

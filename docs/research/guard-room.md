@@ -157,7 +157,7 @@ complete, not being disarmed and alive, then goes on to the turn and the recharg
    `+0x3B9` equal to the post's room only, with no state-6-to-a-job alternative, and each one
    sent gets **its own** run speed (`0x004887D0(1, def+0x5B8)`). Skipped: `IsWorker`,
    `IsHorny`; `0x004888C0` (Call to Arms); resolved category 22; `0x0045A6D0(0)` refusing;
-   health not above a quarter of level-scaled `Hp`; `state+0x3C == 2` (Q391); state group 3
+   health not above a quarter of level-scaled `Hp`; Angry mood (DWORD creature `+0x28A == 2`, [004A84E0](functions/004A84E0.md)); state group 3
    or 7; state 6 resuming 254; no route (`0x004D0E60`). Sent: `0x00471890(&enemy position,
    254, flags)` with `0x80` for an Imp (`+0x36F == 1`) and 0 otherwise, `+0x2CC` zeroed, the
    deficit less its level-scaled `Threat`; negative ends the loop.
@@ -205,7 +205,7 @@ same shape) stops the creature, calls `SetState(+0xDF)` and returns, and the dis
 leg's), 6 into 100 (the Guard Post walk), 7 into 97 (job start). Level 5 seed 1: guard 432 holds 98 for exactly one turn at
 each arrival (ticks 1930, 1950, 1966), its heading turning toward 0 by up to 512 in that turn. `GuardStep.Turn` returns
 `StateShadow.Arrive`'s result for it; the turn toward the next leg then comes a turn later, as in the capture. 99's `Lost`
-is a plain `SetState(97)`, with no walk before it. **Not built:** the post's effect; `state+0x3C`. §7 is unreachable in shipped play (Q375). **Ours:** the room test is our tile owner and
+is a plain `SetState(97)`, with no walk before it. **Not built:** the post's effect. The Angry admission check is mirrored; see [004A84E0](functions/004A84E0.md) for its bounded fixture coverage. §7 is unreachable in shipped play (Q375). **Ours:** the room test is our tile owner and
 room type; a target off the map is a failed route; rooms have no ids, so `+0x113` is the
 room's first slab tile and a creature's `RoomId` its held place (ADR-0309); the
 creature lists are walked in our order (as the alarm's), the trap list in DK2's, newest first (Q1574).

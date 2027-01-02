@@ -357,11 +357,7 @@ remain outside this bounded Special correction.
 
 The hash-free [owner command-prefix fixture](../../tests/DK2.Behavior.Tests/Fixtures/level5-owner-special/level5.yaml)
 retains397 recorded command frames before tick4000, with source-study/hash604 provenance; it contains
-no native assets or recorded hashes. [OwnerLevel5SpecialTests](../../tests/DK2.Behavior.Tests/OwnerLevel5SpecialTests.cs)
-pins object1/type128: Imp13 picks it up at2786, storage succeeds at2863 on anchor1434/tile(7,29), and
-it remains stored at4000. Disabling the Library floor predicate changes the store tick to2865 and
-fails the regression. These ticks describe the current remake replay, not native timing or a
-hash604 equivalence proof.
+no native assets or recorded hashes. The [current remake regression](../../tests/DK2.Behavior.Tests/OwnerLevel5SpecialTests.cs) owns the haul/store assertions. It is not a native timing measurement or a hash604 equivalence proof.
 
 Verification at hash/save608: all six Release suites pass12796 tests with5 skips; Godot Debug builds
 with zero warnings/errors. The pin is `0x03B234C4100929BB`. The Level1 journal retains2793 ticks
