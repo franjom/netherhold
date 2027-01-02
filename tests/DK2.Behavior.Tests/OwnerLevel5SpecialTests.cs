@@ -54,12 +54,12 @@ public sealed class OwnerLevel5SpecialTests
         }, acceptOtherHashVersion: true);
 
         // Remake regression from the owner's commands; these are not native DK2 tick measurements.
-        // Q1773 aligns weak creatures' recharge parity, shifting spell casts.
-        // Combat and RNG then diverge; Thieves interrupt this carrier's haul.
+        // Every change to the order of the random draws moves them: 703's recharge turns (Q1773), and 704's
+        // room order and Training Target draw (Q733, Q1348), after which nothing interrupts the carrier.
         Assert.Equal(5000, result.TicksRun);
-        Assert.Equal(new GameTick(3186), pickedUp);
-        Assert.Equal(11, carrier);
-        Assert.Equal(new GameTick(3246), stored);
+        Assert.Equal(new GameTick(3224), pickedUp);
+        Assert.Equal(39, carrier);
+        Assert.Equal(new GameTick(3283), stored);
         Assert.NotNull(finalBox);
         Assert.Equal(128, finalBox.ObjectTypeId);
         Assert.Equal(PlayerIds.FirstKeeper, finalBox.OwnerPlayerId);
