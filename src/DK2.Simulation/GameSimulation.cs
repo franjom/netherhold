@@ -100,8 +100,8 @@ public sealed class GameSimulation
         Database = database;
         World = world;
         Rng = rng;
-        // The map's rooms are constructed before its creatures (their order is unread, Q733): a Workshop's
-        // constructor draws open the stream.
+        // Ours constructs the map's rooms before its creatures (DK2's order of the two is unread, Q733): a
+        // Workshop's constructor draws open the stream.
         world.RoomConstructionRandom = rng;
         world.ObjectCreationRandom = rng;
         if (levelStart)

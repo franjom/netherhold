@@ -8,7 +8,7 @@ using DK2.Data.Model;
 namespace DK2.Simulation.Systems;
 
 /// <summary>
-/// The Hatchery: per-tick egg and coop processes and laying checks; coop maintenance once a second.
+/// The Hatchery: per-tick egg and coop processes and laying checks.
 /// <para>The rules are <see cref="HatcheryRules"/> — how many coops a room of a
 /// given size gets and where they may stand, an <b>Egg</b> (object 47) laid at a
 /// chosen floor point or a full room's coop, becoming a <b>Chicken</b> (object 9) on art completion,
@@ -143,7 +143,7 @@ public sealed class HatcherySystem : ISimulationSystem
     }
 
     /// <summary>
-    /// One Hatchery's tick: maintains its coops once a second and checks its last-generated stamp every turn.
+    /// One Hatchery's tick: checks its last-generated stamp every turn.
     /// </summary>
     internal static void LayRoom(SimulationContext context, RoomInstance room)
     {

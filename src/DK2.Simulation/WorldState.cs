@@ -1758,9 +1758,10 @@ public sealed partial class WorldState
         return creature;
     }
 
-    /// <summary>The simulation's own generator, for the draws a room's constructor makes at the moment a
-    /// tile starts a room (<see cref="WorkshopTimerRules.Construct"/>), where no system is running. Null
-    /// until a <see cref="GameSimulation"/> binds its generator; a room made before then draws nothing.</summary>
+    /// <summary>The simulation's own generator, for the draws a tile change makes where no system is
+    /// running: a new room's constructor (<see cref="WorkshopTimerRules.Construct"/>) and the furniture
+    /// rebuild (<see cref="RoomFurniture.Rebuild"/>). Null until a <see cref="GameSimulation"/> binds its
+    /// generator; a room made before then draws nothing.</summary>
     internal SimRandom? RoomConstructionRandom { get; set; }
     /// <summary>Live creation uses the simulation stream; restored and pre-simulation objects do not initialize it.</summary>
     internal SimRandom? ObjectCreationRandom { get; set; }
