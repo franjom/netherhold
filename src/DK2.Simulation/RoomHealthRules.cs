@@ -190,6 +190,12 @@ public static class RoomHealthRules
             {
                 CombatPitRoomStep.Place(world, taken.TileIndices, pit);
             }
+            else if (room.Definition.TypeId == RoomTypeId.Library)
+            {
+                // 0x004E1861-0x004E1880: its books leave the old owner, and the new one takes them in.
+                ResearchTreeRules.ReleaseStored(world, database, taken.TileIndices, room.OwnerPlayerId);
+                ResearchTreeRules.AdoptFloor(SlabChain.ResearchHooks(world, database, context), taken);
+            }
         }
     }
 

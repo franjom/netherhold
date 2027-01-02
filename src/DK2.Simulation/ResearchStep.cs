@@ -78,7 +78,7 @@ public static class ResearchStep
         }
 
         long age = context.Tick.Value - creature.StateEnteredTick;
-        if (age == 0)
+        if (age == 0 && creature.Dk2StateId != CelebratingState)
         {
             return true;
         }
@@ -111,9 +111,8 @@ public static class ResearchStep
             c.StopMoving();
             // DK2's dispatcher counts a state's Age (+0x1C) up before each handler call (0x00477029) and
             // SetState zeroes it (0x00476F98), so a place-holder the sweep has yet to reach this tick
-            // runs 60 at Age 1 in its own update now. HYPOTHESIS: the kicker's dispatch re-reads its
-            // state after the hook (0x0047727F) and so runs 60 at Age 0, which ours skips; with an
-            // action running that call returns 1 and draws nothing, as Level 5's 2145 shows.
+            // runs 60 at Age 1 in its own update now. The kicker's points are credited in its category hook
+            // (0x0047B084), after the count, and its dispatch reads the state again (0x0047727F): it runs 60 at Age 0.
             if (StateShadow.TryMove(context, system, c, CelebratingState) && !context.CreaturesUpdatedThisTick.Contains(c))
             {
                 c.StateEnteredTick = context.Tick.Value - 1;
@@ -123,8 +122,8 @@ public static class ResearchStep
 
     // ----------------------------------------------------------------------------- 60
 
-    /// <summary>60 (room-return-states.md §2): at <c>Age</c> 1 a running action ended; without art in
-    /// slot 8, 0; while an action runs, 1; otherwise action 35 for <c>random(2) + 1</c> plays
+    /// <summary>60 (room-return-states.md §2): at <c>Age</c> 1 a running action ended (the researcher that finished the
+    /// item comes in at 0, and its action runs on); without art in slot 8, 0; while an action runs, 1; otherwise action 35 for <c>random(2) + 1</c> plays
     /// (simulation stream), then 1 and 61, and 0: the creature idles in the same call with the action
     /// playing, as 61's handler never runs. The hold is the counted clip, HYPOTHESIS.</summary>
     private static bool Celebrate(SimulationContext context, string system, CreatureState creature, long age)

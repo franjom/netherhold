@@ -11,6 +11,9 @@ namespace DK2.Simulation.Tests;
 
 public class ChickenMovementTests
 {
+    /// <summary>A Hatchery's floor, an eighth of a tile lower than a path's.</summary>
+    private const int HatcheryFloor = 0xE00;
+
     private static (GameDatabase Db, WorldState World, ObjectState Chicken) HatchBird()
     {
         GameDatabase db = Dk2TerrainFixture.Database();
@@ -40,6 +43,30 @@ public class ChickenMovementTests
         RoomInstance room = RoomIndex.RoomAt(world, db, 2 * world.Width + 2)!;
         Assert.Equal(1, HatcheryRules.Flock(world, room));
         Assert.Equal(1, HatcheryRules.Birds(world, room));
+    }
+
+    /// <summary>A bird is hatched no lower than its floor, at its egg's height when that is higher (<c>0x004A1D6C</c>,
+    /// <c>0x004B5243</c>), and its steps bring it down to the floor (<c>0x0049FB5D</c>).</summary>
+    [Theory]
+    [InlineData(0, HatcheryFloor)]
+    [InlineData(Fp32.One + 0x300, Fp32.One + 0x300)]
+    public void AHatchedBirdStandsOnItsFloorOrAtItsEggsHeight_AndWalksOnTheFloor(int eggZ, int expected)
+    {
+        (GameDatabase? db, WorldState? world, ObjectState? _) = HatchBird();
+        ObjectState egg = world.SpawnObject(db, HatcheryRules.EggObjectId, PlayerIds.FirstKeeper, 2 * world.Width + 2);
+        egg.PosZ = eggZ;
+        ObjectState chicken = HatcheryRules.Hatch(world, db, egg);
+        Assert.Equal(expected, chicken.PosZ);
+
+        var sim = new GameSimulation(db, world, 42, [new ChickenMovementSystem()]);
+        (int x, int y) = (chicken.PosX, chicken.PosY);
+        for (int i = 0; i < 400 && chicken.PosZ != HatcheryFloor; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(HatcheryFloor, chicken.PosZ);
+        Assert.True(eggZ == 0 || (x, y) != (chicken.PosX, chicken.PosY));
     }
 
     /// <summary>A bird its Hatchery holds keeps its health (DieOverTimeIfNotInRoom, ADR-0650).</summary>

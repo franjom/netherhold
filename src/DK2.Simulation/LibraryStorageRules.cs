@@ -175,7 +175,7 @@ public static class LibraryStorageRules
         }
     }
 
-    private static bool IsStoredKind(GameDatabase database, ObjectState thing)
+    internal static bool IsStoredKind(GameDatabase database, ObjectState thing)
     {
         return thing.ObjectTypeId == ResearchTreeRules.BookObjectTypeId
             || database.ObjectById(thing.ObjectTypeId)?.IsSpecial == true;

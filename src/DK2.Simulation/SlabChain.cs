@@ -346,6 +346,9 @@ public static class SlabChain
             case RoomTypeId.Graveyard when grown is not null:
                 GraveyardRules.AdoptCorpses(world, grown);
                 break;
+            case RoomTypeId.Library when grown is not null:
+                ResearchTreeRules.Reshelve(ResearchHooks(world, database, context), grown);
+                break;
         }
 
         // A Treasury's slot +0x09 banks its floor gold, an absorbed room's store emptied first (ADR-0669).
@@ -360,8 +363,14 @@ public static class SlabChain
         }
     }
 
+    /// <summary>The hooks a Library's re-shelving runs with: its shelf searches draw on the simulation stream.</summary>
+    internal static StateHookContext ResearchHooks(WorldState world, GameDatabase database, SimulationContext? context)
+    {
+        return context?.Hooks ?? new StateHookContext(world, database) { Rng = world.RoomConstructionRandom };
+    }
+
     /// <summary><c>Room_OnFreed</c> (<c>0x004E39C0</c>): a freed room lets go of what it held on
-    /// <paramref name="tiles"/>: a Graveyard its corpses, a Workshop its crates, a Hatchery its birds and a
+    /// <paramref name="tiles"/>: a Graveyard its corpses, a Workshop its crates, a Hatchery its birds, a Library its books and a
     /// Combat Pit its fighters and watchers.</summary>
     private static void Free(WorldState world, GameDatabase database, RoomDef? room, List<int> tiles, PlayerId owner,
         SimulationContext? context)
@@ -381,6 +390,9 @@ public static class SlabChain
                 break;
             case RoomTypeId.Hatchery:
                 ChickenMovementRules.ReleaseHatcheryBirds(world, tiles);
+                break;
+            case RoomTypeId.Library:
+                ResearchTreeRules.ReleaseStored(world, database, tiles, owner);   // Library_OnFreed (0x004E17E0)
                 break;
             case RoomTypeId.CombatPit when context is not null:
                 Systems.CombatPitSystem.ReleaseAttached(context, place => tiles.Contains(place.TileIndex));
@@ -473,13 +485,6 @@ public static class SlabChain
         foreach (int tile in old)
         {
             world.TileAtIndex(tile).RoomTag = default;
-        }
-
-        if (room.TypeId == RoomTypeId.Library)
-        {
-            // Library_OnFreed (0x004E17E0): its shelved books and Specials leave the room, the book's item
-            // researchable again; only the leaving tile's are released here.
-            ResearchTreeRules.ReleaseShelvedOn(world, database, tileIndex, owner);
         }
 
         var pieceOf = new Dictionary<int, Piece>(order.Length);

@@ -308,7 +308,8 @@ public sealed class ResearchTreeTests
             seen.Add(it.Dk2StateId);
         }
 
-        Assert.Equal(shelfFree, seen.Contains(ResearchStep.CelebratingState));
+        // The one holder is the researcher itself, which runs 60 in the same update; with no art in slot 8 it is left idle.
+        Assert.Equal(shelfFree, seen.Contains(1));
         Assert.Equal(shelfFree, events.Events.Any(e => e.Kind == "research_completed"));
     }
 
@@ -337,7 +338,8 @@ public sealed class ResearchTreeTests
     /// <summary>DK2's dispatcher counts a state's Age up before the handler (0x00477029): the
     /// place-holder the sweep has yet to reach when the item is shelved runs 60 in that same tick.
     /// The fixture's Vampire has no art in slot 8, so 60's handler returns 0 and drops it to idle:
-    /// having run it means having left 60. What the kicker's own Age-0 call does is not pinned.</summary>
+    /// having run it means having left 60. So does the kicker, at Age 0: its dispatch reads the state again after
+    /// the hook that credits it (0x0047727F).</summary>
     [Fact]
     public void ThePlaceHolderNotYetUpdatedRuns60InTheTickTheItemIsShelved_BinaryInferred()
     {
@@ -355,8 +357,7 @@ public sealed class ResearchTreeTests
 
         Assert.Contains(events.Events, e => e.Kind == "research_completed" && e.Detail.Contains("book=", StringComparison.Ordinal));
 
-        Assert.NotEqual(ResearchStep.CelebratingState, older.Dk2StateId);
-        Assert.Equal(ResearchStep.CelebratingState, newer.Dk2StateId);   // ours: the kicker is not run at Age 0
+        Assert.Equal((1, 1), (older.Dk2StateId, newer.Dk2StateId));
     }
 
     // ---- books ------------------------------------------------------------
@@ -434,8 +435,14 @@ public sealed class ResearchTreeTests
     {
         GameDatabase db = Db();
         WorldState world = World(db);
-        ObjectState lost = Shelved(db, world, new TilePos(1, 1));
-        ObjectState kept = Shelved(db, world, new TilePos(3, 3));
+        for (int i = 0; i < 9; i++)
+        {
+            RoomRules.Place(db, ref world.Tile(6 + (i % 3), 1 + (i / 3)), db.Room(RoomTypeId.Library), Keeper);
+        }
+
+        world.SpawnObject(db, Dk2TerrainFixture.BookCaseObjectId, Keeper, world.TileIndex(new TilePos(7, 2))).AutoPlaced = true;
+        ObjectState lost = Shelved(db, world, Shelf);
+        ObjectState kept = Shelved(db, world, new TilePos(7, 2));
 
         SellLibraryTile(db, world, new TilePos(1, 1));
 
@@ -449,11 +456,17 @@ public sealed class ResearchTreeTests
     {
         GameDatabase db = Db();
         WorldState world = World(db);
-        ObjectState book = Shelved(db, world, new TilePos(1, 1));
+        for (int y = 1; y <= 3; y++)
+        {
+            RoomRules.Place(db, ref world.Tile(4, y), db.Room(RoomTypeId.Library), Keeper);
+        }
 
-        SellLibraryTile(db, world, new TilePos(3, 3));
+        ObjectState book = Shelved(db, world, Shelf);
+
+        SellLibraryTile(db, world, new TilePos(4, 3));
 
         Assert.Equal(Keeper, book.OwnerPlayerId);
+        Assert.Equal(world.TileIndex(Shelf), book.TileIndex);
         Assert.Equal(Available, world.Availability(Keeper, DoorKind, WoodenDoor));
     }
 

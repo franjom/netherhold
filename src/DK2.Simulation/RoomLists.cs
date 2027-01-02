@@ -186,6 +186,21 @@ public static class RoomLists
         }
     }
 
+    /// <summary>The restore slot <c>+0x11</c> (<c>0x004EC410</c>), which every room gets down the manager's list and only
+    /// a Library fills: it kicks its readers and shelves its books again, on the furniture that was saved.</summary>
+    internal static void AfterRestore(WorldState world, GameDatabase database)
+    {
+        foreach (RoomInstance room in RoomIndex.Build(world, database)
+                     .OrderByDescending(room => world.TileAtIndex(room.TileIndices[0]).RoomBuiltOrder))
+        {
+            if (room.Definition.TypeId == RoomTypeId.Library)
+            {
+                ResearchTreeRules.Reshelve(SlabChain.ResearchHooks(world, database, context: null), room);
+                SlabChain.Kick(world, room);
+            }
+        }
+    }
+
     private sealed record LoadedRoom(NativeThingTag Tag, RoomListPosition Position)
     {
         /// <summary>The tiles in chain order; empty once merged into another room.</summary>

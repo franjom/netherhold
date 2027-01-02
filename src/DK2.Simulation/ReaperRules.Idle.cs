@@ -204,7 +204,7 @@ public static partial class ReaperRules
                 at = new TilePos(at.X + SearchDirections[direction].X, at.Y + SearchDirections[direction].Y);
                 if (world.Contains(at) && !NavBytes.IsSolid(context.Navigation.NavByte(at.X, at.Y))
                     && FirstChicken(chickens, world.TileIndex(at)) is { } chicken
-                    && chicken.PosZ <= FloorHeightRules.RelativeAt(world, context.Database, chicken.PosX, chicken.PosY))
+                    && chicken.PosZ <= FloorHeightRules.At(world, context.Database, chicken.PosX, chicken.PosY))
                 {
                     return chicken;
                 }

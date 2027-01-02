@@ -104,7 +104,7 @@ public static class ObjectMovementRules
             }
         }
 
-        if (thing.ObjectTypeId is RatRules.RatObjectId or BatRules.BatObjectId)
+        if (thing.ObjectTypeId is HatcheryRules.ChickenObjectId or RatRules.RatObjectId or BatRules.BatObjectId)
         {
             // Each step but the last sends height 0 (0x0049FB5D), the last the height it has (0x0049FB1D); the setter
             // raises either to the floor (0x004B5243).

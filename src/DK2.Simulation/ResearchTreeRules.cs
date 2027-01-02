@@ -23,6 +23,7 @@ public static class ResearchTreeRules
 {
     /// <summary>Research kinds, as the list uses them. Not availability kinds: see
     /// <see cref="AvailabilityKindOf"/>.</summary>
+    private const int TilesPerEffect = 9, EffectHeight = 0x1800;
     public const int KindRoom = 1, KindDoor = 2, KindTrap = 3, KindSpell = 4;
 
     /// <summary>The Spell Book object, DK2's literal 4 in the grant functions and the shelf
@@ -124,7 +125,7 @@ public static class ResearchTreeRules
     /// <summary>The adder's second half (<c>0x004C2DC0</c> after the credit): re-choose when the
     /// target has stopped qualifying, and when the points reach its cost, deliver it and start
     /// the next. Nothing is spent when no Library can take it; the next credit tries again.</summary>
-    public static void Advance(SimulationContext context, PlayerId playerId)
+    public static void Advance(SimulationContext context, PlayerId playerId, CreatureState? researcher = null)
     {
         WorldState world = context.World;
         List<ResearchEntry> list = context.Database.Variables.Research;
@@ -151,7 +152,7 @@ public static class ResearchTreeRules
             return;
         }
 
-        if (!Deliver(context, playerId, entry))
+        if (!Deliver(context, playerId, entry, researcher))
         {
             return;
         }
@@ -172,7 +173,7 @@ public static class ResearchTreeRules
     /// <summary><c>0x004C6CF0</c> then <c>0x004E0870</c>: a random one of the keeper's taking
     /// Libraries (<see cref="ChooseLibrary"/>) takes the result if it has a shelf. False when
     /// none takes it or it has no shelf.</summary>
-    private static bool Deliver(SimulationContext context, PlayerId playerId, ResearchEntry entry)
+    private static bool Deliver(SimulationContext context, PlayerId playerId, ResearchEntry entry, CreatureState? researcher)
     {
         RoomInstance? library = ChooseLibrary(context, playerId);
         if (library is null || FindShelf(context, library) < 0)
@@ -190,21 +191,46 @@ public static class ResearchTreeRules
         }
 
         Grant(context, library, entry);
+        if (entry.Kind != KindSpell)
+        {
+            Celebrate(context, library, playerId, researcher);
+        }
+
         return true;
+    }
+
+    /// <summary>A finished room, door or trap (<c>0x004E0913</c>-<c>0x004E09B6</c>): one round for every nine tiles, at
+    /// least one, each drawing a tile of the Library (<c>0x004E4D90</c>) for the room's effect <c>+0x421</c>, turned as
+    /// the researcher is. No effect, no draw.</summary>
+    private static void Celebrate(SimulationContext context, RoomInstance library, PlayerId playerId, CreatureState? researcher)
+    {
+        ushort effect = library.Definition.RoomEffect421Id;
+        if (effect == 0)
+        {
+            return;
+        }
+
+        int[] chain = SlabChain.Order(context.World, library);
+        for (int round = Math.Max(1, chain.Length / TilesPerEffect); round > 0; round--)
+        {
+            TilePos tile = context.World.TilePosition(chain[context.Rng.NextInt(chain.Length)]);
+            context.RequestEffect(SystemName, ViewEffectRequest.AtTileCentre(new EffectId(effect), playerId, tile,
+                new Fp32(EffectHeight), new Dk2Angle((ushort)(researcher?.Heading ?? 0))));
+        }
     }
 
     /// <summary><c>0x004C6CF0</c> (line <c>0x462</c>): counts the keeper's Libraries that take a
     /// book (<c>0x004E5480</c>, whose Library arm searches for a shelf, <c>0x004E1AC0</c>, a draw
     /// each) and have a place-holder (<c>room+0x0A</c>, the list's head, non-zero), draws
     /// <c>random(count)</c>, then walks the rooms again, testing each the same way, until the
-    /// drawn one. No draw with none. Rooms are taken in the keeper's room order.</summary>
+    /// drawn one. No draw with none. Rooms are taken down the keeper's room list (<c>0x004C6CFB</c>).</summary>
     private static RoomInstance? ChooseLibrary(SimulationContext context, PlayerId playerId)
     {
         WorldState world = context.World;
         var libraries = new List<RoomInstance>();
-        foreach (RoomInstance room in RoomIndex.Build(world, context.Database))
+        foreach (RoomInstance room in RoomLists.Of(world, context.Database, playerId))
         {
-            if (room.OwnerPlayerId == playerId && room.Definition.TypeId == RoomTypeId.Library)
+            if (room.Definition.TypeId == RoomTypeId.Library)
             {
                 libraries.Add(room);
             }
@@ -326,15 +352,22 @@ public static class ResearchTreeRules
 
     private static bool Shelve(in StateHookContext hooks, PlayerId ownerPlayerId, ObjectState book)
     {
+        return RoomIndex.RoomAt(hooks.World, hooks.Database, book.TileIndex) is { } library
+            && library.Definition.TypeId == RoomTypeId.Library
+            && library.OwnerPlayerId == ownerPlayerId
+            && Shelve(hooks, library, book);
+    }
+
+    private static bool Shelve(in StateHookContext hooks, RoomInstance library, ObjectState book)
+    {
         WorldState world = hooks.World;
         GameDatabase database = hooks.Database;
-        RoomInstance? library = RoomIndex.RoomAt(world, database, book.TileIndex);
-        if (library?.Definition.TypeId != RoomTypeId.Library
-            || library.OwnerPlayerId != ownerPlayerId
-            || !LibraryStorageRules.HasFurnitureSpace(world, database, library))
+        PlayerId ownerPlayerId = library.OwnerPlayerId;
+        if (!LibraryStorageRules.HasFurnitureSpace(world, database, library))
         {
             return false;
         }
+
         book.OwnerPlayerId = ownerPlayerId.Value;
         int units = database.ObjectById(book.ObjectTypeId)!.RoomCapacity;
         if (!RoomCapacityRules.HasRoom(hooks, library, units: units))
@@ -352,6 +385,11 @@ public static class ResearchTreeRules
             return false;
         }
 
+        if (book.ObjectTypeId == BookObjectTypeId)
+        {
+            LibraryBookRules.SetProcess(book, LibraryBookRules.ShelvedProcess);   // 0x004E1336
+        }
+
         ObjectAppearanceRules.StoreLibraryItem(database.ObjectById(book.ObjectTypeId)!, book);
         LibraryStorageRules.PositionPair(world, database, library, world.TilePosition(book.TileIndex));
         if (kind != 0 && database.ObjectById(book.ObjectTypeId)?.IsSpecial != true)
@@ -365,10 +403,7 @@ public static class ResearchTreeRules
     /// <summary><c>0x004E1590</c>: a book has left <paramref name="ownerPlayerId"/>'s
     /// possession. With no other book of the same kind and type, the item goes back to
     /// RESEARCHABLE. <see cref="AvailabilityState.Upgraded"/> is left alone.</summary>
-    /// <remarks>Called by <see cref="ReleaseShelvedOn"/>. The binary's other callers are not built: a
-    /// Library's owner change (<c>0x004E1830</c>), its after-tiles pass (<c>0x004E10D0</c>), which
-    /// removes every shelved object and re-shelves the ones still on its floor, and state 162
-    /// "stealing booty" (<c>0x004828FE</c>).</remarks>
+    /// <remarks>Called by <see cref="ReleaseStored"/>. Not built: state 162 "stealing booty" (<c>0x004828FE</c>).</remarks>
     public static void Unshelved(WorldState world, GameDatabase database, PlayerId ownerPlayerId, ObjectState book)
     {
         RoomStoredObjects.Unlink(book);
@@ -377,6 +412,11 @@ public static class ResearchTreeRules
             ObjectAppearanceRules.ReleaseLibrary(definition, book);
         }
         book.OwnerPlayerId = PlayerIds.Neutral;
+        if (book.ObjectTypeId == BookObjectTypeId)
+        {
+            LibraryBookRules.SetProcess(book, LibraryBookRules.ReleasedProcess);   // 0x004E15D6
+        }
+
         AvailabilityKind kind = AvailabilityKindOf(book.ResearchKind);
         if (kind == 0)
         {
@@ -400,32 +440,95 @@ public static class ResearchTreeRules
         world.SetAvailability(ownerPlayerId, kind, book.ResearchTypeId, Researchable);
     }
 
-    /// <summary>A Library tile has left the room: its shelved books and Specials are taken out of the
-    /// room's object list. The old room is freed (<c>0x004E17E0</c>, Room_OnFreed), which hands each
-    /// object to <c>0x004E1590</c>: the object becomes the neutral player's and a book's item goes back
-    /// to researchable unless the keeper holds another of its kind (<see cref="Unshelved"/>).
-    /// <para>Only the objects lying on <paramref name="tileIndex"/>, the tile that left, are released.
-    /// DK2 releases every object of the old room and each new piece re-shelves those on its own floor
-    /// (<c>0x004E1890</c> through <c>0x004E10D0</c>, with a <c>0x004E1AC0</c> draw when a slot is
-    /// taken); that re-shelving is not built, so the objects on the surviving tiles stay shelved.</para>
-    /// <para>Not built either: <c>0x004E1590</c>'s field resets (+0x99 = 0x2AA, +0x95 and +0x97 zeroed), a
-    /// type-4 object's process state 0x35 (<c>0x0049EF60</c>; what it does to a released book is unread),
-    /// and a Special's (definition +0xF4 value 0x4) +0x48 = +0x4C = 0x1000 with +0x58 and +0x5C zeroed.</para></summary>
-    public static void ReleaseShelvedOn(WorldState world, GameDatabase database, int tileIndex, PlayerId ownerPlayerId)
+    /// <summary>A Library lets go of everything in its object list (<c>room+0x0C</c>), each through
+    /// <see cref="Unshelved"/>: when it is freed (<c>0x004E17E0</c>), changes hands (<c>0x004E1861</c>) or changes
+    /// shape (<c>0x004E10E0</c>). <paramref name="tiles"/> are the room's, the leaving one included.</summary>
+    internal static void ReleaseStored(WorldState world, GameDatabase database, IReadOnlyCollection<int> tiles, PlayerId ownerPlayerId)
     {
+        HashSet<int>? set = null;
         foreach (ObjectState thing in world.Objects)
         {
-            if (thing.TileIndex != tileIndex || thing.InHand || thing.CarriedByCreatureId >= 0
-                || thing.OwnerPlayerId != ownerPlayerId)
-            {
-                continue;
-            }
-
-            if (thing.ObjectTypeId == BookObjectTypeId || database.ObjectById(thing.ObjectTypeId)?.IsSpecial == true)
+            if (thing.StoredRoomAnchorTileIndex >= 0 && (set ??= [.. tiles]).Contains(thing.StoredRoomAnchorTileIndex))
             {
                 Unshelved(world, database, ownerPlayerId, thing);
             }
         }
+    }
+
+    /// <summary><c>0x004E1890</c>: a Library takes in the books and Specials on its tiles that are not its owner's yet,
+    /// tile by tile down the chain and newest first on a tile. A thing on a floor slot with room is shelved there; any
+    /// other goes to a shelf found as a new book's is (one draw), or stays when there is none.</summary>
+    /// <remarks>Suspected DK2 defect: unfiled: after such a move (<c>0x004E19D3</c>) the walk reads the next link of the
+    /// thing it moved (<c>0x004E19E2</c>), so it goes on down the new tile and the rest of the old one is passed by.</remarks>
+    internal static void AdoptFloor(in StateHookContext hooks, RoomInstance library)
+    {
+        WorldState world = hooks.World;
+        var things = new List<ObjectState>();
+        foreach (ObjectState thing in world.Objects)
+        {
+            if (LibraryStorageRules.IsStoredKind(hooks.Database, thing) && library.Contains(thing.TileLink.TileIndex))
+            {
+                things.Add(thing);
+            }
+        }
+
+        if (things.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<int> slots = AutoFurnitureRules.FloorSlotPredicateSet(world, library);
+        foreach (int tile in SlabChain.Order(world, library))
+        {
+            for (ObjectState? thing = NextOnTile(things, tile, int.MaxValue); thing is not null;
+                 thing = NextOnTile(things, thing.TileLink.TileIndex, thing.TileLink.Order))
+            {
+                if (library.OwnerPlayerId == thing.OwnerPlayerId || thing.BeingDragged)
+                {
+                    continue;
+                }
+
+                if (!LibraryStorageRules.HasCapacityPoint(world, hooks.Database, library, world.TilePosition(tile), slots))
+                {
+                    int shelf = FindShelf(hooks, library);
+                    if (shelf < 0)
+                    {
+                        continue;
+                    }
+
+                    TilePos to = world.TilePosition(shelf);
+                    thing.TileIndex = shelf;
+                    (thing.PosX, thing.PosY) = (CreatureState.CentreOf(to.X), CreatureState.CentreOf(to.Y));
+                    thing.PosZ = FloorHeightRules.At(world, hooks.Database, thing.PosX, thing.PosY);
+                }
+
+                Shelve(hooks, library, thing);
+            }
+        }
+    }
+
+    /// <summary>The one of <paramref name="things"/> that follows link <paramref name="order"/> in a tile's chain.</summary>
+    private static ObjectState? NextOnTile(List<ObjectState> things, int tile, int order)
+    {
+        ObjectState? next = null;
+        foreach (ObjectState thing in things)
+        {
+            if (thing.TileLink.TileIndex == tile && thing.TileLink.Order < order
+                && (next is null || thing.TileLink.Order > next.TileLink.Order))
+            {
+                next = thing;
+            }
+        }
+
+        return next;
+    }
+
+    /// <summary>The Library's tile-change and restore slots (<c>0x004E10D0</c>): all it holds is let go and the floor
+    /// taken in again. The holders it also kicks leave by <see cref="SlabChain.Kick"/>'s stamp.</summary>
+    internal static void Reshelve(in StateHookContext hooks, RoomInstance library)
+    {
+        ReleaseStored(hooks.World, hooks.Database, library.TileIndices, library.OwnerPlayerId);
+        AdoptFloor(hooks, library);
     }
 
     /// <summary><c>0x004E1AC0</c>: a shelf in <paramref name="library"/> — a floor slot holding

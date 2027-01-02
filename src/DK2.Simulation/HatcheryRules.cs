@@ -455,6 +455,7 @@ public static class HatcheryRules
         ObjectState chicken = world.SpawnObject(database, ChickenObjectId, owner, tile);
         chicken.PosX = egg.PosX;
         chicken.PosY = egg.PosY;
+        chicken.PosZ = Math.Max(egg.PosZ, FloorHeightRules.At(world, database, egg.PosX, egg.PosY)); // 0x004A1D6C, 0x004B5243
         if (world.TileAtIndex(tile).OwnerPlayerId == owner.Value
             && database.RoomByTerrain(world.TileAtIndex(tile).TerrainId)?.TypeId == RoomTypeId.Hatchery)
         {

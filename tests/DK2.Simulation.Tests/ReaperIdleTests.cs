@@ -233,9 +233,9 @@ public class ReaperIdleTests
         ObjectState origin = Bird(sim, new TilePos(2, 2));
         ObjectState older = Bird(sim, new TilePos(3, 2));
         ObjectState airborne = Bird(sim, new TilePos(3, 2));
-        airborne.PosZ = Fp32.One;
+        airborne.PosZ = 2 * Fp32.One;   // an object's height is the absolute one; its floor is at one tile
         ObjectState next = Bird(sim, new TilePos(3, 3));
-        next.PosZ = -1;
+        next.PosZ = Fp32.One;
         StatePlacement.Place(reaper, 239);
         random.Reseed(seed);
         sim.Tick();

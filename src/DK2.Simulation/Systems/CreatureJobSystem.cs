@@ -1252,7 +1252,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
 
         // The adder goes on to the target in the same call (0x004C2DC0): the credit is
         // always banked first, and only then may it pay for something.
-        ResearchTreeRules.Advance(context, creature.OwnerPlayerId);
+        ResearchTreeRules.Advance(context, creature.OwnerPlayerId, creature);
 
         if (!second)
         {

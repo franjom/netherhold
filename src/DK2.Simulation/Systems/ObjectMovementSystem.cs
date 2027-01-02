@@ -69,6 +69,11 @@ public sealed class ObjectMovementSystem : ISimulationSystem
             thing.ProcessAgeTicks = 0;
             return;
         }
+        if (LibraryBookRules.Runs(thing))
+        {
+            LibraryBookRules.Tick(context, thing);
+            return;
+        }
         if (thing.ProcessState == SpecialIdleRules.Process)
         {
             SpecialIdleRules.Tick(context, thing);
