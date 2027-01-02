@@ -94,8 +94,8 @@ internal static class RoomFurniture
 
     /// <summary><c>Room_RefreshAfterNeighbourWork</c> (<c>0x004ECDB0</c>): the rooms north, east, south and west of a
     /// worked tile are made again when their type has pillars or special walls (<c>0x004ECE32</c>-<c>0x004ECE47</c>), a
-    /// room on two sides twice (ADR-0672, ADR-0705). Work that changes terrain calls this, and a successful dig calls it
-    /// again. Not built: spontaneous wall decay or a moving thing's wall hit (training-target-rebuild.md).</summary>
+    /// room on two sides twice (ADR-0672, ADR-0705). Work that changes terrain calls this, spontaneous wall
+    /// decay included, and a successful dig calls it again. Not built: a moving thing's wall hit (training-target-rebuild.md).</summary>
     public static void AfterNeighbourWork(WorldState world, GameDatabase database, int tileIndex, SimRandom rng)
     {
         int x = tileIndex % world.Width, y = tileIndex / world.Width;
