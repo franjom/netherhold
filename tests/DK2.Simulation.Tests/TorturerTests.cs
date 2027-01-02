@@ -229,6 +229,56 @@ public partial class TorturerTests
     }
 
     [Fact]
+    public void ASelfStrappingMistressCountsTheHookDownOnHerState130Turn()
+    {
+        // Q2063: state 130 is category 15, so DK2's hook (0x0047B596) counts +0xAC down on her
+        // 130 turn, not only from 131: the enter hook seeded variable 19 when she took 130, so
+        // the first act lands one countdown interval (four turns) after the strap.
+        // Her own TortureHpChange and TortureMoodChange are zero, so the act is the duration.
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState mistress = world.SpawnCreature(db, MistressId, Keeper, Outside);
+        int health = mistress.Health;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        int entered130 = -1, strapped = -1;
+        for (int t = 0; t < 40 * SimulationTiming.TicksPerSecond && strapped < 0; t++)
+        {
+            int before = mistress.Dk2StateId;
+            sim.Tick();
+            if (entered130 < 0 && before != TortureRules.StrappingState && mistress.Dk2StateId == TortureRules.StrappingState)
+            {
+                entered130 = (int)sim.CurrentTick.Value - 1;
+            }
+            if (before == TortureRules.StrappingState && mistress.Dk2StateId == TortureRules.TorturedState)
+            {
+                strapped = (int)sim.CurrentTick.Value - 1;
+            }
+        }
+
+        Assert.Contains(sink.Events, e => e.Kind == "job_taken" && e.Detail.Contains("job=Torture"));
+        Assert.True(entered130 >= 0 && strapped == entered130 + 1);
+        // The 130 turn itself: the hook counts the seeded countdown down, and the handler straps her.
+        Assert.Equal(CreatureStateMachine.HookCountdownSeed - 1, mistress.HookCountdown);
+        for (int t = 0; t < 30 && !sink.Events.Any(e => e.Kind == "tortured"); t++)
+        {
+            sim.Tick();
+        }
+
+        // One countdown interval after the strap: the 130 turn counted the seed down, and the act
+        // fires when the hook reads zero.
+        SimEvent act = Assert.Single(sink.Events, e => e.Kind == "tortured");
+        Assert.Equal(strapped + CreatureStateMachine.HookCountdownSeed, act.Tick.Value);
+        Assert.Equal(TortureRules.DurationPerAct, mistress.TorturedDuration);
+        Assert.Equal(health, mistress.Health);
+        Assert.Equal((Keeper, Keeper), (mistress.OwnerPlayerId, (byte)mistress.PrisonOwnerPlayerId));
+        Assert.True(TortureRules.IsBeingTortured(mistress));
+        Assert.Equal(Wheel, mistress.Tile);
+        Assert.DoesNotContain(sink.Events, e => e.Kind is "converted" or "tortured_to_death");
+    }
+
+    [Fact]
     public void WithNoVictimAMistressStrapsHerselfOnAndIsNeitherHurtNorConverted()
     {
         // 127 finds no victim and walks onto the free wheel resuming 130; 130 straps her on,

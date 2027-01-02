@@ -355,6 +355,49 @@ public class TortureTests
         Assert.DoesNotContain(sink.Events, e => e.Kind == "state_refused");
     }
 
+    [Fact]
+    public void AHandDroppedCaptiveTakesItsFirstActOnTheThirdTurnAfterTheStrap()
+    {
+        // Control for Q2063's admission change, unchanged in this isolated host: the default
+        // HandSystem lands the captive into 130 before the category sweep, so the entry turn
+        // already counts the seed down and the first act is three turns after the strap (four
+        // from entry) - a 130 without the Torture job that 130 already admits.
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState captive = Captive(db, world);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, captive.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Wheel)));
+
+        int entered130 = -1, strapped = -1;
+        for (int t = 0; t < 40 * SimulationTiming.TicksPerSecond && strapped < 0; t++)
+        {
+            int before = captive.Dk2StateId;
+            sim.Tick();
+            if (entered130 < 0 && before != TortureRules.StrappingState && captive.Dk2StateId == TortureRules.StrappingState)
+            {
+                entered130 = (int)sim.CurrentTick.Value - 1;
+            }
+            if (before == TortureRules.StrappingState && captive.Dk2StateId == TortureRules.TorturedState)
+            {
+                strapped = (int)sim.CurrentTick.Value - 1;
+            }
+        }
+
+        Assert.True(entered130 >= 0 && strapped == entered130 + 1);
+        for (int t = 0; t < 30 && !sink.Events.Any(e => e.Kind == "tortured"); t++)
+        {
+            sim.Tick();
+        }
+
+        // Three turns after the strap (the entry turn and the 130 turn each counted the seed
+        // down), the act fires when the hook reads zero.
+        SimEvent act = Assert.Single(sink.Events, e => e.Kind == "tortured");
+        Assert.Equal(strapped + CreatureStateMachine.HookCountdownSeed - 1, act.Tick.Value);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

@@ -48,14 +48,13 @@ public sealed class TortureSystem : ICreatureUpdateStep
         {
             return;
         }
-        if (creature.Possessed || !TortureRules.IsBeingTortured(creature) || HandRules.IsHeld(creature))
+        if (creature.Possessed || CreatureStateMachine.UpdatingCategory(creature) != CreatureStateCategory.Torture || HandRules.IsHeld(creature))
         {
             return;
         }
         // DK2 kicks the holders at once (0x004F1FE9), ours at the victim's own step after this hook, so
         // a kicked victim takes no act for the chamber's old keeper.
-        if (CreatureStateMachine.UpdatingCategory(creature) == CreatureStateCategory.Torture
-            && !RoomEvictRules.Kicked(context.World, context.Database, creature, RoomTypeId.TortureChamber)
+        if (!RoomEvictRules.Kicked(context.World, context.Database, creature, RoomTypeId.TortureChamber)
             && CreatureStateMachine.HookFires(creature, CreatureStateMachine.HookCountdownSeed))
         {
             Act(context, creature, TortureRules.KeeperOf(creature));
