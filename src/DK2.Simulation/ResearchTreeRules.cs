@@ -459,7 +459,7 @@ public static class ResearchTreeRules
     /// <summary><c>0x004E1890</c>: a Library takes in the books and Specials on its tiles that are not its owner's yet,
     /// tile by tile down the chain and newest first on a tile. A thing on a floor slot with room is shelved there; any
     /// other goes to a shelf found as a new book's is (one draw), or stays when there is none.</summary>
-    /// <remarks>Suspected DK2 defect: unfiled: after such a move (<c>0x004E19D3</c>) the walk reads the next link of the
+    /// <remarks>Suspected DK2 defect: DK2-285: after such a move (<c>0x004E19D3</c>) the walk reads the next link of the
     /// thing it moved (<c>0x004E19E2</c>), so it goes on down the new tile and the rest of the old one is passed by.</remarks>
     private static void AdoptFloor(in StateHookContext hooks, RoomInstance library)
     {

@@ -197,11 +197,25 @@ public sealed class LibraryBooksTests
 
         Build(db, world, 4, 4);
 
-        Assert.False(ResearchTreeRules.Shelve(world, db, Rival, rivals));   // another keeper's Library takes nothing for it
         RoomInstance library = RoomAt(db, world, 4, 4);
         Assert.True(IsStoredIn(special, library) && IsStoredIn(rivals, library));
         Assert.Equal((Keeper, Keeper), (special.OwnerPlayerId, rivals.OwnerPlayerId));
         Assert.Equal(Available, world.Availability(Keeper, AvailabilityKind.Door, Door));
+    }
+
+    [Theory]
+    [InlineData(Keeper, true)]
+    [InlineData(Rival, false)]
+    public void AnEmptyShelfTakesABookOnlyForTheLibrarysOwner(byte forWhom, bool taken)
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        Build(db, world, 4, 4);
+        ObjectState book = Loose(db, world, 5, 5);
+
+        Assert.Equal(taken, ResearchTreeRules.Shelve(world, db, forWhom, book));
+
+        Assert.Equal((taken ? Keeper : PlayerIds.Neutral, taken), (book.OwnerPlayerId, IsStoredIn(book, RoomAt(db, world, 4, 4))));
     }
 
     [Fact]
