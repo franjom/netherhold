@@ -110,7 +110,7 @@ Each row describes our code at hash 618; each is built since, and the hash is on
 | [#1743](https://github.com/tonihele/OpenKeeper/pull/1743) | The mana regeneration option, mode 3. | [skirmish-startup.md](skirmish-startup.md) |
 | [#1745](https://github.com/tonihele/OpenKeeper/pull/1745), [#1747](https://github.com/tonihele/OpenKeeper/pull/1747), [#1756](https://github.com/tonihele/OpenKeeper/pull/1756) | Alliance, chat and defeat messages between keepers. | [00513FF0](functions/00513FF0.md), [00409E30](functions/00409E30.md), [004DA560](functions/004DA560.md) |
 | [#1634](https://github.com/tonihele/OpenKeeper/pull/1634), [#1645](https://github.com/tonihele/OpenKeeper/pull/1645), [#1666](https://github.com/tonihele/OpenKeeper/pull/1666) | Multiplayer start deadline (15001 ms), joins, and silence limit (over 35000 ms): M14. | [00522FA0](functions/00522FA0.md) |
-| [#1676](https://github.com/tonihele/OpenKeeper/pull/1676) | The Saturday disco: unbuilt by owner decision. | Q571 |
+| [#1676](https://github.com/tonihele/OpenKeeper/pull/1676) | The Saturday disco: built at hash 705 (ADR-0860). | Q571 |
 | [#1759](https://github.com/tonihele/OpenKeeper/pull/1759) | The no-mana sound, silent in DK2 because no sound map has its group. | [sound-effects-interface.md](sound-effects-interface.md) |
 
 ## Upstream differs from DKII.EXE

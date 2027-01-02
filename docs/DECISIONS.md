@@ -20218,3 +20218,19 @@ ADR-0073, ADR-0074, ADR-0075 and ADR-0191.
 **Consequences.** A captive eats only what lies on its own tile at the end of its walk, and decides on food only in 115. Two oddities
 of DK2 are built as they are and described in [00473550](research/functions/00473550.md) and
 [004739E0](research/functions/004739E0.md). A captive that something else killed is still settled once a second (ADR-0140).
+
+## ADR-0860 - the Saturday-night dance reads the PC's clock through a recorded command
+**Date:** 2027-01-02 · **Status:** accepted · **Hash version:** 705 · Q571 · **Systems:** creatures, audio, simulation-core
+
+**Context.** DK2 reads the host's local time each world turn (`0x0050A850`). On a Saturday from 00:58:00 to 00:59:59 it makes
+creatures dance. The owner left this out on 2026-10-07 and asked for it on 2027-01-01. A simulation that reads a clock cannot be
+replayed.
+
+**Decision.** The host sends `HostClockCommand`, the weekday and the time, on a turn where the answer would change or the message is due. The
+simulation applies DK2's rule to it and keeps the flag, saved and hashed (`WorldState.SaturdayDance`). The rest is DK2's: message
+98, the kick in each playing player's frame, state 158 and the Heart's music. Multiplayer ignores the clock, as DK2 does. The
+dying are kicked too, DK2's own defect DK2-283, built under ADR-0783.
+
+**Consequences.** A journal replays the dance at any hour. A watched computer-player run sends no clock, so its result does not
+depend on the day, and a save made in the dance keeps dancing there. The late-night lines of message 89 (Q747) could use the same
+command; they stay parked.

@@ -251,7 +251,7 @@ heart's position (slot `+0x68`, then `+0x195`).
 | `0xF4`, same handle, tile centre | [0x004DAE40](functions/004DAE40.md) at `0x004DB102`: the local keeper's collapse | STRONGLY INFERRED site | waits: that function is research only |
 | `0x150`, handle 0, at the heart object, whatever the game turn | [0x0043CC30](functions/0043CC30.md) at `0x0043CE85`: a pending beat the one-second wall-clock gate lets through | STRONGLY INFERRED | `HeartBeatSound`, requested through `LevelSoundDriver` when Godot consumes the beat |
 | `0x2F9`, the object's handle, terrain 14's category | unnamed code at `0x004A32F9`: an object's update that works wall tiles down through `Tile_ApplyWork` with their whole health | HYPOTHESIS: the defeat collapse's destroyer object | waits: not built |
-| casino `0x316`, then `0x33E` | [0x004D9A60](functions/004D9A60.md) at `0x004DA00F`, `0x004DA114`: while world `+0x723A` bit 0 is set (the host-clock Saturday dance, [0x0050A850](functions/0050A850.md)); category terrain 0x18 (`ROOM_CASINO`) | STRONGLY INFERRED site | waits: the host clock is not an input of ours (Q571) |
+| casino `0x316`, then `0x33E` | [0x004D9A60](functions/004D9A60.md) at `0x004DA00F`, `0x004DA114`: while world `+0x723A` bit 0 is set (the host-clock Saturday dance, [0x0050A850](functions/0050A850.md)); category terrain 0x18 (`ROOM_CASINO`) | STRONGLY INFERRED site | built: `SaturdayDanceRules.HeartFrame` (ADR-0860) |
 
 `0x329` has three samples, `0x150` one and `0x2F9` four, all only in `room_dungeon_heart`; `0xDA` has one to three in
 that category and in 27 creature categories (the creature death sound, Phase W6); `0xF4` and `0xF1` one each in it.

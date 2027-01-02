@@ -9,7 +9,7 @@ systems: [creatures]
   hand, a raw scan of `.text` for every immediate equal to the id, the `+0xDF` stores
   (`travel-states.md` §2.4) and the room table's `+0x19`/`+0x1D` (`portals-room-handler-table.md`).
 - **Built:** ADR-0402 (60, 62, 70, 154). **Unreachable:** 0, 2, 61, 72, 73, 74, 207, 208, 212, 213,
-  215, 245, 258, 262, and the thirteen of §8. **To build:** 158 (Q571).
+  215, 245, 258, 262, and the thirteen of §8. **Built last:** 158 (section 3).
 - The dispatcher skips the handler of state 0 (`0x00477282`) and sets 1 when a handler returns 0
   (`0x004772B4`–`0x004772B7`).
 
@@ -92,7 +92,7 @@ kicker's Age-0 run is not built. The leave from the Research category releases t
 counted clip (`AnimationTimingRules.CountedHoldTicks`), HYPOTHESIS. Not read: whether state 1's handler
 cuts action 35 short.
 
-## 3. 158: the Saturday-night dance — to build (Q571)
+## 3. 158: the Saturday-night dance
 
 **Entry.** `0x004C5780`, which the player tick `0x004B9740` calls at `0x004B9B36` while world
 `+0x723A` bit 0 is set: every creature of the player not in a group-1 state and not already in 158 is
@@ -102,17 +102,19 @@ kicked to 1 and then to 158 (`0x004C57BC`, `0x004C57C8`).
 turn and reads the host's local clock (`GetLocalTime` through `0x005B5D20` and `0x005B5CD0`): it sets
 it on a Saturday from 00:58:00 to 00:59:59 (`0x0050A8D7`), and at 00:58:00 exactly posts message 98
 to the local player (`0x0050A8CA`). It returns at once, leaving the flag as it is, when
-`[0x0075AD4B]` is 3 (`0x0050A858`; that mode not read). Its readers are 158 (`0x004576EE`), the
+`[0x0075AD4B]` is 3 (`0x0050A858`), which is multiplayer. Its readers are 158 (`0x004576EE`), the
 player tick (`0x004B9B2D`) and the Dungeon Heart's room update `0x004D9A60` (`0x004D9F89`), which
-with the flag set spawns room effect `0x316` and sets room `+0x3D` to 1, and with it clear removes
-it and spawns `0x33E` (presentation, not read further).
+with the flag set plays sound `0x316` and sets room `+0x3D` to 1, and with it clear stops
+it and plays `0x33E` once.
 
 **158** (`0x004576E0`): with the flag clear, 0. At `Age` 1 a running action is ended. Whenever no
 action runs: action 57 with art slot 28, else action 35 with art slot 8, else 0.
 
-**Ours.** Not built yet; the owner reopened it on 2027-01-01. The simulation would need the host's clock as an input, which a lockstep and
-replay design must inject and record; a message 98; the kick in the player tick; and the Heart's
-effect. Q571.
+**Ours.** Built (ADR-0860, Q571). `HostClockCommand` brings the host's clock in as a recorded command; `SaturdayDanceRules` holds the
+flag, the kick, 158's handler and the Heart's part. The kick also takes the dying, who fall again each turn and never dance
+([004C5780](functions/004C5780.md), DK2-283). The Heart's `0x316` and `0x33E` are the Casino's party music and its end, and a ruined
+Heart plays them too ([004D9A60](functions/004D9A60.md)). Two limits: three creature types have neither clip and only idle
+([004C5780](functions/004C5780.md)), and a save made in the dance keeps it in a watched run ([0050A850](functions/0050A850.md)).
 
 ## 4. 72, 73 and 74: a walk to the Heart to pray — unreachable, STRONGLY INFERRED
 

@@ -322,4 +322,4 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
 - 154, the eviction a Casino's sale, loss or neighbour's change starts (`0x004D70D0`, `0x004D7100`,
   `0x004E44E0`), has a built return handler (ADR-0402, ADR-0406); neighbour
   notifications retain the deferred adapter outside the [live Library path](library-neighbour-kick.md).
-  158 is not built (Q571).
+  158, the Saturday-night dance, is in [room-return-states.md](room-return-states.md#3-158-the-saturday-night-dance).
