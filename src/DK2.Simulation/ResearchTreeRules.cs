@@ -21,9 +21,10 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/research-tree.md")]
 public static class ResearchTreeRules
 {
+    private const int TilesPerEffect = 9, EffectHeight = 0x1800;
+
     /// <summary>Research kinds, as the list uses them. Not availability kinds: see
     /// <see cref="AvailabilityKindOf"/>.</summary>
-    private const int TilesPerEffect = 9, EffectHeight = 0x1800;
     public const int KindRoom = 1, KindDoor = 2, KindTrap = 3, KindSpell = 4;
 
     /// <summary>The Spell Book object, DK2's literal 4 in the grant functions and the shelf
@@ -460,7 +461,7 @@ public static class ResearchTreeRules
     /// other goes to a shelf found as a new book's is (one draw), or stays when there is none.</summary>
     /// <remarks>Suspected DK2 defect: unfiled: after such a move (<c>0x004E19D3</c>) the walk reads the next link of the
     /// thing it moved (<c>0x004E19E2</c>), so it goes on down the new tile and the rest of the old one is passed by.</remarks>
-    internal static void AdoptFloor(in StateHookContext hooks, RoomInstance library)
+    private static void AdoptFloor(in StateHookContext hooks, RoomInstance library)
     {
         WorldState world = hooks.World;
         var things = new List<ObjectState>();
@@ -528,6 +529,14 @@ public static class ResearchTreeRules
     internal static void Reshelve(in StateHookContext hooks, RoomInstance library)
     {
         ReleaseStored(hooks.World, hooks.Database, library.TileIndices, library.OwnerPlayerId);
+        AdoptFloor(hooks, library);
+    }
+
+    /// <summary>The Library's owner slot (<c>0x004E1830</c>), once <paramref name="library"/> is its new owner's: its
+    /// things leave the old one, and the new one takes in what lies on the floor.</summary>
+    internal static void ChangeHands(in StateHookContext hooks, RoomInstance library, PlayerId oldOwner)
+    {
+        ReleaseStored(hooks.World, hooks.Database, library.TileIndices, oldOwner);
         AdoptFloor(hooks, library);
     }
 

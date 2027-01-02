@@ -308,6 +308,28 @@ public sealed class LibraryBooksTests
         Assert.Equal((Researchable, Available), (world.Availability(Keeper, AvailabilityKind.Door, Door), world.Availability(Rival, AvailabilityKind.Door, Door)));
     }
 
+    /// <summary>The general defeat (<c>0x004DAB09</c>) hands each Library to the neutral player, who takes nothing that is
+    /// neutral: the books are let go, and lie there for the next keeper.</summary>
+    [Fact]
+    public void AFallenKeepersLibraryLetsItsBooksGo()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        Build(db, world, 4, 4);
+        ref TileState heart = ref world.Tile(20, 20);
+        (heart.TerrainId, heart.OwnerPlayerId) = (Dk2TerrainFixture.DungeonHeartTerrain, Keeper);
+        ObjectState book = Shelved(db, world, 5, 5), special = Shelved(db, world, 5, 5, Special);
+        (GameSimulation sim, Draws draws) = Run(db, world, new Probe(c => DefeatRules.OnDeathTurn(c, Keeper)));
+
+        sim.Tick();
+
+        Assert.Equal(PlayerIds.Neutral, world.Tile(5, 5).OwnerPlayerId);
+        Assert.Equal((PlayerIds.Neutral, PlayerIds.Neutral), (book.OwnerPlayerId, special.OwnerPlayerId));
+        Assert.Equal((-1, -1, LibraryBookRules.ReleasedProcess), (book.StoredRoomAnchorTileIndex, special.StoredRoomAnchorTileIndex, book.ProcessState));
+        Assert.Equal(Researchable, world.Availability(Keeper, AvailabilityKind.Door, Door));
+        Assert.Empty(draws.Bounds);
+    }
+
     [Fact]
     public void TwoLibrariesJoinedKeepTheBooksOfBoth()
     {

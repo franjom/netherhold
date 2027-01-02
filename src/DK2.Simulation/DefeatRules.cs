@@ -107,6 +107,12 @@ public static class DefeatRules
                 Systems.CombatPitSystem.ReleaseAttached(context, place => place.In(room));   // 0x004D8000
             }
 
+            if (room.Definition.TypeId == RoomTypeId.Library
+                && RoomIndex.RoomAt(world, database, room.TileIndices[0]) is { } library)
+            {
+                ResearchTreeRules.ChangeHands(context.Hooks, library, playerId);   // 0x004E1830
+            }
+
             ChickenMovementRules.ChangeHands(world, database, room);   // a Hatchery's
             GoldStore.Recapture(world, database, room, context.Rng, context);   // a Treasury's (ADR-0668)
             rooms++;

@@ -300,16 +300,25 @@ public sealed class ResearchTreeTests
         CreatureState it = Researcher(db, world);
         it.HeldPlace = new RoomPlace(it.JobTileIndex, RoomCapacityRules.Units);   // the enter hook's claim
         (GameSimulation sim, ListEventSink events) = Simulation(db, world);
-        var seen = new HashSet<int>();
+        var stateAtDelivery = new List<int>();
 
         for (int i = 0; i < Second * 12; i++)
         {
+            int delivered = events.Events.Count(e => e.Kind == "research_completed");
             sim.Tick();
-            seen.Add(it.Dk2StateId);
+            if (events.Events.Count(e => e.Kind == "research_completed") > delivered)
+            {
+                stateAtDelivery.Add(it.Dk2StateId);
+            }
+            else
+            {
+                Assert.NotEqual(1, it.Dk2StateId);
+            }
         }
 
-        // The one holder is the researcher itself, which runs 60 in the same update; with no art in slot 8 it is left idle.
-        Assert.Equal(shelfFree, seen.Contains(1));
+        // The one holder is the researcher itself, which runs 60 in the same update; with no art in slot 8 that leaves it idle.
+        Assert.Equal(shelfFree, stateAtDelivery.Count > 0);
+        Assert.All(stateAtDelivery, state => Assert.Equal(1, state));
         Assert.Equal(shelfFree, events.Events.Any(e => e.Kind == "research_completed"));
     }
 
