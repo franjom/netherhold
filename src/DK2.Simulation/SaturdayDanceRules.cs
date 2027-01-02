@@ -62,7 +62,7 @@ public static class SaturdayDanceRules
     /// <summary><c>0x004C5780</c>, in the frame of <paramref name="player"/> while the flag is set: each of its creatures in a
     /// state outside the spared group is set to 1 and then to 158, fighters and workers too. Neither call's answer is read,
     /// so one the state rule refuses stays where it was. A creature in the hand refuses both (<c>0x00476D5A</c>).
-    /// <para>DK2's own defect, built as it is (ADR-0783): the dying are kicked too. They never dance
+    /// <para>DK2's own defect DK2-283, built as it is (ADR-0783): the dying are kicked too. They never dance
     /// (<see cref="FallAgain"/>).</para></summary>
     internal static void Kick(SimulationContext context, PlayerId player)
     {

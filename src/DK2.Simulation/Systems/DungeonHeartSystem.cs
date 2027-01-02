@@ -163,12 +163,16 @@ public sealed class HeartFrameStep : IRoomTickStep
         RoomTickSystem.RunAlone(context, this);
     }
 
-    /// <summary>A Heart room of a keeper that has a heart tile in it: the keeper's frame runs once, whatever
-    /// the room's shape.</summary>
     public bool Applies(SimulationContext context, RoomInstance room)
     {
-        if (room.Definition.TypeId != RoomTypeId.DungeonHeart || !PlayerIds.IsKeeper(room.OwnerPlayerId)
-            || !context.World.HasPlayer(room.OwnerPlayerId))
+        return room.Definition.TypeId == RoomTypeId.DungeonHeart;
+    }
+
+    /// <summary>A Heart room of a keeper that has a heart tile in it: the keeper's frame runs once, whatever
+    /// the room's shape.</summary>
+    private static bool HoldsTheKeepersHeart(SimulationContext context, RoomInstance room)
+    {
+        if (!PlayerIds.IsKeeper(room.OwnerPlayerId) || !context.World.HasPlayer(room.OwnerPlayerId))
         {
             return false;
         }
@@ -177,7 +181,19 @@ public sealed class HeartFrameStep : IRoomTickStep
         return tile >= 0 && room.Contains(tile);
     }
 
+    /// <summary>The Saturday-night part belongs to every Heart room: a ruined one, captured or not, jumps straight to it
+    /// (<c>0x004D9B02</c>-<c>0x004D9B09</c>, room <c>+0x9A</c> bit 0).</summary>
     public void Tick(SimulationContext context, RoomInstance room)
+    {
+        if (HoldsTheKeepersHeart(context, room))
+        {
+            KeeperFrame(context, room);
+        }
+
+        SaturdayDanceRules.HeartFrame(context, Name, room);   // 0x004D9F82
+    }
+
+    private void KeeperFrame(SimulationContext context, RoomInstance room)
     {
         WorldState world = context.World;
         GameDatabase database = context.Database;
@@ -204,8 +220,6 @@ public sealed class HeartFrameStep : IRoomTickStep
             RoomFrame(context, ref player, database[VariableTypeId.DungeonHeartObjectHealth],
                 database[VariableTypeId.DungeonHeartHealthRegenerationPerSecond]);
         }
-
-        SaturdayDanceRules.HeartFrame(context, Name, room);   // 0x004D9F82, which every path above reaches
     }
 
     /// <summary>Every <c>var19 + 1</c> turns (<see cref="PlayerState.HeartRegenCountdown"/>,

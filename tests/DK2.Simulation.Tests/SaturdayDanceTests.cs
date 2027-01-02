@@ -600,6 +600,36 @@ public sealed class SaturdayDanceTests
         Assert.Empty(Heard());
     }
 
+    /// <summary>A ruined Heart skips its own frame, not the dance (<c>0x004D9B09</c>), also once another keeper has taken it.</summary>
+    [Theory]
+    [InlineData(Keeper)]
+    [InlineData(Rival)]
+    [InlineData(PlayerIds.Neutral)]
+    public void ARuinedHeartPlaysTheMusicWhoeverOwnsIt(byte owner)
+    {
+        (GameDatabase db, WorldState world) = Open();
+        Dk2TerrainFixture.HeartRoom(world, db, Keeper);
+        RoomInstance room = RoomIndex.Build(world, db).Single(r => r.Definition.TypeId == RoomTypeId.DungeonHeart);
+        RoomRules.Ruin(world, room);
+        world.Player(Host).HeartRuined = true;
+        world.Player(Host).HeartHealth = 0;
+        foreach (int index in room.TileIndices)
+        {
+            world.TileAtIndex(index).OwnerPlayerId = owner;
+        }
+
+        var events = new ListEventSink();
+        var sim = new GameSimulation(db, world, 1, [new HostClockSystem(), new HeartFrameStep()]);
+        sim.ObserveWith(events);
+
+        sim.Tick(Begin());
+        sim.Tick(End());
+
+        Assert.Equal([ThingSoundEvent.PartyMusic, ThingSoundEvent.PartyEnded],
+            events.Events.Where(e => e.ThingSound is { Stop: false, Event: ThingSoundEvent.PartyMusic or ThingSoundEvent.PartyEnded })
+                .Select(e => e.ThingSound!.Value.Event));
+    }
+
     private static CreatureState Dancer(GameDatabase db, WorldState world)
     {
         CreatureState fighter = world.SpawnCreature(db, FighterId, Keeper, At);
