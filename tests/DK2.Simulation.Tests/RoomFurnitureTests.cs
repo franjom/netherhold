@@ -247,6 +247,30 @@ public sealed class RoomFurnitureTests
         Assert.Equal(again, !before.SequenceEqual(Ids(world, 4, 4, 4, 4)));
     }
 
+    /// <summary>The sides of a worked tile are taken north, east, south, west (<c>0x004ECDB0</c>): a Training Room on the
+    /// earlier side draws for its wall Target before a Hatchery on the later one draws for its coop.</summary>
+    [Theory]
+    [InlineData(11, 6, 7, 7)]
+    [InlineData(11, 6, 10, 9)]
+    [InlineData(10, 9, 7, 7)]
+    public void WorkBetweenTwoRoomsMakesThemAgainInTheOrderOfTheSides(int trainingX, int trainingY, int hatcheryX, int hatcheryY)
+    {
+        GameDatabase db = Database();
+        WorldState world = World(db);
+        WallAbove(world, trainingX, trainingY, 3);
+        Paint(db, world, RoomTypeId.TrainingRoom, trainingX, trainingY);
+        Paint(db, world, RoomTypeId.Hatchery, hatcheryX, hatcheryY);
+        (Draws draws, GameSimulation sim) = Start(db, world);
+        world.Tile(10, 8).TerrainId = Dk2TerrainFixture.Rock;
+        world.Tile(10, 8).OwnerPlayerId = PlayerIds.Neutral;
+        draws.Bounds.Clear();
+        world.QueueWork(new TileWorkOrder(world.TileIndex(new TilePos(10, 8)), TileWorkKind.Reinforce, Keeper, Multiplier: 1000));
+
+        sim.Tick();
+
+        Assert.Equal([Target, Coop], draws.Bounds);
+    }
+
     /// <summary>The floor pass and then the wall pass, each down the slab chain (<c>0x004EE079</c>, <c>0x004EE7E1</c>).</summary>
     [Fact]
     public void ThePiecesAreMadeFloorFirstDownTheChainThenTheWallsPieces()
