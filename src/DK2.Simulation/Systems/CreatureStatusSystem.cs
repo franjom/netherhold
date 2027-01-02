@@ -188,12 +188,6 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
         LairRules.CheckBed(context, definition, creature); // 0x00488E51
         FinaleRules.HornyAmbience(context, SystemName, creature, definition);
 
-        // 67, 77 and 120, the slap's reaction (0x0046F1F0, ADR-0401), for every creature.
-        if (creature.Activity == CreatureActivity.Slapped)
-        {
-            SlapRules.React(context, SystemName, creature, definition);
-        }
-
         PossessionAbilityRules.BeginPrayer(context, creature);
         if (((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny))
         {

@@ -64,26 +64,25 @@ public class SlapClipCompletionTests
         CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(9, 9));
         StatePlacement.Place(goblin, CreatureStateMachine.Idle);
         var sink = new ListEventSink();
-        var sim = new GameSimulation(db, world, seed: 7, [new KeeperSpellSystem(), new ShotSystem(), new PossessionSystem(), new HandSystem(), new CreatureStatusSystem()]);
+        var sim = new GameSimulation(db, world, seed: 7, [new KeeperSpellSystem(), new ShotSystem(), new PossessionSystem(), new HandSystem(), new CreatureStatusSystem(), new SlapReactionStep()]);
         sim.ObserveWith(sink);
         return (sim, goblin, sink);
     }
 
     /// <summary>How many turns after the reaction's entry the clip's first wrap poll ends it, from the clip's
-    /// own data: the install's rate, the first advance that wraps, then the poll's turn. A rate-zero install
-    /// (no clip) ends at its first poll, the install turn plus one.</summary>
+    /// own data: the install's rate, the advances to the wrap, the first of them on the slap's own turn, then the poll's
+    /// turn. A rate-zero install (no clip) ends at its first poll, the turn after the slap's.</summary>
     private static int EndAge(CreatureDef definition)
     {
         CreatureAnimationTiming art = definition.ArtSlot(SlapRules.ReactionArtSlot);
         if (art.ResourceType != 6 || art.FrameCount == 0 || art.FramesPerSecond == 0)
         {
-            return 2;
+            return 1;
         }
 
         int duration = art.FrameCount * PhaseOne / art.FramesPerSecond;
         int rate = Math.Min(PhaseOne - 1, (PhaseOne * PhaseOne) / (duration * SimulationTiming.OriginalTicksPerGameSecond));
-        int wraps = PhaseOne / rate + (PhaseOne % rate == 0 ? 0 : 1);
-        return wraps + 1;
+        return PhaseOne / rate + (PhaseOne % rate == 0 ? 0 : 1);
     }
 
     [Fact]
@@ -94,21 +93,20 @@ public class SlapClipCompletionTests
         CreatureDef definition = db.CreatureById(Goblin);
         int endAge = EndAge(definition);
         int hold = AnimationTimingRules.CountedHoldTicks(definition, SlapRules.ReactionArtSlot, 0);
-        Assert.Equal(endAge, hold);
+        Assert.Equal(endAge + 1, hold);
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         long entered = goblin.StateEnteredTick;
-        sim.Tick();   // age 1: action 19 begins with its clip (0x0046F21D)
-        Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
-        for (int i = 0; i < endAge - 2; i++)   // ages 2 to endAge-1: the clip runs, wrapping at the last
+        Assert.NotEqual(0, goblin.ActionAnimationPhase);   // action 19 began with its clip this turn and advanced (0x0046F21D)
+        for (int i = 0; i < endAge - 1; i++)   // the clip runs, wrapping at the last
         {
             sim.Tick();
             Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         }
         Assert.True((goblin.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);   // the wrap: one turn before the end
         long until = goblin.ActionUntilTick;   // the compatibility marker, still unexpired at the end
-        Assert.Equal(entered + 1 + hold, until);
+        Assert.Equal(entered + hold, until);
         sim.Tick();   // age endAge: the poll (0x00496AA0) ends the action on the wrap
         Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
         Assert.Equal(entered + endAge, sim.CurrentTick.Value - 1);
@@ -118,7 +116,7 @@ public class SlapClipCompletionTests
     }
 
     [Fact]
-    public void AReslapWhileTheClipRunsKeepsItsEntryAndEndsWhereTheClipWraps()
+    public void AReslapWhileTheClipRunsEntersAfreshAndEndsWhereTheClipWraps()
     {
         GameDatabase db = Db(clip: true);
         (GameSimulation sim, CreatureState goblin, ListEventSink sink) = Start(db);
@@ -127,25 +125,25 @@ public class SlapClipCompletionTests
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         long entered = goblin.StateEnteredTick;
-        sim.Run(endAge - 3);   // ages 1 to endAge-3: the clip runs, not yet wrapped
+        sim.Run(endAge - 3);   // the clip runs, not yet wrapped
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         Assert.Equal(ActionAnimationFlags.None, goblin.ActionAnimationFlags & (ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped));
         int health = goblin.Health;
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));   // the re-slap
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
-        Assert.Equal(entered, goblin.StateEnteredTick);   // no restart: the running clip is kept (0x004967BA)
+        Assert.Equal(entered + endAge - 2, goblin.StateEnteredTick);   // a new entry (0x00476F93), with the running clip kept (0x004967BA)
         Assert.True(goblin.Health < health);
         Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);   // the sound gate stays shut
         Assert.Equal(2, sim.World.Player(Keeper).SlapCount);
 
-        sim.Run(endAge - 3);   // the clip wraps and its poll ends it where the first one did
+        sim.Run(2);   // the clip wraps and its poll ends it where the first slap's would have
         Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
         Assert.Equal(entered + endAge, sim.CurrentTick.Value - 1);
     }
 
     [Fact]
-    public void AReslapOnTheWrapTurnKeepsItsEntryAndEndsOnTheWrapPoll()
+    public void AReslapOnTheWrapTurnEndsOnTheWrapPoll()
     {
         GameDatabase db = Db(clip: true);
         (GameSimulation sim, CreatureState goblin, ListEventSink sink) = Start(db);
@@ -153,15 +151,15 @@ public class SlapClipCompletionTests
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
         long entered = goblin.StateEnteredTick;
-        sim.Run(endAge - 2);   // ages 1 to endAge-2: the clip runs, not yet wrapped
+        sim.Run(endAge - 2);   // the clip runs, not yet wrapped
         Assert.Equal(ActionAnimationFlags.None, goblin.ActionAnimationFlags & (ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped));
         int health = goblin.Health;
 
-        // The re-slap lands on the wrap turn: the clip is still mid-play when the probe runs, and the
-        // turn's advance wraps it after the handler. No restart, no second cry, the end is the wrap's poll.
+        // The re-slap lands on the wrap turn: the begin keeps the clip mid-play, and the turn's advance wraps it after
+        // the handler. No restart, no second cry, the end is the wrap's poll.
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
-        Assert.Equal(entered, goblin.StateEnteredTick);
+        Assert.Equal(entered + endAge - 1, goblin.StateEnteredTick);
         Assert.True(goblin.Health < health);
         Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);
         Assert.True((goblin.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);   // this tick's advance wrapped the clip
@@ -184,23 +182,20 @@ public class SlapClipCompletionTests
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         Assert.True((goblin.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);
 
-        // The re-slap lands on the end turn, before the poll that would end the first reaction: the probe
-        // sees the wrapped clip, so the re-slap takes a fresh entry and cries again. The start turn's begin
-        // keeps the wrapped looping clip (0x004967CC-DC retains a matching art while the loop stays set, even
-        // wrapped; EndAction 0x00496D3E-74 clears the action block, not the clip flags), so the kept wrap
-        // ends it one poll later, at the new entry plus two.
+        // The re-slap lands on the turn whose poll ends the first reaction. Its begin keeps the wrapped looping clip
+        // (0x004967CC-DC retains a matching art while the loop stays set, even wrapped; EndAction 0x00496D3E-74 clears the
+        // action block, not the clip flags) and cries, as the phase has just wrapped (0x00496865-0x004968AC). The wrap is
+        // still marked, so the next turn's poll ends it.
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         Assert.Equal(entered + endAge, goblin.StateEnteredTick);
         Assert.Equal(2, sink.Events.Count(e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped));
 
-        sim.Tick();   // the start turn: the wrapped looping clip is kept (0x004967CC-DC)
-        Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         Assert.True((goblin.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);
 
         sim.Tick();   // the kept wrap's poll ends it
         Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
-        Assert.Equal(entered + endAge + 2, sim.CurrentTick.Value - 1);
+        Assert.Equal(entered + endAge + 1, sim.CurrentTick.Value - 1);
     }
 
     [Fact]
@@ -213,9 +208,9 @@ public class SlapClipCompletionTests
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         long entered = goblin.StateEnteredTick;
-        sim.Run(2);   // ages 1 to 2: the clip runs, not yet wrapped
+        sim.Tick();   // the clip runs, not yet wrapped
         long until = goblin.ActionUntilTick;
-        Assert.Equal(entered + 1 + hold, until);
+        Assert.Equal(entered + hold, until);
         Assert.True(CreatureCurrentAction.IsRunning(goblin, sim.CurrentTick));
 
         // The public interruption: possess the recoiling creature through the spell, leave it before the wrap.
@@ -245,10 +240,8 @@ public class SlapClipCompletionTests
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
-        sim.Tick();   // age 1: the install leaves rate zero (0x00496700)
-        Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
-        Assert.Equal(0, goblin.ActionAnimationRate);
-        sim.Tick();   // age 2: the first poll ends it — the rate-zero install's poll, not the marker
+        Assert.Equal(0, goblin.ActionAnimationRate);   // the install leaves rate zero (0x00496700)
+        sim.Tick();   // the first poll ends it — the rate-zero install's poll, not the marker
         Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
         Assert.Equal((0, 0), (goblin.PhysicalVelocityX, goblin.PhysicalVelocityY));
         Assert.Contains(sink.Events, e => e.Kind == "slap_reaction");

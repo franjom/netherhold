@@ -49,6 +49,7 @@ public class SimulationSystemsOrderTests
             "CreatureUpdateSystem/GraveyardRiseStep",
             "CreatureUpdateSystem/StunStarterStep",
             "CreatureUpdateSystem/SaturdayDanceStep",
+            "CreatureUpdateSystem/SlapReactionStep",
             "CreatureUpdateSystem/CreatureEatSystem",
             "CreatureUpdateSystem/CreatureSleepSystem",
             "CreatureUpdateSystem/PaydaySystem",

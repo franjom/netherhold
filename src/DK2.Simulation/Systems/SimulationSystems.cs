@@ -147,6 +147,7 @@ public static class SimulationSystems
             new GraveyardRiseStep(), // state 198: a raised Vampire (Q1085)
             new StunStarterStep(), // state 209: an Imp the Stun Imps special hit (Q1308)
             new SaturdayDanceStep(), // state 158 (Q571)
+            new SlapReactionStep(), // states 67, 77 and 120: the slap's recoil (Q1801)
             // The state handlers. A creature holds one state, so their order among themselves is
             // only which system owns it. A creature the scan engaged runs its fight state now (ADR-0555).
             eat,

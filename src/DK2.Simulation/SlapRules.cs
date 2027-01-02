@@ -136,65 +136,47 @@ public static class SlapRules
             RoomTypeId.Prison => PrisonState,
             _ => ReactionState,
         };
-        // A re-slap re-enters the state, but the starter keeps a matching mid-play clip (0x004967BA):
-        // no restart or second cry (0x004968AC). Once the poll sees its wrap (0x00496BDF), a re-slap takes
-        // a fresh entry. Ours probes the same flags and keeps the reaction's entry turn. For 67/120,
-        // the move ends the running action, so retain the previous remake's finite marker for interruption
-        // compatibility; the retained clip decides completion.
-        long now = context.Tick.Value, entered = creature.StateEnteredTick, until = creature.ActionUntilTick;
-        bool begun = now - entered >= 2;
-        bool recoiling = creature.Dk2StateId == target && (!begun || !ActionAnimationClock.CountedActionEnded(creature));
-        // 0x0048B9BC and 0x0048B9D4 end the running action before the move; 77's reaction does at age 1 (0x0046F20D).
+        // 0x0048B9BC and 0x0048B9D4 end the running action before the move; 77's reaction does at age 1 (0x0046F20D). A slap during
+        // the reaction is no exception: the state is entered afresh, and the begin keeps the running clip (React).
         if (target != ReactionState)
         {
-            CreatureStateMachine.EndAction(creature);
+            CreatureStateMachine.EndActionKeepingArt(creature);
         }
 
-        if (!CreatureStateMachine.TrySetState(context.Hooks, creature, target, now))
+        if (!CreatureStateMachine.TrySetState(context.Hooks, creature, target, context.Tick.Value))
         {
             return false;
         }
 
-        if (recoiling)
-        {
-            creature.StateEnteredTick = entered;
-            if (begun)
-            {
-                creature.ActionUntilTick = until;
-            }
-        }
         // DK2 moves only a walking state and the reaction zeroes the velocity, so the walk ends here;
         // ours' mover would carry on along a loaded route (CasinoJackpotRules.Kick does the same).
         creature.StopMoving();
         return true;
     }
 
-    /// <summary><c>0x0046F1F0</c>, a turn of 67, 77 or 120. At <c>Age</c> 1 a running action ends and action 19
-    /// begins with its clip (<c>0x0046F21D</c>, keep-or-install). The clip decides the end: the first turn its poll
-    /// (<c>0x00496AA0</c>) sees the wrap the advance (<c>0x004B3C10</c>) set, the action ends, one turn after the
-    /// wrap. The <c>ActionUntilTick</c> field keeps the pre-change remake's finite marker, which no Begin, poll
-    /// or advance reads (the native reaction has no finite deadline); an off-state that leaves the creature
-    /// with no ending action (a possessor's leave to idle) retains that marker until it expires, as the
-    /// previous implementation did. Ours asks the action's sound at <c>Age</c> 0, the cry
-    /// <c>0xC5</c> (ADR-0831). Then: a Horny to 238 (not reached: a slapped Horny departs before the move, ADR-0776);
+    /// <summary><c>0x0046F1F0</c>, a turn of 67, 77 or 120. On the slap's own turn, DK2's <c>Age</c> 1 (raised before the call,
+    /// <c>0x00477022</c>) and ours 0, a running action ends and action 19 begins with its clip (<c>0x0046F21D</c>,
+    /// keep-or-install). The keep decides what a slap during the reaction does: the clip plays on, and the cry <c>0xC5</c> is asked
+    /// only of a clip that starts or has just wrapped (<see cref="ActionAnimationClock.BeginSoundDue"/>). The clip decides the end: the first
+    /// turn its poll (<c>0x00496AA0</c>) sees the wrap the advance (<c>0x004B3C10</c>) set, the action ends, one turn after the
+    /// wrap. The <c>ActionUntilTick</c> field is a finite marker that no Begin, poll or advance reads (the native reaction has
+    /// no finite deadline); an off-state that leaves the creature with no ending action (a possessor's leave to idle) retains it
+    /// until it expires. Then: a Horny to 238 (not reached: a slapped Horny departs before the move, ADR-0776);
     /// a place in a Workshop to 63, a Prison to 115, a Torture Chamber to 130; otherwise a worker to 10; otherwise,
     /// or refused, idle. While it runs a foreign or locked door on the creature's tile stops the knock-back; its
     /// end zeroes the vector and the marker.</summary>
     public static void React(SimulationContext context, string system, CreatureState creature, CreatureDef definition)
     {
         long now = context.Tick.Value;
-        long age = now - creature.StateEnteredTick;
-        if (age == 0)
+        if (now == creature.StateEnteredTick)
         {
-            CreatureActionSounds.Begin(context, system, creature, ReactionAction);   // 0x0046F217, the table sound (ADR-0831)
-            StopAtADoor(context.World, creature);
-            return;
-        }
-
-        if (age == 1)
-        {
-            CreatureStateMachine.EndAction(creature);   // 0x0046F20D
+            CreatureStateMachine.EndActionKeepingArt(creature);   // 0x0046F20D
             ActionAnimationClock.Begin(creature, definition, ReactionArtSlot, context.Rng);   // 0x0046F21D
+            if (ActionAnimationClock.BeginSoundDue(creature))
+            {
+                CreatureActionSounds.Begin(context, system, creature, ReactionAction);   // the table sound (ADR-0831)
+            }
+
             creature.ActionUntilTick = now + AnimationTimingRules.CountedHoldTicks(definition, ReactionArtSlot, 0);
             context.Emit(system, "slap_reaction", $"creature={creature.Id} state={creature.Dk2StateId}");
             StopAtADoor(context.World, creature);
@@ -234,6 +216,8 @@ public static class SlapRules
             StateShadow.ToIdle(context, system, creature);
         }
 
-        ActionAnimationClock.Advance(creature, definition);   // 0x004B3AD0, after the handler, on the end turn too
+        // With no action left the late chooser (0x0048BE50) puts standing or movement art on this turn and advances that; a
+        // finished recoil left on would cut the next slap's short.
+        creature.LateChooserOwnsArt = true;
     }
 }

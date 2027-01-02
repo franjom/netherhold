@@ -69,7 +69,8 @@ public class HandTests
             new ImpTaskSystem(),
             new TileWorkSystem(),
             new CreatureAngerSystem(),
-            new CreatureStatusSystem(),   // the slap's reaction, 77 (ADR-0401)
+            new CreatureStatusSystem(),
+            new SlapReactionStep(),   // 77 (ADR-0401)
             new ObjectMovementSystem(),
         ]);
         if (sink is not null)

@@ -57,18 +57,17 @@ public class SlapStateTests
 
     private static GameSimulation Sim(GameDatabase db, WorldState world, ListEventSink sink)
     {
-        var sim = new GameSimulation(db, world, seed: 7, [new HandSystem(), new CreatureStatusSystem()]);
+        var sim = new GameSimulation(db, world, seed: 7, [new HandSystem(), new CreatureStatusSystem(), new SlapReactionStep()]);
         sim.ObserveWith(sink);
         return sim;
     }
 
-    /// <summary>Runs the reaction's turns through its end: age 1 starts action 19 with its clip, and in this
-    /// fixture the clip's first wrap poll ends it at age five, one turn before the old computed deadline (age
-    /// six), so the hold many turns from age one run it through.</summary>
+    /// <summary>Runs the reaction's turns after the slap's own, through its end: the slap's turn starts action 19 with its
+    /// clip, and the poll that sees the clip's first wrap ends it, one turn before the computed hold is over.</summary>
     private static void SitOut(GameSimulation sim, CreatureState creature)
     {
         int hold = AnimationTimingRules.CountedHoldTicks(sim.Database.CreatureById(creature.CreatureTypeId), SlapRules.ReactionArtSlot, 0);
-        for (int age = 1; age <= hold; age++)
+        for (int age = 1; age < hold; age++)
         {
             sim.Tick();
         }
@@ -87,26 +86,25 @@ public class SlapStateTests
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
         long entered = goblin.StateEnteredTick;
-        sim.Tick();   // age 1: action 19 begins with its clip (0x0046F21D)
         int hold = AnimationTimingRules.CountedHoldTicks(db.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
         Assert.True(hold > 1);
-        Assert.Equal(entered, goblin.StateEnteredTick);
-        Assert.Equal(sim.CurrentTick.Value - 1 + hold, goblin.ActionUntilTick);   // the compatibility marker; the clip's poll, not this, ends it
-        for (int i = 0; i < hold - 2; i++)   // ages 2 to hold-1: the clip runs, wrapping on the last
+        Assert.Equal(sim.CurrentTick.Value - 1, entered);
+        Assert.Equal(entered + hold, goblin.ActionUntilTick);   // action 19 begins on the slap's turn (0x0046F21D); the clip's poll ends it, not this marker
+        for (int i = 0; i < hold - 2; i++)   // the clip runs, wrapping on the last
         {
             Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
             sim.Tick();
         }
         Assert.True((goblin.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);
-        sim.Tick();   // age hold: the clip's first wrap poll ends it, one turn earlier than the old computed deadline
+        sim.Tick();   // the poll that sees the wrap ends it
         Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
-        Assert.Equal(entered + hold, sim.CurrentTick.Value - 1);   // the end turn; the old deadline ran one turn later
+        Assert.Equal(entered + hold - 1, sim.CurrentTick.Value - 1);
         Assert.Equal(1, world.Player(Keeper).SlapCount);
         Assert.Contains(sink.Events, e => e.Kind == "slap_reaction");
     }
 
     [Fact]
-    public void AReSlapOnWorkshopRecoilKeepsItsEntryAndItsFiniteMarker()
+    public void ASecondSlapOnAWorkshopRecoilEntersItAfreshAndKeepsTheRunningClip()
     {
         GameDatabase db = Db();
         WorldState world = Open(db);
@@ -123,18 +121,20 @@ public class SlapStateTests
         Assert.Equal(SlapRules.WorkshopState, goblin.Dk2StateId);
         long entered = goblin.StateEnteredTick;
         int hold = AnimationTimingRules.CountedHoldTicks(db.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
-        sim.Run(2);   // ages 1 to 2: the clip runs, not yet wrapped
-        long until = goblin.ActionUntilTick;
-        Assert.Equal(entered + 1 + hold, until);
+        Assert.Equal(entered + hold, goblin.ActionUntilTick);
+        sim.Tick();   // the clip runs, not yet wrapped
+        int phase = goblin.ActionAnimationPhase;
+        Assert.True(phase > 0);
 
-        // The re-slap's move ends the running action (0x0048B9BC) before it re-enters 67; the retained recoil
-        // restores the entry turn and the pre-change remake's finite marker, as the previous implementation did.
+        // The second slap ends the running action (0x0048B9D4) and sets 67 again, whose entry is this turn's (0x00476F93);
+        // the begin keeps the running clip (0x004967BA), so it neither cries nor lasts longer.
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
-        Assert.Equal((SlapRules.WorkshopState, entered, until), (goblin.Dk2StateId, goblin.StateEnteredTick, goblin.ActionUntilTick));
+        Assert.Equal((SlapRules.WorkshopState, entered + 2, entered + 2 + hold), (goblin.Dk2StateId, goblin.StateEnteredTick, goblin.ActionUntilTick));
+        Assert.True(goblin.ActionAnimationPhase > phase);
         Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);
         Assert.Equal(ActionAnimationFlags.Loop, goblin.ActionAnimationFlags);
 
-        sim.Run(2);   // ages 4 and 5: the wrap, then its poll ends it
+        sim.Run(2);   // the wrap, then its poll ends it where the first slap's would have
         Assert.Equal(WorkshopStep.ChoosingState, goblin.Dk2StateId);
         Assert.Equal(0, goblin.ActionUntilTick);
         Assert.True(goblin.HeldPlace.IsHeld);
@@ -173,7 +173,8 @@ public class SlapStateTests
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
         Assert.Equal(SlapRules.WorkshopState, goblin.Dk2StateId);
-        Assert.Equal(0, goblin.ActionUntilTick);   // its work ended (0x00496D20)
+        int hold = AnimationTimingRules.CountedHoldTicks(db.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
+        Assert.Equal(goblin.StateEnteredTick + hold, goblin.ActionUntilTick);   // its work ended (0x00496D20), action 19 begun
         SitOut(sim, goblin);
 
         Assert.Equal(WorkshopStep.ChoosingState, goblin.Dk2StateId);
@@ -234,7 +235,7 @@ public class SlapStateTests
 
             routed = context.Navigation.TryRoute(goblin, new TilePos(15, 9), Navigation.MoveOptions.Loose);
         });
-        var sim = new GameSimulation(db, world, seed: 7, [walk, new HandSystem(), new CreatureStatusSystem(), new CreatureMovementSystem()]);
+        var sim = new GameSimulation(db, world, seed: 7, [walk, new HandSystem(), new CreatureStatusSystem(), new SlapReactionStep(), new CreatureMovementSystem()]);
         sim.Tick();
         Assert.True(routed && goblin.HasRoute);
 
@@ -247,6 +248,142 @@ public class SlapStateTests
 
         Assert.False(goblin.HasRoute);
         Assert.Equal((x, y), (goblin.PosX, goblin.PosY));
+    }
+
+    /// <summary>The late chooser takes the finished recoil off on the end turn (0x0048BE50), so a later slap plays the
+    /// whole recoil and cries again, on the very next turn or long after.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(40)]
+    public void ASlapAfterTheRecoilPlaysItWholeAgain(int turnsBetween)
+    {
+        GameDatabase db = WithStandingArt(Db());
+        WorldState world = Open(db);
+        CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(9, 9));
+        StatePlacement.Place(goblin, CreatureStateMachine.Idle);
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 7, HandAndCreatures());
+        sim.ObserveWith(sink);
+
+        int first = RecoilTurns(sim, goblin);
+        Assert.NotEqual(SlapRules.ReactionArtSlot, goblin.ActionArtSlot);
+        sim.Run(turnsBetween);
+        int second = RecoilTurns(sim, goblin);
+
+        int hold = AnimationTimingRules.CountedHoldTicks(db.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
+        Assert.Equal((hold - 1, hold - 1), (first, second));
+        Assert.Equal(2, sink.Events.Count(e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped));
+    }
+
+    /// <summary>The dispatcher runs one handler a turn (0x004772AA): the state after the reaction has its first turn on
+    /// the next one, so an Imp idles on the end turn and looks for work on the turn after.</summary>
+    [Fact]
+    public void TheStateAfterTheRecoilHasItsFirstTurnOnTheNextOne()
+    {
+        GameDatabase db = WithStandingArt(Db());
+        WorldState world = Open(db);
+        CreatureState imp = world.SpawnCreature(db, Imp, Keeper, new TilePos(9, 9));
+        StatePlacement.Place(imp, ImpStates.TaskSelection);
+        var sim = new GameSimulation(db, world, seed: 7, HandAndCreatures());
+
+        RecoilTurns(sim, imp);
+        Assert.Equal((CreatureStateMachine.Idle, sim.CurrentTick.Value - 1), (imp.Dk2StateId, imp.StateEnteredTick));
+
+        sim.Tick();
+        Assert.NotEqual(CreatureStateMachine.Idle, imp.Dk2StateId);
+    }
+
+    /// <summary>A slap at work ends the running action before its move (0x0048B9D4), so nothing of it is left for the action poll
+    /// that runs before the reaction's first turn.</summary>
+    [Fact]
+    public void ASlapInTheWorkshopEndsTheWorkBeforeTheReactionsFirstTurn()
+    {
+        GameDatabase db = Db();
+        WorldState world = Open(db);
+        Room(db, world, RoomTypeId.Workshop, 3, 3);
+        CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(4, 4));
+        StatePlacement.Place(goblin, WorkshopStep.ChoosingState + 2);   // 65, at work
+        goblin.HeldPlace = new RoomPlace((4 * world.Width) + 4, RoomCapacityRules.Units);
+        goblin.ActionUntilTick = long.MaxValue;
+        var sim = new GameSimulation(db, world, seed: 7, [new HandSystem()]);
+
+        sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
+
+        Assert.Equal((SlapRules.WorkshopState, 0L), (goblin.Dk2StateId, goblin.ActionUntilTick));
+    }
+
+    /// <summary>A creature felled earlier in the sweep has left the reaction in DK2: it neither cries nor recoils.</summary>
+    [Fact]
+    public void ACreatureFelledThisTurnDoesNotBeginTheRecoil()
+    {
+        GameDatabase db = Db();
+        WorldState world = Open(db);
+        CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(9, 9));
+        StatePlacement.Place(goblin, SlapRules.ReactionState);
+        goblin.StateEnteredTick = 0;
+        goblin.CollapseDue = true;
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 7, [new SlapReactionStep()]);
+        sim.ObserveWith(sink);
+
+        sim.Tick();
+
+        Assert.NotEqual(SlapRules.ReactionArtSlot, goblin.ActionArtSlot);
+        Assert.DoesNotContain(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);
+    }
+
+    /// <summary>A Wait job's hold ends the dispatcher's turn before the handler, without the state's age (0x0047700E): the
+    /// recoil begins on the first turn the hold lets through.</summary>
+    [Fact]
+    public void AHeldDispatcherPutsTheRecoilOff()
+    {
+        GameDatabase db = Db();
+        WorldState world = Open(db);
+        CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(9, 9));
+        StatePlacement.Place(goblin, SlapRules.ReactionState);
+        goblin.StateEnteredTick = 0;
+        goblin.SuspendTicks = 1;
+        var sim = new GameSimulation(db, world, seed: 7, [new CreatureUpdateSystem(new SlapReactionStep())]);
+
+        sim.Tick();
+        Assert.NotEqual(SlapRules.ReactionArtSlot, goblin.ActionArtSlot);
+
+        sim.Tick();
+        Assert.Equal(SlapRules.ReactionArtSlot, goblin.ActionArtSlot);
+    }
+
+    /// <summary>The hand and the whole creature update, in the declared order.</summary>
+    private static ISimulationSystem[] HandAndCreatures()
+    {
+        return [.. Dk2TerrainFixture.DefaultSystems().Where(system => system is HandSystem or HandActionSystem or CreatureUpdateSystem)];
+    }
+
+    /// <summary>Slaps the creature and runs to the end of its reaction; the turns from the slap's to the end's.</summary>
+    private static int RecoilTurns(GameSimulation sim, CreatureState creature)
+    {
+        sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, creature.Id)));
+        Assert.Equal(SlapRules.ReactionState, creature.Dk2StateId);
+        int turns = 0;
+        while (creature.Dk2StateId == SlapRules.ReactionState && turns < 20)
+        {
+            sim.Tick();
+            turns++;
+        }
+
+        return turns;
+    }
+
+    private static GameDatabase WithStandingArt(GameDatabase basis)
+    {
+        return new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
+            basis.Creatures.Values.Select(c =>
+            {
+                CreatureAnimationTiming[] slots = [.. c.ArtSlots];
+                slots[1] = slots[39] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
+                return c with { ArtSlots = slots };
+            }),
+            basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
     }
 
     private sealed class Probe : ISimulationSystem

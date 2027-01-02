@@ -46,7 +46,7 @@ public class SlapShowTests
         CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(9, 9));
         StatePlacement.Place(goblin, CreatureStateMachine.Idle);
         var sink = new ListEventSink();
-        var sim = new GameSimulation(db, world, seed: 7, [new HandSystem(), new CreatureStatusSystem(), .. more]);
+        var sim = new GameSimulation(db, world, seed: 7, [new HandSystem(), new CreatureStatusSystem(), new SlapReactionStep(), .. more]);
         sim.ObserveWith(sink);
         sim.Run(8);   // past the first second: DK2's gate reads the last slap's turn, zero at birth
         return (sim, goblin, sink);
@@ -164,24 +164,22 @@ public class SlapShowTests
 
     /// <summary>A slap that lands while the recoil still plays: DK2's action starter keeps the running clip and its
     /// sound gate stays shut (0x004967BA, 0x004968AC), so there is no second cry and the end comes where the clip
-    /// does. The re-slap below lands on the wrap turn: the probe still sees a mid-play clip, the turn's advance
-    /// wraps it, and the wrap's poll ends the reaction one turn later, before the compatibility marker expires.</summary>
+    /// does. Only the state's entry is new (0x00476F93). The second slap below lands on the turn whose advance wraps the
+    /// clip, and the next turn's poll ends the reaction.</summary>
     [Fact]
     public void ASlapDuringTheRecoilNeitherCriesAgainNorRestartsIt()
     {
         (GameSimulation sim, CreatureState goblin, ListEventSink sink) = Start(Db());
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
         long entered = goblin.StateEnteredTick;
-        sim.Run(3);   // ages 1 to 3: the clip runs, not yet wrapped
+        sim.Run(2);   // the clip runs, not yet wrapped
         Assert.Equal(ActionAnimationFlags.Loop, goblin.ActionAnimationFlags);
-        long until = goblin.ActionUntilTick;
-        Assert.True(sim.CurrentTick.Value < until);
         int health = goblin.Health;
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
 
         Assert.True(goblin.Health < health);
-        Assert.Equal((SlapRules.ReactionState, entered, until), (goblin.Dk2StateId, goblin.StateEnteredTick, goblin.ActionUntilTick));
+        Assert.Equal((SlapRules.ReactionState, entered + 3), (goblin.Dk2StateId, goblin.StateEnteredTick));
         Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);
         Assert.Equal(2, sim.World.Player(Keeper).SlapCount);
         Assert.True((goblin.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);   // this tick's advance wrapped the clip
@@ -242,10 +240,12 @@ public class SlapShowTests
         int first = goblin.PosX;
         Assert.InRange(goblin.PhysicalVelocityX, 1, (Force << 4) - 1);
 
-        while (goblin.Dk2StateId == SlapRules.ReactionState)
+        for (int i = 0; i < 20 && goblin.Dk2StateId == SlapRules.ReactionState; i++)
         {
             sim.Tick();
         }
+
+        Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
 
         Assert.Equal((0, 0), (goblin.PhysicalVelocityX, goblin.PhysicalVelocityY));
         Assert.True(goblin.PosX > first);

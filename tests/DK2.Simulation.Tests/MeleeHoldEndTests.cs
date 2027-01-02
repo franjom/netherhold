@@ -115,14 +115,13 @@ public class MeleeHoldEndTests
         ref TileState tile = ref world.Tile(at.X, at.Y);
         tile.TerrainId = Dk2TerrainFixture.ClaimedPath;
         tile.OwnerPlayerId = Keeper;
-        var sim = new GameSimulation(db, world, 1, [new HandSystem(), new CreatureStatusSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new HandSystem(), new CreatureStatusSystem(), new SlapReactionStep()]);
         Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, db), fighter, CreatureStateMachine.Idle, sim.CurrentTick.Value));
         GameTick now = Swung(fighter, sim.CurrentTick.Value);
         Assert.True(FightRules.MeleeActionIsRunning(fighter, def, now));
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, fighter.Id)));
-        Assert.Equal(SlapRules.ReactionState, fighter.Dk2StateId);
-        sim.Tick();   // age 1: the reaction ends the running action (0x0046F20D)
+        Assert.Equal(SlapRules.ReactionState, fighter.Dk2StateId);   // its first turn, this one, ends the running action (0x0046F20D)
 
         Assert.False(FightRules.MeleeActionIsRunning(fighter, def, sim.CurrentTick));
         Assert.Equal(FightTargetKind.None, fighter.SwingTargetKind);
