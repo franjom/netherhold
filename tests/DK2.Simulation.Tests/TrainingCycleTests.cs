@@ -277,6 +277,31 @@ public class TrainingCycleTests
         Assert.Contains(capped ? TrainingRules.CapRefusalState : TrainingStep.WorkingState, seen);
     }
 
+    /// <summary>A load makes the Training Room's furniture anew (<c>0x0050BC9D</c>), so a swing under way has lost its
+    /// target, as after a rebuild in play; the trainee trains on at a new piece.</summary>
+    [Fact]
+    public void ASwingUnderWayWhenTheGameWasSavedHasLostItsTargetAfterALoad()
+    {
+        (GameDatabase db, WorldState world, CreatureState trainee) = Setup();
+        ObjectState dummy = world.Objects.First(o => o.ObjectTypeId == 14 && o.AutoPlaced);
+        StartPendingHit(trainee, dummy, spell: false);
+        ISimulationSystem[] systems = [new CreatureJobSystem(), new CreatureMovementSystem()];
+        byte[] save = WorldSnapshot.ToBytes(new GameSimulation(db, world, 42, systems));
+
+        GameSimulation loaded = WorldSnapshot.LoadGame(save, db, systems);
+        CreatureState swinging = loaded.World.Creatures.Single(c => c.Id == trainee.Id);
+        Assert.DoesNotContain(loaded.World.Objects, o => o.Id == swinging.TrainingTargetObjectId);
+        Assert.Contains(loaded.World.Objects, o => o.ObjectTypeId == 14 && o.AutoPlaced);
+        bool struckNew = false;
+        for (int i = 0; i < 400 && !struckNew; i++)
+        {
+            loaded.Tick();
+            struckNew = swinging.TrainingActionId != 0 && loaded.World.Objects.Any(o => o.Id == swinging.TrainingTargetObjectId);
+        }
+
+        Assert.True(struckNew);
+    }
+
     private static void StartPendingHit(CreatureState trainee, ObjectState target, bool spell)
     {
         trainee.TrainingActionId = spell ? (byte)31 : (byte)30;

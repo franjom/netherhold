@@ -21,8 +21,8 @@ public static class HeroLairRules
     /// <summary>Object 0x71, <c>Hero Armoury Trestle</c> in the shipped OBJECTS.</summary>
     public const byte TrestleObjectId = 0x71;
 
-    /// <summary>The sweep: row by row, x inside y, over every tile. DK2 also runs it for a restored save, with world
-    /// <c>+0x7239</c> bit 0x40 set; ours does not (ADR-0673). The object belongs to the hero player
+    /// <summary>The sweep: row by row, x inside y, over every tile. DK2 also runs it for a loaded save, with world
+    /// <c>+0x7239</c> bit 0x40 set, and so does ours (<see cref="WorldSnapshot.LoadGame"/>). The object belongs to the hero player
     /// (<c>[0x006F254C]</c>) and DK2 places it at the tile centre; ours keeps the tile and the heading. A missing
     /// object definition makes <c>Object_Create</c> fail after the first draw, so only the heading draw is lost.</summary>
     internal static void InitializeLevelStart(WorldState world, GameDatabase database, SimRandom rng)

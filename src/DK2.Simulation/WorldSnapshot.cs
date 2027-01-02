@@ -2461,7 +2461,10 @@ public static class WorldSnapshot
     /// checkpoint. DK2's load (<c>0x0044F4C0</c>) re-adds every room tile row by row, each to its saved
     /// room, so every chain comes back row-major (<see cref="SlabChain.AsLoaded"/>). The owner saw a
     /// dragged Prison's door move to the west end on a reload (room-slab-chain.md §6). It then rewrites every
-    /// finished door's navigation byte as a shut door's, open or not (<see cref="DoorRules.AsLoaded"/>).</summary>
+    /// finished door's navigation byte as a shut door's, open or not (<see cref="DoorRules.AsLoaded"/>). The rooms'
+    /// lists follow the re-adding (<see cref="RoomLists.AsLoaded"/>). Last it runs the level start again
+    /// (<c>0x0050B48D</c>): every room's furniture is made anew, then the Hero Lair's trestles are drawn for, both on
+    /// the saved stream. Not built: the draws and thing ids the re-adding itself spends (Q1488, Q1880).</summary>
     public static GameSimulation LoadGame(
         byte[] bytes,
         GameDatabase database,
@@ -2469,8 +2472,12 @@ public static class WorldSnapshot
         TriggerTree? triggers = null)
     {
         GameSimulation simulation = FromBytes(bytes, database, systems, triggers);
-        SlabChain.AsLoaded(simulation.World);
-        DoorRules.AsLoaded(simulation.World);
+        WorldState world = simulation.World;
+        SlabChain.AsLoaded(world);
+        DoorRules.AsLoaded(world);
+        RoomLists.AsLoaded(world, simulation.Database);
+        RoomFurniture.InitializeLevelStart(world, simulation.Database, simulation.Rng);
+        HeroLairRules.InitializeLevelStart(world, simulation.Database, simulation.Rng);
         return simulation;
     }
 }

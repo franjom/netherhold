@@ -153,6 +153,39 @@ public static class RoomLists
         }
     }
 
+    /// <summary>What a saved game's load does to the lists. It adds every room tile again row by row
+    /// (<c>0x0044F4C0</c>) to the room it was saved in, with no merge (<c>0x004EC671</c>). That room's first tile makes
+    /// it, at the head of its keeper's list (<c>0x004E3865</c>) and of the one rooms tick by (<c>0x004EC57E</c>);
+    /// neither link is saved (<c>0x004E3C34</c>, <c>0x004B9250</c>). So both run from the room whose first tile comes
+    /// last on the map to the one whose comes first. A creature's return room is an id in DK2 and survives.</summary>
+    internal static void AsLoaded(WorldState world, GameDatabase database)
+    {
+        var moved = new Dictionary<RoomListPosition, RoomListPosition>();
+        foreach (RoomInstance room in RoomIndex.Build(world, database).OrderBy(room => room.TileIndices.Min()))
+        {
+            RoomListPosition position = Next(world), saved = world.TileAtIndex(room.TileIndices[0]).RoomListPosition;
+            if (saved != default)
+            {
+                moved[saved] = position;
+            }
+
+            foreach (int tile in room.TileIndices)
+            {
+                ref TileState state = ref world.TileAtIndex(tile);
+                state.RoomListPosition = position;
+                state.RoomBuiltOrder = position.Value;
+            }
+        }
+
+        foreach (CreatureState creature in world.Creatures)
+        {
+            if (moved.TryGetValue(creature.ReturnRoom.Position, out RoomListPosition position))
+            {
+                creature.ReturnRoom = creature.ReturnRoom with { Position = position };
+            }
+        }
+    }
+
     private sealed record LoadedRoom(NativeThingTag Tag, RoomListPosition Position)
     {
         /// <summary>The tiles in chain order; empty once merged into another room.</summary>
