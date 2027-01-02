@@ -64,7 +64,7 @@ public sealed class OwnerLevel5HandTests
         // Remake regression from the owner's commands; no claim of native drop timing.
         Assert.Equal(1416, result.TicksRun);
         Assert.NotNull(dropped);
-        Assert.Equal(6, dropped.CreatureTypeId);
+        Assert.Equal((6, PlayerIds.FirstKeeper), (dropped.CreatureTypeId, (byte)dropped.OwnerPlayerId));   // the owner's Dark Elf
         Assert.Equal(1415, dropped.DroppedTick);
         Assert.True(dropped.LandingPending);
         Assert.Equal(256, dropped.PreviousHeading);

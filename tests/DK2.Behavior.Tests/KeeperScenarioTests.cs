@@ -140,8 +140,9 @@ public class Level11AKeeperScenarioTests
                 && callY >= room.MinY - 2 && callY <= room.MaxY + 2);
             Assert.NotNull(enemyHeart);
             // Every call is at an attacked enemy's Heart, and is heeded before the next; or all who heeded the earlier calls
-            // attack that Heart, by a blow or a spell, both before the call and after it, and nobody is left to heed it. The army may meet other
-            // enemies and traps on the way to a far one, so the fight at a Heart is asked of the whole run, below.
+            // attack that Heart, by a blow or a spell, both before the call and after it, and nobody is left to heed it. The
+            // army may meet other enemies and traps on the way to a far one, so the fight at a Heart is asked of the whole
+            // run, below.
             if (!run.Events.Any(e => e.Kind == "call_to_arms_heeded" && e.Tick.Value >= callEmission.InputTick
                 && e.Tick.Value < nextCall && e.Detail.Contains("player=5")))
             {
