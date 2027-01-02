@@ -353,6 +353,49 @@ public class SlapStateTests
         Assert.Equal(SlapRules.ReactionArtSlot, goblin.ActionArtSlot);
     }
 
+    /// <summary>The fight scan passes over state 77 (0x0045EA27-0x0045EA37): an enemy on the next tile does not cut the recoil
+    /// short, and is taken only after it.</summary>
+    [Fact]
+    public void AnEnemyBesideItDoesNotCutTheRecoilShort()
+    {
+        (GameSimulation sim, CreatureState goblin, CreatureState enemy) = BesideAFrozenEnemy();
+
+        int turns = RecoilTurns(sim, goblin);
+
+        int hold = AnimationTimingRules.CountedHoldTicks(sim.Database.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
+        Assert.Equal((hold - 1, CreatureStateMachine.Idle, 0), (turns, goblin.Dk2StateId, goblin.FightTargetId));
+
+        for (int i = 0; i < 10 && goblin.FightTargetId == 0; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(enemy.Id, goblin.FightTargetId);
+    }
+
+    /// <summary>The control: unslapped, the same creature in the same place takes the enemy within the turns a recoil lasts.</summary>
+    [Fact]
+    public void TheSameCreatureUnslappedTakesTheEnemyInThatTime()
+    {
+        (GameSimulation sim, CreatureState goblin, CreatureState enemy) = BesideAFrozenEnemy();
+
+        sim.Run(AnimationTimingRules.CountedHoldTicks(sim.Database.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0));
+
+        Assert.Equal(enemy.Id, goblin.FightTargetId);
+    }
+
+    private static (GameSimulation Sim, CreatureState Goblin, CreatureState Enemy) BesideAFrozenEnemy()
+    {
+        GameDatabase db = WithStandingArt(Db());
+        WorldState world = Open(db);
+        CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(9, 9));
+        CreatureState enemy = world.SpawnCreature(db, Goblin, PlayerIds.Good, new TilePos(10, 9));
+        StatePlacement.Place(goblin, CreatureStateMachine.Idle);
+        StatePlacement.Place(enemy, 218);   // frozen: it stands there and does nothing
+        enemy.FrozenTicks = 1000;
+        return (new GameSimulation(db, world, seed: 7, HandAndCreatures()), goblin, enemy);
+    }
+
     /// <summary>The hand and the whole creature update, in the declared order.</summary>
     private static ISimulationSystem[] HandAndCreatures()
     {

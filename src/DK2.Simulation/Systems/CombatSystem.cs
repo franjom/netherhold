@@ -242,6 +242,12 @@ public sealed class CombatSystem : ICreatureUpdateStep
             return;
         }
 
+        // The slap's recoil, 77 alone of its three states, is never scanned (0x0045EA27-0x0045EA37).
+        if (creature.Dk2StateId == SlapRules.ReactionState)
+        {
+            return;
+        }
+
         TilePos tile = creature.Tile;
         bool moved = creature.LastFightScanTileIndex != (tile.Y * context.World.Width) + tile.X;
         if (!CombatRules.ScanIsDue(creature, moved))
