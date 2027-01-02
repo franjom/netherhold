@@ -79,13 +79,19 @@ public sealed class SaturdayDanceKickSystem : ISimulationSystem
 
     public void Execute(SimulationContext context)
     {
-        if (!context.World.SaturdayDance)
+        WorldState world = context.World;
+        if (!world.SaturdayDance || !world.Triggers.TimerSpeechEnabled)   // 0x004B974C
         {
             return;
         }
 
-        foreach (PlayerId player in context.World.ActivePlayerOrder)
+        foreach (PlayerId player in world.ActivePlayerOrder)
         {
+            if (world.HasPlayer(player) && world.Player(player).Status != PlayerStatus.Playing)   // 0x004B9759
+            {
+                continue;
+            }
+
             SaturdayDanceRules.Kick(context, player);
         }
     }

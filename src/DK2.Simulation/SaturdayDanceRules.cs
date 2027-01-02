@@ -61,7 +61,9 @@ public static class SaturdayDanceRules
 
     /// <summary><c>0x004C5780</c>, in the frame of <paramref name="player"/> while the flag is set: each of its creatures in a
     /// state outside the spared group is set to 1 and then to 158, fighters and workers too. Neither call's answer is read,
-    /// so one the state rule refuses stays where it was. A creature in the hand refuses both (<c>0x00476D5A</c>).</summary>
+    /// so one the state rule refuses stays where it was. A creature in the hand refuses both (<c>0x00476D5A</c>).
+    /// <para>DK2's own defect, built as it is (ADR-0783): the dying are kicked too. They never dance
+    /// (<see cref="FallAgain"/>).</para></summary>
     internal static void Kick(SimulationContext context, PlayerId player)
     {
         EntityList<CreatureState> creatures = context.World.Creatures;
@@ -71,6 +73,12 @@ public static class SaturdayDanceRules
             if (creature.OwnerPlayerId != player || creature.InHand || !CreatureStateMachine.HasState(creature)
                 || CreatureStateTable.Get(creature.Dk2StateId).Group == SparedGroup)
             {
+                continue;
+            }
+
+            if (CreatureDeathRules.IsDying(creature))
+            {
+                creature.KickedWhileDying = true;
                 continue;
             }
 
@@ -86,6 +94,28 @@ public static class SaturdayDanceRules
             creature.JobTileIndex = -1;
             context.Emit(SystemName, "saturday_dance", $"creature={creature.Id} player={player}");
         }
+    }
+
+    /// <summary>The head of the creature update (<c>0x00488A4D</c>-<c>0x00488A5E</c>): a creature with the dying bit that is in
+    /// neither 216 nor 217 enters 216 (<c>0x00459560</c>). Only the kick leaves one so. Each turn of the dance it takes two new
+    /// headings, and 216's handler, its action over, steps it back and gives 217; the kick comes before 217's handler, so its
+    /// countdown stands until the dance is over. Nothing collapses again: no second event 16 and no action 62.</summary>
+    internal static void FallAgain(SimulationContext context, CreatureState creature)
+    {
+        if (!creature.KickedWhileDying)
+        {
+            return;
+        }
+
+        creature.KickedWhileDying = false;
+        if (!CreatureDeathRules.IsDying(creature)
+            || !CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureDeathRules.FallingState, context.Tick.Value))
+        {
+            return;
+        }
+
+        CreatureDeathRules.ClearForFall(context.Hooks, creature);
+        DeathFallRules.Enter(context, creature);
     }
 
     /// <summary>The Heart's part (<c>0x004D9F87</c>-<c>0x004DA114</c>), the end of its room's frame: while the flag is set it asks

@@ -622,6 +622,7 @@ public static class WorldSnapshot
             w.Write(c.DroppedTick);
             w.Write(c.DroppedOnARoom);
             w.Write(c.LeavingLava);
+            w.Write(c.KickedWhileDying);
             w.Write(c.NextPayTryTick);
             w.Write(c.LastSlapTick);
             w.Write(c.WorkFasterTicks);
@@ -1754,6 +1755,7 @@ public static class WorldSnapshot
                 DroppedTick = r.ReadInt64(),
                 DroppedOnARoom = r.ReadBoolean(),
                 LeavingLava = r.ReadBoolean(),
+                KickedWhileDying = r.ReadBoolean(),
                 NextPayTryTick = r.ReadInt64(),
                 LastSlapTick = r.ReadInt64(),
                 WorkFasterTicks = r.ReadInt32(),

@@ -691,6 +691,10 @@ public sealed partial class CreatureState
     /// a room tile (ADR-0202).</summary>
     public bool DroppedOnARoom;
 
+    /// <summary>A dying creature the Saturday-night kick has put in state 158, where DK2's next update finds it and
+    /// makes it fall again (<see cref="SaturdayDanceRules.FallAgain"/>). Ours leaves it in 216 or 217.</summary>
+    public bool KickedWhileDying;
+
     /// <summary><c>+0x3E6</c> bit 29: walking off lava, set by state 243 once its walk starts and cleared by
     /// 244 alone (<see cref="LavaEscapeRules"/>).</summary>
     public bool LeavingLava;
@@ -1857,6 +1861,7 @@ public sealed partial class CreatureState
         hash.Add(DroppedTick);
         hash.Add(DroppedOnARoom);
         hash.Add(LeavingLava);
+        hash.Add(KickedWhileDying);
         hash.Add(NextPayTryTick);
         hash.Add(LastSlapTick);
         hash.Add(WorkFasterTicks);

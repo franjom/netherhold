@@ -149,6 +149,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
             CreatureState creature = creatures[i];
             below = creature.Id;
+            SaturdayDanceRules.FallAgain(context, creature);   // 0x00488A5E
             foreach (ICreatureUpdateStep step in steps[..head])
             {
                 step.Update(context, creature);

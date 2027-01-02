@@ -232,6 +232,163 @@ public sealed class SaturdayDanceTests
         Assert.Equal(SaturdayDanceRules.DancingState, idle.Dk2StateId);
     }
 
+    /// <summary>The kick takes the dying too, but the head of their next update makes them fall again (<c>0x00488A5E</c>): they lie
+    /// through the dance, turned each turn, with the countdown standing, and go on dying after it. They collapse once.</summary>
+    [Fact]
+    public void ADyingOneNeverDancesAndItsCountdownStandsStill()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        for (int i = 0; i < 9; i++)
+        {
+            world.Tile(At.X - 1 + (i % 3), At.Y - 1 + (i / 3)).TerrainId = Dk2TerrainFixture.DirtPath;
+        }
+
+        CreatureState fighter = world.SpawnCreature(db, FighterId, Keeper, At);
+        var events = new ListEventSink();
+        var sim = new GameSimulation(db, world, 42, SimulationSystems.Default());
+        sim.ObserveWith(events);
+        (fighter.Health, fighter.CollapseDue) = (0, true);
+        for (int i = 0; i < 400 && fighter.DyingTicks < 10; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(10, fighter.DyingTicks);
+        sim.Tick(Begin());
+        int lain = fighter.DyingTicks;
+        Assert.Equal(11, lain);   // the kick comes after the turn's own count
+        var headings = new HashSet<int>();
+        for (int i = 0; i < 40; i++)
+        {
+            sim.Tick();
+            Assert.True(CreatureDeathRules.IsDying(fighter));
+            Assert.Equal((lain, 0), (fighter.DyingTicks, fighter.Health));
+            Assert.NotEqual(IdleActionId.Dance, fighter.IdleAction);
+            headings.Add(fighter.Heading);
+        }
+
+        Assert.True(headings.Count > 10);
+        GameSimulation loaded = WorldSnapshot.Read(new MemoryStream(WorldSnapshot.ToBytes(sim)), db, SimulationSystems.Default());
+        sim.Tick(End());   // falls a last time
+        loaded.Tick(End());
+        Assert.Equal(sim.StateHash(), loaded.StateHash());
+        Assert.Equal((lain, CreatureDeathRules.DyingState), (fighter.DyingTicks, fighter.Dk2StateId));
+        int heading = fighter.Heading;
+        sim.Run(5);
+        Assert.Equal((lain + 5, heading), (fighter.DyingTicks, fighter.Heading));
+        Assert.Single(events.Events, e => e.Kind == "creature_collapsed");
+    }
+
+    /// <summary>The entry clears the handler's word (<c>0x00459623</c>), so a body sinking in a Combat Pit starts over.</summary>
+    [Fact]
+    public void FallingAgainBreaksOffThePitsTransport()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState fighter = world.SpawnCreature(db, FighterId, Keeper, At);
+        (fighter.Health, fighter.Dk2StateId, fighter.DyingTicks) = (0, CreatureDeathRules.DyingState, 7);
+        (fighter.PitTransportPhase, fighter.KickedWhileDying) = (PitTransportPhase.Sinking, true);
+        var sim = new GameSimulation(db, world, 1, [new CreatureUpdateSystem(new SaturdayDanceStep())]);
+
+        sim.Tick();
+
+        Assert.Equal((CreatureDeathRules.FallingState, PitTransportPhase.None, 7),
+            (fighter.Dk2StateId, fighter.PitTransportPhase, fighter.DyingTicks));
+        ulong before = sim.StateHash();
+        fighter.KickedWhileDying = true;
+        Assert.NotEqual(before, sim.StateHash());
+    }
+
+    /// <summary>A rescue between the kick and the next update ends the dying, and the fall with it.</summary>
+    [Fact]
+    public void OneNoLongerDyingDoesNotFallAgain()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState fighter = world.SpawnCreature(db, FighterId, Keeper, At);
+        fighter.KickedWhileDying = true;
+
+        new GameSimulation(db, world, 1, [new CreatureUpdateSystem(new SaturdayDanceStep())]).Tick();
+
+        Assert.Equal((CreatureStateMachine.Idle, false), (fighter.Dk2StateId, fighter.KickedWhileDying));
+    }
+
+    /// <summary>The player's frame ends before the kick once the player has won or lost (<c>0x004B9759</c>); the others' go on.</summary>
+    [Theory]
+    [InlineData(PlayerStatus.Won)]
+    [InlineData(PlayerStatus.Lost)]
+    public void ThePlayerWhoseGameIsOverKicksNobody(byte status)
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState over = world.SpawnCreature(db, FighterId, Keeper, At);
+        CreatureState playing = world.SpawnCreature(db, FighterId, Rival, At);
+        CreatureState neutral = world.SpawnCreature(db, FighterId, PlayerIds.Neutral, At);
+        world.Player(Host).Status = status;
+        world.SaturdayDance = true;
+
+        new GameSimulation(db, world, 1, [new SaturdayDanceKickSystem()]).Tick();
+
+        Assert.Equal((CreatureStateMachine.Idle, SaturdayDanceRules.DancingState, SaturdayDanceRules.DancingState),
+            (over.Dk2StateId, playing.Dk2StateId, neutral.Dk2StateId));
+    }
+
+    /// <summary>World option bit 2, which trigger action 51 clears, ends every player's frame first (<c>0x004B974C</c>).</summary>
+    [Fact]
+    public void WithTheTimerSpeechOffNobodyIsKicked()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState fighter = world.SpawnCreature(db, FighterId, Keeper, At);
+        world.SaturdayDance = true;
+        TriggerRecord action = new ActionTriggerRecord(new byte[16])
+        {
+            Body = new byte[8], TriggerId = 0xFFFF, Type = 51,
+            Parameters = new Dictionary<string, long>
+            {
+                ["Available"] = 0, ["Unreached_0001"] = 0, ["Unreached_0002"] = 0, ["Unreached_0004"] = 0,
+            },
+        };
+
+        new GameSimulation(db, world, 1, [new SaturdayDanceKickSystem()], new TriggerTree([action], action.TriggerId)).Tick();
+
+        Assert.False(world.Triggers.TimerSpeechEnabled);
+        Assert.Equal(CreatureStateMachine.Idle, fighter.Dk2StateId);
+    }
+
+    /// <summary>DK2 sets 1 before 158. No state outside group 1 that lets 1 in refuses 158 itself, so the step between decides
+    /// nothing about who is kicked.</summary>
+    [Fact]
+    public void NoStateTheKickTakesRefuses158Itself()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        CreatureState probe = world.SpawnCreature(db, FighterId, Keeper, At);
+        int refusedDirectly = 0;
+        for (int state = 0; state < 281; state++)
+        {
+            probe.Dk2StateId = state;
+            if (CreatureStateTable.Get(state).Group != 1
+                && CreatureStateMachine.Classify(probe, CreatureStateMachine.Idle) != StateTransition.Refused
+                && CreatureStateMachine.Classify(probe, SaturdayDanceRules.DancingState) == StateTransition.Refused)
+            {
+                refusedDirectly++;
+            }
+        }
+
+        Assert.Equal(0, refusedDirectly);
+    }
+
+    [Fact]
+    public void ASaveWithAnImpossibleFlagIsRefused()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        var sim = new GameSimulation(db, world, 1, []);
+        byte[] off = WorldSnapshot.ToBytes(sim);
+        world.SaturdayDance = true;
+        byte[] on = WorldSnapshot.ToBytes(sim);
+        int at = Enumerable.Range(0, off.Length).First(i => off[i] == 0 && on[i] == 1);
+        on[at] = 2;
+
+        Assert.Equal(SaveIncompatibleReason.OutOfRange,
+            Assert.Throws<SaveIncompatibleException>(() => WorldSnapshot.FromBytes(on, db)).Reason);
+    }
+
     /// <summary>A kicked creature forgets its errand and stands; one already dancing is not entered again.</summary>
     [Fact]
     public void TheKickEndsTheErrandAndEntersOnce()

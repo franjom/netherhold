@@ -375,9 +375,17 @@ public static class CreatureDeathRules
         {
             return false;
         }
+        creature.DyingTicks = 0;
+        ClearForFall(hooks, creature);
+        return true;
+    }
+
+    /// <summary>What a state-216 entry (<c>0x00459560</c>, <c>0x004596D0</c>) clears once <c>SetState</c> has answered
+    /// yes. The countdown is not among it.</summary>
+    internal static void ClearForFall(in StateHookContext hooks, CreatureState creature)
+    {
         creature.TurncoatTicks = 0;
         creature.TurncoatPlayerId = 0;
-        creature.DyingTicks = 0;
         creature.SleepTicks = 0;
         creature.PitTransportPhase = PitTransportPhase.None;
         creature.StoreStateWord(0);   // 0x00459623, 0x00459793
@@ -397,7 +405,6 @@ public static class CreatureDeathRules
         // No stop: neither entry (0x00459560, 0x004596D0) nor the damage call 0x0048B770 reaches 0x0048ECE0, so
         // the body keeps its last step's 16.16 point and velocity until a physical commit (a fall to a lower
         // floor) puts it back on the entity; a neighbour is pushed off where it is (Q795).
-        return true;
     }
 
     /// <summary>The end of dying for a rescued creature: DK2 clears the dying bit alone (<c>0x0048B860</c>), and
