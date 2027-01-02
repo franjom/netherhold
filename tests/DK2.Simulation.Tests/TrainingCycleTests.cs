@@ -277,8 +277,9 @@ public class TrainingCycleTests
         Assert.Contains(capped ? TrainingRules.CapRefusalState : TrainingStep.WorkingState, seen);
     }
 
-    /// <summary>A load makes the Training Room's furniture anew (<c>0x0050BC9D</c>), so a swing under way has lost its
-    /// target, as after a rebuild in play; the trainee trains on at a new piece.</summary>
+    /// <summary>A load makes the Training Room's furniture anew (<c>0x0050BC9D</c>), so in ours a swing under way
+    /// has lost its target, as after a rebuild in play; the trainee trains on at a new piece. In DK2 a new piece can get
+    /// the old one's id, and the swing may find it (Q1880).</summary>
     [Fact]
     public void ASwingUnderWayWhenTheGameWasSavedHasLostItsTargetAfterALoad()
     {

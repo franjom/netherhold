@@ -2462,8 +2462,8 @@ public static class WorldSnapshot
     /// room, so every chain comes back row-major (<see cref="SlabChain.AsLoaded"/>). The owner saw a
     /// dragged Prison's door move to the west end on a reload (room-slab-chain.md §6). It then rewrites every
     /// finished door's navigation byte as a shut door's, open or not (<see cref="DoorRules.AsLoaded"/>). The rooms'
-    /// lists follow the re-adding (<see cref="RoomLists.AsLoaded"/>). Last it runs the level start again
-    /// (<c>0x0050B48D</c>): every room's furniture is made anew, then the Hero Lair's trestles are drawn for, both on
+    /// lists follow the re-adding (<see cref="RoomLists.AsLoaded"/>). Last it runs two parts of the level start
+    /// again (<c>0x0050B48D</c>): every room's furniture is made anew, then the Hero Lair's trestles are drawn for, both on
     /// the saved stream. Not built: the draws and thing ids the re-adding itself spends (Q1488, Q1880).</summary>
     public static GameSimulation LoadGame(
         byte[] bytes,

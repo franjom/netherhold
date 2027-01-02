@@ -236,7 +236,7 @@ public sealed class LoadedRoomsTests
     public void ALoadDrawsForTheHeroLairsTrestlesAfterTheFurniture()
     {
         GameDatabase db = Database();
-        for (uint seed = 1; ; seed++)
+        for (uint seed = 1; seed < 1000; seed++)
         {
             WorldState world = World(db);
             Build(db, world, RoomTypeId.Hatchery, 4, 4, 3, 3);
@@ -265,6 +265,8 @@ public sealed class LoadedRoomsTests
             Assert.Equal(stream.SaveState(), loaded.Rng.SaveState());
             return;
         }
+
+        Assert.Fail("no seed draws the trestle on the load only");
     }
 
     /// <summary>A save read exactly goes on as the run that made it; the same save loaded twice gives one game.</summary>
