@@ -9271,6 +9271,10 @@ watch (Q574).
 `c1142b9b` (M-F), both sides run: Level 1 20/20 and 20/20, Level 2 2/20 and 2/20 (seeds 3, 13),
 Level 3 seed 01 won at 3676 and 3676 (DK2 3683).
 
+**Amendment (2027-01-02, Q1801, hash/save 707).** `SlapReactionStep` runs `SlapRules.React`, not
+`CreatureStatusSystem`, after the action poll and the fight scan. Action 19 begins on the slap's own turn and
+its clip's first wrap ends it, not a counted hold. The knock-back is built (ADR-0831).
+
 ## ADR-0402 — The last category 0 states: the Library's, Workshop's and Casino's way back, the research cheer, and fourteen unreached
 **Date:** 2026-10-07 · **Status:** accepted · Research: `room-return-states.md`
 
@@ -19873,6 +19877,10 @@ a turn after the cry. A slap during a running recoil keeps the reaction's entry 
 starter keeps the clip. The campaign player's slaps carry no angle. Not watched
 against DK2. The Godot build reads the install's art as it runs; a converted asset set needs converting again
 for the recoil clip.
+
+**Amendment (2027-01-02, Q1801 and Q1907, hash/save 707).** The recoil through the shared action clock is
+built: it begins with the cry on the slap's own turn and its clip alone ends it. A slap during a running recoil
+enters the state afresh and keeps the clip ([0046F1F0](research/functions/0046F1F0.md), DK2-284).
 
 ## ADR-0832 - start a skirmish from a settings record, on a session copy of the database
 **Date:** 2026-12-15 | **Status:** accepted | **Systems:** simulation-core, computer-keeper

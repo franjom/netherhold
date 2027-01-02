@@ -55,14 +55,14 @@ idles, and 1 sends it to 10 on its next turn.
 
 - `HandSystem.Slap` makes the move (`SlapRules.Move`) on the main path and treats a refusal as the
   slap ignored.
-- `CreatureStatusSystem` runs the reaction for every creature in 67, 77 or 120 (activity `Slapped`),
-  as it runs the get-up; the prisoner systems leave a captive in 120 to it.
-- Action 19's length is `AnimationTimingRules.CountedHoldTicks` for art slot 4, count 0, HYPOTHESIS as for
-  the other actions. `SlapRules.React` asks the action's sound (the cry) at ours' `Age` 0 and starts the hold
-  at `Age` 1. The §2 step 2 door loop runs on every call while the hold runs, and the vector is zeroed when
-  it ends.
-- The knock-back, effect, cry and recoil clip of section 4 are built (ADR-0831); the shared action clock
-  is not: the hold is a counted timer. A slapped Horny departs in 242 before the move (ADR-0776), so
+- `SlapReactionStep` runs the reaction for every creature in 67, 77 or 120 (activity `Slapped`), after the
+  action poll and the fight scan, as the dispatcher does; the prisoner systems leave a captive in 120 to it.
+- `SlapRules.React` begins action 19, its clip and its cry at ours' `Age` 0, which is DK2's 1: the slap's own
+  turn. The clip's first wrap ends it. The §2 step 2 door loop runs on every call until then, and the vector is
+  zeroed when it ends. `ActionUntilTick` keeps a finite marker (`AnimationTimingRules.CountedHoldTicks`, art slot
+  4, count 0) that the reaction does not read.
+- The knock-back, effect, cry and recoil clip of section 4 are built (ADR-0831), on the shared action
+  clock. A slapped Horny departs in 242 before the move (ADR-0776), so
   the Horny arm to 238 here is not reached.
 - The move stops the creature's walk (`StopMoving`): DK2 moves only a walking state and the
   reaction zeroes the velocity, where ours' mover would follow a loaded route.
@@ -134,8 +134,9 @@ speed-up, the count and the events, and:
 - **Effect.** `SlapRules.RequestEffect` on the main and short paths, from `CreatureDef.SlapEffectId`
   (file `+0xF3E`).
 - **Cry.** `SlapRules.React` begins action 19 through `CreatureActionSounds.Begin` at ours' age 0.
-  A slap during a running recoil keeps the reaction's entry turn and hold (`SlapRules.Move`): no second
-  cry, no clip restart.
+  A slap during a running recoil enters the state afresh and keeps the clip: no second cry, no clip restart.
+  On the turn the recoil ends, the kept clip is still marked as wrapped, so it cries and lasts one turn
+  (suspected DK2 defect DK2-284, copied, ADR-0783).
 - **Clip.** The `slapped` clip key maps to art slot 4 (`ArtSourceMap`) and plays once from the slap's turn.
-- **Not built:** the recoil through the shared action clock (the hold is a counted timer started a turn
-  after the cry), and the campaign player's angle.
+- **Not built:** the campaign player's angle. Open: a possession during the recoil (Q2702) and a creature
+  without standing art (Q2703).
